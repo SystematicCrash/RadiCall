@@ -165,41 +165,45 @@ public class CallRemoteServiceImpl implements CallRemoteService {
     }
 
     private void registerSocketListeners() {
-        socketClient.on(SocketEvent.INCOMING_CALL, args -> {
-            var incoming = IncomingCall.fromJson(args);
-            if (incoming == null) {
-                return;
-            }
-            UUID localUserId = userRemoteService.currentUserId();
-            if (localUserId != null) {
-                var session = incoming.toDomain(localUserId, currentTimeMillis.getAsLong());
-                callSessionRepository.saveCallSession(session);
-            }
-            for (var listener : listeners) {
-                listener.onIncomingCall(incoming.callId(), incoming.from(), incoming.mediaType());
-            }
-        });
+        socketClient.on(SocketEvent.INCOMING_CALL, this::onIncomingCall);
+        socketClient.on(SocketEvent.CALL_ACCEPTED, this::onCallAccepted);
+        socketClient.on(SocketEvent.CALL_ENDED, this::onCallEnded);
+    }
 
-        socketClient.on(SocketEvent.CALL_ACCEPTED, args -> {
-            var accepted = CallAccepted.fromJson(args);
-            if (accepted == null) {
-                return;
-            }
-            acceptLocally(accepted.callId());
-            for (var listener : listeners) {
-                listener.onCallAccepted(accepted.callId());
-            }
-        });
+    private void onIncomingCall(Object... args) {
+        var incoming = IncomingCall.fromJson(args);
+        if (incoming == null) {
+            return;
+        }
+        UUID localUserId = userRemoteService.currentUserId();
+        if (localUserId != null) {
+            var session = incoming.toDomain(localUserId, currentTimeMillis.getAsLong());
+            callSessionRepository.saveCallSession(session);
+        }
+        for (var listener : listeners) {
+            listener.onIncomingCall(incoming.callId(), incoming.from(), incoming.mediaType());
+        }
+    }
 
-        socketClient.on(SocketEvent.CALL_ENDED, args -> {
-            var ended = CallEnded.fromJson(args);
-            if (ended == null) {
-                return;
-            }
-            endLocally(ended.callId(), ended.reason());
-            for (var listener : listeners) {
-                listener.onCallEnded(ended.callId(), ended.reason());
-            }
-        });
+    private void onCallAccepted(Object... args) {
+        var accepted = CallAccepted.fromJson(args);
+        if (accepted == null) {
+            return;
+        }
+        acceptLocally(accepted.callId());
+        for (var listener : listeners) {
+            listener.onCallAccepted(accepted.callId());
+        }
+    }
+
+    private void onCallEnded(Object... args) {
+        var ended = CallEnded.fromJson(args);
+        if (ended == null) {
+            return;
+        }
+        endLocally(ended.callId(), ended.reason());
+        for (var listener : listeners) {
+            listener.onCallEnded(ended.callId(), ended.reason());
+        }
     }
 }

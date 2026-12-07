@@ -141,8 +141,7 @@ public class SocketClient {
      */
     public void emit(@NotNull SocketEvent event, @Nullable JSONObject payload, @Nullable Ack ack) {
         Objects.requireNonNull(event, "event must not be null");
-        var activeSocket = requireSocket();
-        emitOnSocket(activeSocket, event, payload, ack);
+        emitOnSocket(requireSocket(), event, payload, ack);
     }
 
     /**

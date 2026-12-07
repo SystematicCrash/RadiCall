@@ -385,3 +385,20 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 > - Verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (22/22 JVM unit tests across 9 test classes).
 
 **Resulting Commit:** `1585305` — `feat(remote): separate remote services from repositories and add test suite`
+
+
+---
+
+### Entry 29 — Jackson `SocketPayload` Codec & Per-DTO `fromJson`/`toJson`
+
+> [!NOTE] **Developer Prompt**
+> Integrate a JSON parser library for parsing JSON payloads instead of manual parsing in `SocketJsonParser`. Instead of Moshi with verbose custom adapters, use Jackson with reflection, and avoid redundant field validators for `@NotNull` DTO fields. Move all JSON serialization and deserialization into `SocketPayload` exposing generic `toJson()` and `fromJson`, extend `SocketPayload` across all DTO classes passing the DTO class as the generic type, remove `JsonPayloads` and `EmptyPayload` (using raw `JSONObject` for empty payloads), and expose `fromJson(args)` directly on each DTO class (e.g., `CallEnded.fromJson(args)`). Then commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `com.fasterxml.jackson.core:jackson-databind:2.13.5` (compatible with `minSdk 24`) in `gradle/libs.versions.toml` and `app/build.gradle`, and added `-keep class com.smokemeet.app.data.remote.dto.** { *; }` to `app/proguard-rules.pro`.
+> - Converted all 12 remote DTOs from Java `record`s to Lombok `final` classes extending `SocketPayload<DtoClass>` with `@EqualsAndHashCode(callSuper = false)` and a static `fromJson(Object... args)` method on each DTO (plus `SignalingAck.fromAck(Object... args)`).
+> - Moved the shared Jackson `ObjectMapper` (`PropertyAccessor.FIELD`/`CREATOR`, `FAIL_ON_UNKNOWN_PROPERTIES = false`, `FAIL_ON_NULL_FOR_PRIMITIVES = true`), `toJson()`, and `fromJson(Class<T>, Object...)` into `SocketPayload<T>`, and removed `SocketJsonParser`, `JsonPayloads`, and `EmptyPayload`.
+> - Added raw `JSONObject` overloads on `SocketClient` (`emit` and `emitForAck`) and updated `UserRemoteServiceImpl`, `CallRemoteServiceImpl`, `SocketClientTest`, `UserRemoteServiceImplTest`, and `CallRemoteServiceImplTest` to use DTO `toJson()` / `fromJson(...)` and `new JSONObject()`.
+> - Verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (22/22 JVM unit tests, 0 lint errors).
+
+**Resulting Commit:** `627fbab` — `refactor(remote): replace manual JSON parsing with Jackson on SocketPayload DTOs`
