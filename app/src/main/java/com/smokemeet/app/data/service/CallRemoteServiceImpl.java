@@ -1,11 +1,13 @@
 package com.smokemeet.app.data.service;
 
+import com.smokemeet.app.data.remote.dto.calls.CallAccepted;
 import com.smokemeet.app.data.remote.dto.calls.CallActionRequest;
+import com.smokemeet.app.data.remote.dto.calls.CallEnded;
+import com.smokemeet.app.data.remote.dto.calls.IncomingCall;
 import com.smokemeet.app.data.remote.dto.calls.MakeCallRequest;
 import com.smokemeet.app.data.remote.dto.signaling.SignalingAck;
 import com.smokemeet.app.data.remote.socket.SocketClient;
 import com.smokemeet.app.data.remote.socket.SocketEvent;
-import com.smokemeet.app.data.remote.socket.SocketJsonParser;
 import com.smokemeet.app.domain.calls.CallOutcome;
 import com.smokemeet.app.domain.calls.CallRemoteService;
 import com.smokemeet.app.domain.calls.CallSession;
@@ -164,7 +166,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
 
     private void registerSocketListeners() {
         socketClient.on(SocketEvent.INCOMING_CALL, args -> {
-            var incoming = SocketJsonParser.parseIncomingCall(args);
+            var incoming = IncomingCall.fromJson(args);
             if (incoming == null) {
                 return;
             }
@@ -179,7 +181,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
         });
 
         socketClient.on(SocketEvent.CALL_ACCEPTED, args -> {
-            var accepted = SocketJsonParser.parseCallAccepted(args);
+            var accepted = CallAccepted.fromJson(args);
             if (accepted == null) {
                 return;
             }
@@ -190,7 +192,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
         });
 
         socketClient.on(SocketEvent.CALL_ENDED, args -> {
-            var ended = SocketJsonParser.parseCallEnded(args);
+            var ended = CallEnded.fromJson(args);
             if (ended == null) {
                 return;
             }

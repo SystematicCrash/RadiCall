@@ -4,7 +4,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 
-import com.smokemeet.app.data.remote.dto.JsonPayloads;
+import com.smokemeet.app.data.remote.dto.calls.CallAccepted;
+import com.smokemeet.app.data.remote.dto.calls.CallEnded;
+import com.smokemeet.app.data.remote.dto.calls.IncomingCall;
+import com.smokemeet.app.data.remote.dto.signaling.SignalingAck;
 import com.smokemeet.app.data.remote.dto.signaling.SignalingErrorCode;
 import com.smokemeet.app.data.remote.socket.SocketClient;
 import com.smokemeet.app.data.remote.socket.SocketEvent;
@@ -79,9 +82,9 @@ public class CallRemoteServiceImplTest {
         socketClient.connect("http://192.168.1.10:3000");
         fakeSocket.ackResponder = (eventName, args) -> {
             if ("make_call".equals(eventName)) {
-                return new Object[]{JsonPayloads.of("ok", true, "callId", CALL_1_ID)};
+                return new Object[]{SignalingAck.success(CALL_1_ID).toJson()};
             }
-            return new Object[]{JsonPayloads.of("ok", true)};
+            return new Object[]{SignalingAck.success().toJson()};
         };
 
         CallSession started = callRemoteService.startCall(ALICE_ID, BOB_ID, MediaType.VIDEO);
@@ -134,12 +137,12 @@ public class CallRemoteServiceImplTest {
         callSessionRepository.saveCallSession(outgoing);
 
         fakeSocket.ackResponder = (eventName, args) ->
-                new Object[]{JsonPayloads.of("ok", false, "code", SignalingErrorCode.INVALID_STATE)};
+                new Object[]{SignalingAck.failure(SignalingErrorCode.INVALID_STATE).toJson()};
         assertNull(callRemoteService.rejectCall(CALL_1_ID));
         assertEquals(CallState.RINGING, callSessionRepository.getCallSessionById(CALL_1_ID).state());
         assertNull(callRemoteService.startCall(ALICE_ID, BOB_ID, MediaType.AUDIO));
 
-        fakeSocket.ackResponder = (eventName, args) -> new Object[]{JsonPayloads.of("ok", true)};
+        fakeSocket.ackResponder = (eventName, args) -> new Object[]{SignalingAck.success().toJson()};
         clock.set(3000L);
         CallSession rejected = callRemoteService.rejectCall(CALL_1_ID);
         assertEquals(CallOutcome.REJECTED, rejected.outcome());
@@ -177,7 +180,7 @@ public class CallRemoteServiceImplTest {
         clock.set(1500L);
         fakeSocket.dispatchIncoming(
                 SocketEvent.INCOMING_CALL,
-                JsonPayloads.of("callId", CALL_1_ID, "from", BOB_ID, "mediaType", "AUDIO")
+                new IncomingCall(CALL_1_ID, BOB_ID, MediaType.AUDIO).toJson()
         );
         CallSession persistedIncoming = callSessionRepository.getCallSessionById(CALL_1_ID);
         assertNotNull(persistedIncoming);
@@ -186,7 +189,9 @@ public class CallRemoteServiceImplTest {
         assertEquals(ALICE_ID, persistedIncoming.calleeId());
 
         clock.set(2500L);
-        fakeSocket.dispatchIncoming(SocketEvent.CALL_ACCEPTED, JsonPayloads.of("callId", CALL_1_ID));
+        fakeSocket.dispatchIncoming(
+                SocketEvent.CALL_ACCEPTED, new CallAccepted(CALL_1_ID).toJson()
+        );
         CallSession accepted = callSessionRepository.getCallSessionById(CALL_1_ID);
         assertEquals(CallState.ACCEPTED, accepted.state());
         assertEquals(Long.valueOf(2500L), accepted.acceptedAtMillis());
@@ -194,7 +199,7 @@ public class CallRemoteServiceImplTest {
         clock.set(6500L);
         fakeSocket.dispatchIncoming(
                 SocketEvent.CALL_ENDED,
-                JsonPayloads.of("callId", CALL_1_ID, "reason", "PEER_DISCONNECTED")
+                new CallEnded(CALL_1_ID, CallOutcome.PEER_DISCONNECTED).toJson()
         );
         CallSession ended = callSessionRepository.getCallSessionById(CALL_1_ID);
         assertEquals(CallState.ENDED, ended.state());
@@ -213,7 +218,7 @@ public class CallRemoteServiceImplTest {
         callRemoteService.unregisterListener(listener);
         fakeSocket.dispatchIncoming(
                 SocketEvent.CALL_ENDED,
-                JsonPayloads.of("callId", CALL_1_ID, "reason", "ENDED")
+                new CallEnded(CALL_1_ID, CallOutcome.ENDED).toJson()
         );
         assertEquals(3, events.size());
     }

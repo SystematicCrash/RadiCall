@@ -5,6 +5,7 @@ import com.smokemeet.app.data.remote.dto.signaling.SignalingAck;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.json.JSONObject;
 
 import java.net.URI;
 import java.util.ArrayList;
@@ -111,20 +112,34 @@ public class SocketClient {
      * Emits an event without a payload to the connected server.
      */
     public void emit(@NotNull SocketEvent event) {
-        emit(event, null, null);
+        emit(event, (JSONObject) null, null);
     }
 
     /**
      * Emits an event with the given {@link SocketPayload} to the connected server.
      */
-    public void emit(@NotNull SocketEvent event, @Nullable SocketPayload payload) {
+    public void emit(@NotNull SocketEvent event, @Nullable SocketPayload<?> payload) {
+        emit(event, payload, null);
+    }
+
+    /**
+     * Emits an event with the given raw {@link JSONObject} payload to the connected server.
+     */
+    public void emit(@NotNull SocketEvent event, @Nullable JSONObject payload) {
         emit(event, payload, null);
     }
 
     /**
      * Emits an event with the given {@link SocketPayload} and optional acknowledgement callback.
      */
-    public void emit(@NotNull SocketEvent event, @Nullable SocketPayload payload, @Nullable Ack ack) {
+    public void emit(@NotNull SocketEvent event, @Nullable SocketPayload<?> payload, @Nullable Ack ack) {
+        emit(event, payload != null ? payload.toJson() : null, ack);
+    }
+
+    /**
+     * Emits an event with the given raw {@link JSONObject} payload and optional acknowledgement callback.
+     */
+    public void emit(@NotNull SocketEvent event, @Nullable JSONObject payload, @Nullable Ack ack) {
         Objects.requireNonNull(event, "event must not be null");
         var activeSocket = requireSocket();
         emitOnSocket(activeSocket, event, payload, ack);
@@ -135,7 +150,7 @@ public class SocketClient {
      * using {@link #DEFAULT_ACK_TIMEOUT_MS}.
      */
     @NotNull
-    public SignalingAck emitForAck(@NotNull SocketEvent event, @Nullable SocketPayload payload) {
+    public SignalingAck emitForAck(@NotNull SocketEvent event, @Nullable SocketPayload<?> payload) {
         return emitForAck(event, payload, DEFAULT_ACK_TIMEOUT_MS);
     }
 
@@ -144,7 +159,16 @@ public class SocketClient {
      * up to {@code timeoutMillis}.
      */
     @NotNull
-    public SignalingAck emitForAck(@NotNull SocketEvent event, @Nullable SocketPayload payload, long timeoutMillis) {
+    public SignalingAck emitForAck(@NotNull SocketEvent event, @Nullable SocketPayload<?> payload, long timeoutMillis) {
+        return emitForAck(event, payload != null ? payload.toJson() : null, timeoutMillis);
+    }
+
+    /**
+     * Emits an event with the given raw {@link JSONObject} payload and awaits the server
+     * {@link SignalingAck} up to {@code timeoutMillis}.
+     */
+    @NotNull
+    public SignalingAck emitForAck(@NotNull SocketEvent event, @Nullable JSONObject payload, long timeoutMillis) {
         Objects.requireNonNull(event, "event must not be null");
         if (timeoutMillis <= 0L) {
             throw new IllegalArgumentException("timeoutMillis must be positive");
@@ -156,7 +180,7 @@ public class SocketClient {
                 activeSocket,
                 event,
                 payload,
-                args -> ackFuture.complete(SocketJsonParser.parseSignalingAck(args))
+                args -> ackFuture.complete(SignalingAck.fromAck(args))
         );
 
         try {
@@ -229,7 +253,7 @@ public class SocketClient {
     private static void emitOnSocket(
             @NotNull Socket targetSocket,
             @NotNull SocketEvent event,
-            @Nullable SocketPayload payload,
+            @Nullable JSONObject payload,
             @Nullable Ack ack
     ) {
         var eventName = event.eventName();
@@ -242,13 +266,10 @@ public class SocketClient {
             return;
         }
 
-        var jsonPayload = Objects.requireNonNull(
-                payload.toJson(), "payload.toJson() must not return null"
-        );
         if (ack != null) {
-            targetSocket.emit(eventName, new Object[]{jsonPayload}, ack);
+            targetSocket.emit(eventName, new Object[]{payload}, ack);
         } else {
-            targetSocket.emit(eventName, jsonPayload);
+            targetSocket.emit(eventName, payload);
         }
     }
 

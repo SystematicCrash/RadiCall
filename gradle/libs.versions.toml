@@ -14,6 +14,7 @@ lombok = "1.18.36"
 lombokMapstructBinding = "0.2.0"
 hilt = "2.57.2"
 socketIoClient = "2.1.2"
+jackson = "2.13.5"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -34,6 +35,7 @@ lombok-mapstruct-binding = { group = "org.projectlombok", name = "lombok-mapstru
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
 socket-io-client = { group = "io.socket", name = "socket.io-client", version.ref = "socketIoClient" }
+jackson-databind = { group = "com.fasterxml.jackson.core", name = "jackson-databind", version.ref = "jackson" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

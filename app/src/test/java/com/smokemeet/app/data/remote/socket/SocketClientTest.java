@@ -7,12 +7,13 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
-import com.smokemeet.app.data.remote.dto.JsonPayloads;
+import com.smokemeet.app.data.remote.dto.SocketPayload;
 import com.smokemeet.app.data.remote.dto.calls.CallAccepted;
 import com.smokemeet.app.data.remote.dto.calls.CallActionRequest;
 import com.smokemeet.app.data.remote.dto.calls.CallEnded;
 import com.smokemeet.app.data.remote.dto.calls.IncomingCall;
 import com.smokemeet.app.data.remote.dto.calls.MakeCallRequest;
+import com.smokemeet.app.data.remote.dto.health.HealthStatus;
 import com.smokemeet.app.data.remote.dto.signaling.IceCandidate;
 import com.smokemeet.app.data.remote.dto.signaling.SessionDescription;
 import com.smokemeet.app.data.remote.dto.signaling.SignalingAck;
@@ -31,7 +32,6 @@ import org.junit.Test;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
@@ -43,8 +43,7 @@ import io.socket.client.Socket;
 import io.socket.emitter.Emitter;
 
 /**
- * Unit tests for {@link SocketClient}, {@link SocketEvent}, {@link SocketJsonParser},
- * and {@link JsonPayloads}.
+ * Unit tests for {@link SocketClient}, {@link SocketEvent}, and {@link SocketPayload}.
  */
 public class SocketClientTest {
 
@@ -99,7 +98,7 @@ public class SocketClientTest {
         assertEquals(USER_ID.toString(), makeCallJson.getString("to"));
         assertEquals("VIDEO", makeCallJson.getString("mediaType"));
 
-        client.emit(SocketEvent.PING_TEST, JsonPayloads.empty());
+        client.emit(SocketEvent.PING_TEST, new JSONObject());
         assertEquals("ping_test", socket.emittedEvents.get(2).eventName);
         assertEquals(0, ((JSONObject) socket.emittedEvents.get(2).args[0]).length());
 
@@ -131,9 +130,9 @@ public class SocketClientTest {
             var fakeSocket = new FakeSocket(uri, options);
             fakeSocket.ackResponder = (eventName, args) -> {
                 if ("make_call".equals(eventName)) {
-                    return new Object[]{JsonPayloads.of("ok", true, "callId", CALL_ID)};
+                    return new Object[]{SignalingAck.success(CALL_ID).toJson()};
                 }
-                return new Object[]{JsonPayloads.of("ok", false, "code", SignalingErrorCode.USER_BUSY)};
+                return new Object[]{SignalingAck.failure(SignalingErrorCode.USER_BUSY).toJson()};
             };
             holder[0] = fakeSocket;
             return fakeSocket;
@@ -162,7 +161,7 @@ public class SocketClientTest {
         holder[0].ackResponder = null;
         assertThrows(
                 IllegalStateException.class,
-                () -> client.emitForAck(SocketEvent.PING_TEST, JsonPayloads.empty(), 25L)
+                () -> client.emitForAck(SocketEvent.PING_TEST, new JSONObject(), 25L)
         );
     }
 
@@ -187,7 +186,7 @@ public class SocketClientTest {
     }
 
     @Test
-    public void socketPayloadImplementationsAndJsonPayloadsSerializeExpectedJson() throws Exception {
+    public void socketPayloadImplementationsSerializeExpectedJson() throws Exception {
         var candidate = new IceCandidate(CALL_ID, "candidate:1 1 UDP 123", null, 0);
         var candidateJson = candidate.toJson();
 
@@ -203,67 +202,50 @@ public class SocketClientTest {
         var sdpJson = new SessionDescription(CALL_ID, "v=0").toJson();
         assertEquals(CALL_ID.toString(), sdpJson.getString("callId"));
         assertEquals("v=0", sdpJson.getString("sdp"));
-
-        var nestedJson = JsonPayloads.of(
-                "tags", List.of(USER_ID, MediaType.AUDIO),
-                "meta", Map.of("nested", actionJson)
-        );
-        var tags = nestedJson.getJSONArray("tags");
-        assertEquals(USER_ID.toString(), tags.getString(0));
-        assertEquals("AUDIO", tags.getString(1));
-        assertEquals(
-                CALL_ID.toString(),
-                nestedJson.getJSONObject("meta").getJSONObject("nested").getString("callId")
-        );
-
-        assertThrows(
-                IllegalArgumentException.class, () -> JsonPayloads.of("invalid", new Object())
-        );
-        assertThrows(IllegalArgumentException.class, () -> JsonPayloads.of("onlyKey"));
     }
 
     @Test
-    public void socketJsonParserParsesIncomingPayloadsAndRejectsInvalidOnes() {
-        UsersUpdate usersUpdate = SocketJsonParser.parseUsersUpdate(
-                JsonPayloads.of("users", List.of(
-                        JsonPayloads.of("userId", USER_ID, "displayName", "Alice", "online", true)
-                ))
-        );
+    public void socketPayloadParsesIncomingPayloadsAndRejectsInvalidOnes() throws Exception {
+        var expectedUsersUpdate = new UsersUpdate(List.of(new UserDto(USER_ID, "Alice", true)));
+        UsersUpdate usersUpdate = UsersUpdate.fromJson(expectedUsersUpdate.toJson());
         assertNotNull(usersUpdate);
-        assertEquals(List.of(new UserDto(USER_ID, "Alice", true)), usersUpdate.users());
+        assertEquals(expectedUsersUpdate.users(), usersUpdate.users());
 
-        IncomingCall incoming = SocketJsonParser.parseIncomingCall(
-                JsonPayloads.of("callId", CALL_ID, "from", USER_ID, "mediaType", "VIDEO")
+        var expectedIncoming = new IncomingCall(CALL_ID, USER_ID, MediaType.VIDEO);
+        assertEquals(expectedIncoming, IncomingCall.fromJson(expectedIncoming.toJson()));
+
+        var expectedAccepted = new CallAccepted(CALL_ID);
+        assertEquals(expectedAccepted, CallAccepted.fromJson(expectedAccepted.toJson()));
+
+        var expectedEnded = new CallEnded(CALL_ID, CallOutcome.TIMEOUT);
+        assertEquals(expectedEnded, CallEnded.fromJson(expectedEnded.toJson()));
+
+        var expectedSdp = new SessionDescription(CALL_ID, "v=0");
+        assertEquals(expectedSdp, SessionDescription.fromJson(expectedSdp.toJson()));
+
+        var expectedCandidate = new IceCandidate(CALL_ID, "cand:1", null, 0);
+        assertEquals(expectedCandidate, IceCandidate.fromJson(expectedCandidate.toJson()));
+
+        assertNull(IncomingCall.fromJson(new JSONObject().put("callId", "bad-uuid")));
+        assertNull(IceCandidate.fromJson(
+                new JSONObject()
+                        .put("callId", CALL_ID.toString())
+                        .put("candidate", "cand:1")
+                        .put("sdpMLineIndex", JSONObject.NULL)
+        ));
+        assertEquals(
+                new CallAccepted(CALL_ID),
+                CallAccepted.fromJson("{\"callId\":\"" + CALL_ID + "\",\"extra\":123}")
         );
-        assertEquals(new IncomingCall(CALL_ID, USER_ID, MediaType.VIDEO), incoming);
-
-        CallAccepted accepted = SocketJsonParser.parseCallAccepted(JsonPayloads.of("callId", CALL_ID));
-        assertEquals(new CallAccepted(CALL_ID), accepted);
-
-        CallEnded ended = SocketJsonParser.parseCallEnded(
-                JsonPayloads.of("callId", CALL_ID, "reason", "TIMEOUT")
+        assertEquals(new HealthStatus("OK"), HealthStatus.fromJson("{\"status\":\"OK\"}"));
+        assertNull(HealthStatus.fromJson("{invalid"));
+        assertEquals(
+                SignalingAck.success(),
+                SignalingAck.fromAck("{\"ok\":true,\"code\":null,\"callId\":null}")
         );
-        assertEquals(new CallEnded(CALL_ID, CallOutcome.TIMEOUT), ended);
-
-        SessionDescription sdp = SocketJsonParser.parseSessionDescription(
-                JsonPayloads.of("callId", CALL_ID, "sdp", "v=0")
-        );
-        assertEquals(new SessionDescription(CALL_ID, "v=0"), sdp);
-
-        IceCandidate candidate = SocketJsonParser.parseIceCandidate(
-                JsonPayloads.of(
-                        "callId", CALL_ID,
-                        "candidate", "cand:1",
-                        "sdpMid", null,
-                        "sdpMLineIndex", 0
-                )
-        );
-        assertEquals(new IceCandidate(CALL_ID, "cand:1", null, 0), candidate);
-
-        assertNull(SocketJsonParser.parseIncomingCall(JsonPayloads.of("callId", "bad-uuid")));
         assertEquals(
                 SignalingAck.failure(SignalingErrorCode.INVALID_PAYLOAD),
-                SocketJsonParser.parseSignalingAck()
+                SignalingAck.fromAck()
         );
     }
 

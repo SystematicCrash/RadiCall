@@ -6,8 +6,10 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
-import com.smokemeet.app.data.remote.dto.JsonPayloads;
+import com.smokemeet.app.data.remote.dto.signaling.SignalingAck;
 import com.smokemeet.app.data.remote.dto.signaling.SignalingErrorCode;
+import com.smokemeet.app.data.remote.dto.users.UserDto;
+import com.smokemeet.app.data.remote.dto.users.UsersUpdate;
 import com.smokemeet.app.data.remote.socket.SocketClient;
 import com.smokemeet.app.data.remote.socket.SocketEvent;
 import com.smokemeet.app.data.service.UserRemoteServiceImpl;
@@ -70,7 +72,7 @@ public class UserRemoteServiceImplTest {
 
         socketClient.connect("http://192.168.1.10:3000");
         assertTrue(userRemoteService.isConnected());
-        fakeSocket.ackResponder = (eventName, args) -> new Object[]{JsonPayloads.of("ok", true)};
+        fakeSocket.ackResponder = (eventName, args) -> new Object[]{SignalingAck.success().toJson()};
 
         User registered = userRemoteService.registerUser(ALICE_ID, "  Alice  ");
         assertEquals(new User(ALICE_ID, "Alice", true), registered);
@@ -82,7 +84,7 @@ public class UserRemoteServiceImplTest {
         assertEquals("Alice", payload.getString("displayName"));
 
         fakeSocket.ackResponder = (eventName, args) ->
-                new Object[]{JsonPayloads.of("ok", false, "code", SignalingErrorCode.DUPLICATE_USER)};
+                new Object[]{SignalingAck.failure(SignalingErrorCode.DUPLICATE_USER).toJson()};
         assertNull(userRemoteService.registerUser(BOB_ID, "Bob"));
         assertNull(userRepository.getUserById(BOB_ID));
         assertEquals(ALICE_ID, userRemoteService.currentUserId());
@@ -91,7 +93,7 @@ public class UserRemoteServiceImplTest {
     @Test
     public void usersUpdateAndDisconnectSyncRepositoryAndNotifyRegisteredListeners() {
         socketClient.connect("http://192.168.1.10:3000");
-        fakeSocket.ackResponder = (eventName, args) -> new Object[]{JsonPayloads.of("ok", true)};
+        fakeSocket.ackResponder = (eventName, args) -> new Object[]{SignalingAck.success().toJson()};
         userRemoteService.registerUser(ALICE_ID, "Alice");
 
         List<List<User>> updates = new ArrayList<>();
@@ -111,9 +113,7 @@ public class UserRemoteServiceImplTest {
 
         fakeSocket.dispatchIncoming(
                 SocketEvent.USERS_UPDATE,
-                JsonPayloads.of("users", List.of(
-                        JsonPayloads.of("userId", BOB_ID, "displayName", "Bob", "online", true)
-                ))
+                new UsersUpdate(List.of(new UserDto(BOB_ID, "Bob", true))).toJson()
         );
 
         var expectedUsers = List.of(new User(BOB_ID, "Bob", true));

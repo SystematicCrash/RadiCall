@@ -2,9 +2,9 @@ package com.smokemeet.app.data.service;
 
 import com.smokemeet.app.data.remote.dto.signaling.SignalingAck;
 import com.smokemeet.app.data.remote.dto.users.RegisterRequest;
+import com.smokemeet.app.data.remote.dto.users.UsersUpdate;
 import com.smokemeet.app.data.remote.socket.SocketClient;
 import com.smokemeet.app.data.remote.socket.SocketEvent;
-import com.smokemeet.app.data.remote.socket.SocketJsonParser;
 import com.smokemeet.app.domain.users.User;
 import com.smokemeet.app.domain.users.UserRemoteService;
 import com.smokemeet.app.domain.users.UserRepository;
@@ -84,7 +84,7 @@ public class UserRemoteServiceImpl implements UserRemoteService {
 
     private void registerSocketListeners() {
         socketClient.on(SocketEvent.USERS_UPDATE, args -> {
-            var update = SocketJsonParser.parseUsersUpdate(args);
+            var update = UsersUpdate.fromJson(args);
             if (update == null) {
                 return;
             }

@@ -369,3 +369,19 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 > - Verified `./gradlew testDebugUnitTest compileDebugAndroidTestJavaWithJavac lintDebug assembleDebug` passed (22/22 JVM unit tests, `androidTest` compilation, and lint green).
 
 **Resulting Commit:** `556a8d0` — `style: apply var and parameter/argument formatting conventions across project`
+
+---
+
+### Entry 28 — Remote Services Separation & Single-Click Unit Test Suite
+
+> [!NOTE] **Developer Prompt**
+> Add a single-click test runner in the `tests` package that works directly from Android Studio without manual class maintenance. Define domain-layer service interfaces for call server communication (start, stop/end, reject, accept, and socket event listener registration) and user registration/listener registration. Remove those server-facing methods from the repositories, implement the service interfaces in the data layer so services persist server results and lifecycle updates through the repositories, and commit.
+
+> [!TIP] **Agent Response**
+> - Added `AllUnitTests` with an auto-discovering JUnit 4 `@RunWith` `AutoDiscoverSuite` runner (and excluded it from unfiltered Gradle runs in `app/build.gradle` to avoid duplicate test execution) so Android Studio shows the gutter run button and runs all discovered unit tests in one click.
+> - Defined `CallRemoteService` and `UserRemoteService` (with nested `Listener` contracts and `registerListener`/`unregisterListener`) in `domain`.
+> - Removed server/socket methods from `UserRepository`/`UserRepositoryImpl` and `CallSessionRepository`/`CallSessionRepositoryImpl` so repositories handle only local persistence.
+> - Implemented `CallRemoteServiceImpl` and `UserRemoteServiceImpl` in `data.service` (calling `CallSessionRepository` and `UserRepository` to persist command results and incoming server events), bound them in Hilt via `ServiceModule`, and added `UserRemoteServiceImplTest` and `CallRemoteServiceImplTest`.
+> - Verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (22/22 JVM unit tests across 9 test classes).
+
+**Resulting Commit:** `1585305` — `feat(remote): separate remote services from repositories and add test suite`
