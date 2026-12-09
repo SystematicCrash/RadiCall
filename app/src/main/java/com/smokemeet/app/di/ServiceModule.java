@@ -1,7 +1,7 @@
 package com.smokemeet.app.di;
 
-import com.smokemeet.app.data.service.CallRemoteServiceImpl;
-import com.smokemeet.app.data.service.UserRemoteServiceImpl;
+import com.smokemeet.app.remote.service.CallRemoteServiceImpl;
+import com.smokemeet.app.remote.service.UserRemoteServiceImpl;
 import com.smokemeet.app.domain.calls.CallRemoteService;
 import com.smokemeet.app.domain.users.UserRemoteService;
 

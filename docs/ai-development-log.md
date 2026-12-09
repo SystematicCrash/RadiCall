@@ -402,3 +402,17 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 > - Verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (22/22 JVM unit tests, 0 lint errors).
 
 **Resulting Commit:** `627fbab` — `refactor(remote): replace manual JSON parsing with Jackson on SocketPayload DTOs`
+
+---
+
+### Entry 30 — Extract `CallRemoteServiceImpl` Socket Listeners to Method References
+
+> [!NOTE] **Developer Prompt**
+> Complete the TODO left in `CallRemoteServiceImpl` to extract all Socket.IO event listeners into separate methods in the class and reference them using method references, then commit the current changes.
+
+> [!TIP] **Agent Response**
+> - Extracted the inline Socket.IO listeners in `CallRemoteServiceImpl.registerSocketListeners()` into private methods `onIncomingCall(Object... args)`, `onCallAccepted(Object... args)`, and `onCallEnded(Object... args)`, and wired them via `this::onIncomingCall`, `this::onCallAccepted`, and `this::onCallEnded`.
+> - Included the inline `requireSocket()` cleanup in `SocketClient.emit` and the `Entry 29` log update in `docs/ai-development-log.md`.
+> - Verified `./gradlew testDebugUnitTest` passed (22/22 JVM unit tests, 0 failures, 0 ignored).
+
+**Resulting Commit:** `584a423` — `refactor(remote): extract CallRemoteServiceImpl socket listeners to method references`

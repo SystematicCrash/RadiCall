@@ -60,6 +60,7 @@ dependencies {
     implementation libs.hilt.android
     implementation libs.socket.io.client
     implementation libs.jackson.databind
+    implementation libs.stream.webrtc.android
     compileOnly libs.lombok
     annotationProcessor libs.lombok
     annotationProcessor libs.lombok.mapstruct.binding
