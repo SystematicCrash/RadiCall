@@ -1,0 +1,296 @@
+package com.smokemeet.app.remote.webrtc;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+
+import com.smokemeet.app.remote.dto.signaling.IceCandidate;
+import com.smokemeet.app.remote.dto.signaling.SessionDescription;
+import com.smokemeet.app.remote.socket.SocketClient;
+import com.smokemeet.app.remote.socket.SocketEvent;
+
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.json.JSONObject;
+import org.junit.Before;
+import org.junit.Test;
+import org.webrtc.EglBase;
+import org.webrtc.MediaConstraints;
+import org.webrtc.PeerConnection;
+import org.webrtc.SdpObserver;
+
+import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import io.socket.client.Ack;
+import io.socket.client.IO;
+import io.socket.client.Manager;
+import io.socket.client.Socket;
+import io.socket.emitter.Emitter;
+
+public class WebRtcClientTest {
+
+    private static final UUID CALL_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
+
+    private FakeSocket fakeSocket;
+    private SocketClient socketClient;
+    private FakeWebRtcBackend backend;
+    private WebRtcClient webRtcClient;
+
+    @Before
+    public void setUp() {
+        socketClient = new SocketClient((uri, options) -> {
+            fakeSocket = new FakeSocket(uri, options);
+            return fakeSocket;
+        });
+        socketClient.connect("https://signaling.example.com");
+
+        backend = new FakeWebRtcBackend();
+        webRtcClient = new WebRtcClient(socketClient, WebRtcConfig.defaultIceServers(), backend);
+    }
+
+    @Test
+    public void defaultIceServersIncludeStunServersAndRtcConfigurationUsesUnifiedPlan() {
+        var iceServers = WebRtcConfig.defaultIceServers();
+        assertEquals(2, iceServers.size());
+        assertTrue(iceServers.get(0).urls.contains("stun:stun.l.google.com:19302"));
+        assertTrue(iceServers.get(1).urls.contains("stun:stun1.l.google.com:19302"));
+
+        var rtcConfig = WebRtcConfig.createRtcConfiguration(iceServers);
+        assertEquals(PeerConnection.SdpSemantics.UNIFIED_PLAN, rtcConfig.sdpSemantics);
+        assertEquals(PeerConnection.IceTransportsType.ALL, rtcConfig.iceTransportsType);
+        assertEquals(2, rtcConfig.iceServers.size());
+    }
+
+    @Test
+    public void initializeIsIdempotentAndInitializePeerConnectionPassesStunServers() {
+        webRtcClient.initialize();
+        webRtcClient.initialize();
+        assertEquals(1, backend.initializeCount);
+
+        webRtcClient.initializePeerConnection(CALL_ID);
+        assertEquals(CALL_ID, webRtcClient.activeCallId());
+        assertNotNull(backend.lastPeerConnection);
+        assertEquals(2, backend.lastIceServers.size());
+        assertTrue(backend.lastIceServers.get(0).urls.contains("stun:stun.l.google.com:19302"));
+    }
+
+    @Test
+    public void createOfferSetsLocalDescriptionAndEmitsOfferOverSocket() {
+        List<SessionDescription> offered = new ArrayList<>();
+        webRtcClient.registerListener(new WebRtcClient.Listener() {
+            @Override
+            public void onOfferCreated(@NotNull SessionDescription offer) {
+                offered.add(offer);
+            }
+        });
+
+        webRtcClient.initializePeerConnection(CALL_ID);
+        webRtcClient.createOffer();
+
+        var peerConnection = backend.lastPeerConnection;
+        assertNotNull(peerConnection);
+        assertNotNull(peerConnection.lastOfferConstraints);
+        assertNotNull(peerConnection.lastLocalSdp);
+        assertEquals(org.webrtc.SessionDescription.Type.OFFER, peerConnection.lastLocalSdp.type);
+
+        assertEquals(1, fakeSocket.emittedEvents.size());
+        var emitted = fakeSocket.emittedEvents.get(0);
+        assertEquals(SocketEvent.OFFER.eventName(), emitted.eventName);
+        var payload = (JSONObject) emitted.args[0];
+        assertEquals(CALL_ID.toString(), payload.optString("callId"));
+        assertEquals("v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\n", payload.optString("sdp"));
+
+        assertEquals(1, offered.size());
+        assertEquals(CALL_ID, offered.get(0).callId());
+    }
+
+    @Test
+    public void onIceCandidateEmitsCandidateOverSocketAndNotifiesListener() {
+        List<IceCandidate> sentCandidates = new ArrayList<>();
+        webRtcClient.registerListener(new WebRtcClient.Listener() {
+            @Override
+            public void onIceCandidateSent(@NotNull IceCandidate candidate) {
+                sentCandidates.add(candidate);
+            }
+        });
+
+        webRtcClient.initializePeerConnection(CALL_ID);
+        assertNotNull(backend.lastObserver);
+
+        var webrtcCandidate = new org.webrtc.IceCandidate(
+                "audio",
+                0,
+                "candidate:1 1 UDP 2122252543 203.0.113.10 54321 typ srflx raddr 192.168.1.5 rport 54321"
+        );
+        backend.lastObserver.onIceCandidate(webrtcCandidate);
+
+        assertEquals(1, fakeSocket.emittedEvents.size());
+        var emitted = fakeSocket.emittedEvents.get(0);
+        assertEquals(SocketEvent.ICE_CANDIDATE.eventName(), emitted.eventName);
+        var payload = (JSONObject) emitted.args[0];
+        assertEquals(CALL_ID.toString(), payload.optString("callId"));
+        assertEquals("audio", payload.optString("sdpMid"));
+        assertEquals(0, payload.optInt("sdpMLineIndex"));
+        assertTrue(payload.optString("candidate").contains("typ srflx"));
+
+        assertEquals(1, sentCandidates.size());
+        assertEquals(CALL_ID, sentCandidates.get(0).callId());
+    }
+
+    @Test
+    public void createOfferBeforePeerConnectionThrowsAndDisposeCleansUp() {
+        assertThrows(IllegalStateException.class, () -> webRtcClient.createOffer());
+
+        webRtcClient.initializePeerConnection(CALL_ID);
+        var firstConnection = backend.lastPeerConnection;
+        assertNotNull(firstConnection);
+
+        webRtcClient.dispose();
+        assertTrue(firstConnection.closed);
+        assertTrue(firstConnection.disposed);
+        assertTrue(backend.disposed);
+        assertNull(webRtcClient.activeCallId());
+    }
+
+    @Test
+    public void createOfferFailureNotifiesErrorListener() {
+        List<String> errors = new ArrayList<>();
+        webRtcClient.registerListener(new WebRtcClient.Listener() {
+            @Override
+            public void onError(@NotNull String message) {
+                errors.add(message);
+            }
+        });
+
+        backend.failCreateOffer = true;
+        webRtcClient.initializePeerConnection(CALL_ID);
+        webRtcClient.createOffer();
+
+        assertFalse(errors.isEmpty());
+        assertTrue(errors.get(0).contains("Failed to create SDP offer"));
+        assertTrue(fakeSocket.emittedEvents.isEmpty());
+    }
+
+    private static final class FakeWebRtcBackend implements WebRtcBackend {
+
+        int initializeCount;
+        boolean disposed;
+        boolean failCreateOffer;
+        List<PeerConnection.IceServer> lastIceServers;
+        PeerConnection.Observer lastObserver;
+        FakeRtcPeerConnection lastPeerConnection;
+
+        @Override
+        public void initialize() {
+            initializeCount++;
+        }
+
+        @Override
+        @Nullable
+        public RtcPeerConnection createPeerConnection(
+                @NotNull List<PeerConnection.IceServer> iceServers,
+                @NotNull PeerConnection.Observer observer
+        ) {
+            this.lastIceServers = iceServers;
+            this.lastObserver = observer;
+            this.lastPeerConnection = new FakeRtcPeerConnection(failCreateOffer);
+            return lastPeerConnection;
+        }
+
+        @Override
+        @Nullable
+        public EglBase.Context eglBaseContext() {
+            return null;
+        }
+
+        @Override
+        public void dispose() {
+            disposed = true;
+        }
+    }
+
+    private static final class FakeRtcPeerConnection implements RtcPeerConnection {
+
+        private final boolean failCreateOffer;
+        MediaConstraints lastOfferConstraints;
+        org.webrtc.SessionDescription lastLocalSdp;
+        boolean closed;
+        boolean disposed;
+
+        private FakeRtcPeerConnection(boolean failCreateOffer) {
+            this.failCreateOffer = failCreateOffer;
+        }
+
+        @Override
+        public void createOffer(@NotNull SdpObserver observer, @NotNull MediaConstraints constraints) {
+            this.lastOfferConstraints = constraints;
+            if (failCreateOffer) {
+                observer.onCreateFailure("simulated offer failure");
+                return;
+            }
+            var sdp = new org.webrtc.SessionDescription(
+                    org.webrtc.SessionDescription.Type.OFFER,
+                    "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\n"
+            );
+            observer.onCreateSuccess(sdp);
+        }
+
+        @Override
+        public void setLocalDescription(
+                @NotNull SdpObserver observer, @NotNull org.webrtc.SessionDescription sessionDescription
+        ) {
+            this.lastLocalSdp = sessionDescription;
+            observer.onSetSuccess();
+        }
+
+        @Override
+        public void close() {
+            closed = true;
+        }
+
+        @Override
+        public void dispose() {
+            disposed = true;
+        }
+    }
+
+    private record EmittedEvent(String eventName, Object[] args) {
+    }
+
+    private static final class FakeSocket extends Socket {
+
+        final List<EmittedEvent> emittedEvents = new ArrayList<>();
+
+        FakeSocket(@NotNull URI uri, @NotNull IO.Options options) {
+            super(new Manager(uri, options), "/", options);
+        }
+
+        @Override
+        public Socket connect() {
+            return this;
+        }
+
+        @Override
+        public boolean connected() {
+            return true;
+        }
+
+        @Override
+        public Emitter emit(String event, Object... args) {
+            emittedEvents.add(new EmittedEvent(event, args));
+            return this;
+        }
+
+        @Override
+        public Emitter emit(String event, Object[] args, Ack ack) {
+            emittedEvents.add(new EmittedEvent(event, args));
+            return this;
+        }
+    }
+}

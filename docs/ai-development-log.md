@@ -416,3 +416,19 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 > - Verified `./gradlew testDebugUnitTest` passed (22/22 JVM unit tests, 0 failures, 0 ignored).
 
 **Resulting Commit:** `584a423` — `refactor(remote): extract CallRemoteServiceImpl socket listeners to method references`
+
+---
+
+### Entry 31 — Add GetStream WebRTC Dependency & Promote `remote` Package
+
+> [!NOTE] **Developer Prompt**
+> Add the GetStream Android WebRTC dependency, evaluate moving `local` and `remote` out of `data` (keeping WebRTC beside Socket.IO in `remote`), apply the package restructure so `remote` sits at the top level alongside `data` and `domain`, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `io.getstream:stream-webrtc-android:1.3.10` in `gradle/libs.versions.toml` and `app/build.gradle`.
+> - Moved `com.smokemeet.app.data.remote.*` to `com.smokemeet.app.remote.*` (`dto/`, `socket/`) and `com.smokemeet.app.data.service.*` to `com.smokemeet.app.remote.service.*` across main and unit test sources, keeping `data.local` and `data.repository` inside `data`.
+> - Updated `di/ServiceModule.java`, `app/proguard-rules.pro` (`-keep class com.smokemeet.app.remote.dto.** { *; }`), and `AGENTS.md` layering rules to document `remote.*` (including future `remote.webrtc.*`).
+> - Verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (22/22 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `db6a9a9` — `refactor(remote): add GetStream WebRTC dependency and move remote/service out of data`
+

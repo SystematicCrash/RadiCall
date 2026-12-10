@@ -1,0 +1,21 @@
+package com.smokemeet.app.remote.webrtc;
+
+import org.jetbrains.annotations.NotNull;
+import org.webrtc.MediaConstraints;
+import org.webrtc.SdpObserver;
+import org.webrtc.SessionDescription;
+
+/**
+ * Internal abstraction over a native WebRTC peer connection to enable JVM unit testing of
+ * {@link WebRtcClient}.
+ */
+interface RtcPeerConnection {
+
+    void createOffer(@NotNull SdpObserver observer, @NotNull MediaConstraints constraints);
+
+    void setLocalDescription(@NotNull SdpObserver observer, @NotNull SessionDescription sessionDescription);
+
+    void close();
+
+    void dispose();
+}
