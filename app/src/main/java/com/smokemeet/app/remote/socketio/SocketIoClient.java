@@ -1,4 +1,4 @@
-package com.smokemeet.app.remote.socket;
+package com.smokemeet.app.remote.socketio;
 
 import com.smokemeet.app.remote.dto.SocketPayload;
 import com.smokemeet.app.remote.dto.signaling.SignalingAck;
@@ -30,7 +30,7 @@ import io.socket.emitter.Emitter;
  * Socket.IO client wrapper responsible for connecting to a signaling server and emitting events.
  */
 @Singleton
-public class SocketClient {
+public class SocketIoClient {
 
     public static final long DEFAULT_ACK_TIMEOUT_MS = 5_000L;
 
@@ -49,17 +49,17 @@ public class SocketClient {
     }
 
     private final SocketFactory socketFactory;
-    private final Map<SocketEvent, List<Emitter.Listener>> registeredListeners =
-            new EnumMap<>(SocketEvent.class);
+    private final Map<SocketIoEvent, List<Emitter.Listener>> registeredListeners =
+            new EnumMap<>(SocketIoEvent.class);
     private Socket socket;
     private URI connectedUri;
 
     @Inject
-    public SocketClient() {
+    public SocketIoClient() {
         this(IO::socket);
     }
 
-    public SocketClient(@NotNull SocketFactory socketFactory) {
+    public SocketIoClient(@NotNull SocketFactory socketFactory) {
         this.socketFactory = Objects.requireNonNull(socketFactory, "socketFactory must not be null");
     }
 
@@ -111,35 +111,35 @@ public class SocketClient {
     /**
      * Emits an event without a payload to the connected server.
      */
-    public void emit(@NotNull SocketEvent event) {
+    public void emit(@NotNull SocketIoEvent event) {
         emit(event, (JSONObject) null, null);
     }
 
     /**
      * Emits an event with the given {@link SocketPayload} to the connected server.
      */
-    public void emit(@NotNull SocketEvent event, @Nullable SocketPayload<?> payload) {
+    public void emit(@NotNull SocketIoEvent event, @Nullable SocketPayload<?> payload) {
         emit(event, payload, null);
     }
 
     /**
      * Emits an event with the given raw {@link JSONObject} payload to the connected server.
      */
-    public void emit(@NotNull SocketEvent event, @Nullable JSONObject payload) {
+    public void emit(@NotNull SocketIoEvent event, @Nullable JSONObject payload) {
         emit(event, payload, null);
     }
 
     /**
      * Emits an event with the given {@link SocketPayload} and optional acknowledgement callback.
      */
-    public void emit(@NotNull SocketEvent event, @Nullable SocketPayload<?> payload, @Nullable Ack ack) {
+    public void emit(@NotNull SocketIoEvent event, @Nullable SocketPayload<?> payload, @Nullable Ack ack) {
         emit(event, payload != null ? payload.toJson() : null, ack);
     }
 
     /**
      * Emits an event with the given raw {@link JSONObject} payload and optional acknowledgement callback.
      */
-    public void emit(@NotNull SocketEvent event, @Nullable JSONObject payload, @Nullable Ack ack) {
+    public void emit(@NotNull SocketIoEvent event, @Nullable JSONObject payload, @Nullable Ack ack) {
         Objects.requireNonNull(event, "event must not be null");
         emitOnSocket(requireSocket(), event, payload, ack);
     }
@@ -149,7 +149,7 @@ public class SocketClient {
      * using {@link #DEFAULT_ACK_TIMEOUT_MS}.
      */
     @NotNull
-    public SignalingAck emitForAck(@NotNull SocketEvent event, @Nullable SocketPayload<?> payload) {
+    public SignalingAck emitForAck(@NotNull SocketIoEvent event, @Nullable SocketPayload<?> payload) {
         return emitForAck(event, payload, DEFAULT_ACK_TIMEOUT_MS);
     }
 
@@ -158,7 +158,7 @@ public class SocketClient {
      * up to {@code timeoutMillis}.
      */
     @NotNull
-    public SignalingAck emitForAck(@NotNull SocketEvent event, @Nullable SocketPayload<?> payload, long timeoutMillis) {
+    public SignalingAck emitForAck(@NotNull SocketIoEvent event, @Nullable SocketPayload<?> payload, long timeoutMillis) {
         return emitForAck(event, payload != null ? payload.toJson() : null, timeoutMillis);
     }
 
@@ -167,7 +167,7 @@ public class SocketClient {
      * {@link SignalingAck} up to {@code timeoutMillis}.
      */
     @NotNull
-    public SignalingAck emitForAck(@NotNull SocketEvent event, @Nullable JSONObject payload, long timeoutMillis) {
+    public SignalingAck emitForAck(@NotNull SocketIoEvent event, @Nullable JSONObject payload, long timeoutMillis) {
         Objects.requireNonNull(event, "event must not be null");
         if (timeoutMillis <= 0L) {
             throw new IllegalArgumentException("timeoutMillis must be positive");
@@ -197,10 +197,10 @@ public class SocketClient {
     }
 
     /**
-     * Registers a listener for the given {@link SocketEvent}. If not connected yet, the listener is
+     * Registers a listener for the given {@link SocketIoEvent}. If not connected yet, the listener is
      * retained and attached automatically when {@link #connect(String)} is called.
      */
-    public synchronized void on(@NotNull SocketEvent event, @NotNull Emitter.Listener listener) {
+    public synchronized void on(@NotNull SocketIoEvent event, @NotNull Emitter.Listener listener) {
         Objects.requireNonNull(event, "event must not be null");
         Objects.requireNonNull(listener, "listener must not be null");
         registeredListeners
@@ -212,9 +212,9 @@ public class SocketClient {
     }
 
     /**
-     * Removes all listeners for the given {@link SocketEvent}.
+     * Removes all listeners for the given {@link SocketIoEvent}.
      */
-    public synchronized void off(@NotNull SocketEvent event) {
+    public synchronized void off(@NotNull SocketIoEvent event) {
         Objects.requireNonNull(event, "event must not be null");
         registeredListeners.remove(event);
         if (socket != null) {
@@ -223,9 +223,9 @@ public class SocketClient {
     }
 
     /**
-     * Removes a specific listener for the given {@link SocketEvent}.
+     * Removes a specific listener for the given {@link SocketIoEvent}.
      */
-    public synchronized void off(@NotNull SocketEvent event, @NotNull Emitter.Listener listener) {
+    public synchronized void off(@NotNull SocketIoEvent event, @NotNull Emitter.Listener listener) {
         Objects.requireNonNull(event, "event must not be null");
         Objects.requireNonNull(listener, "listener must not be null");
         var listeners = registeredListeners.get(event);
@@ -251,7 +251,7 @@ public class SocketClient {
 
     private static void emitOnSocket(
             @NotNull Socket targetSocket,
-            @NotNull SocketEvent event,
+            @NotNull SocketIoEvent event,
             @Nullable JSONObject payload,
             @Nullable Ack ack
     ) {

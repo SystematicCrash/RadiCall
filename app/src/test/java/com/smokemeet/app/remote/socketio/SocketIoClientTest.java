@@ -1,4 +1,4 @@
-package com.smokemeet.app.remote.socket;
+package com.smokemeet.app.remote.socketio;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -43,35 +43,35 @@ import io.socket.client.Socket;
 import io.socket.emitter.Emitter;
 
 /**
- * Unit tests for {@link SocketClient}, {@link SocketEvent}, and {@link SocketPayload}.
+ * Unit tests for {@link SocketIoClient}, {@link SocketIoEvent}, and {@link SocketPayload}.
  */
-public class SocketClientTest {
+public class SocketIoClientTest {
 
     private static final UUID USER_ID = UUID.fromString("00000000-0000-4000-8000-000000000001");
     private static final UUID CALL_ID = UUID.fromString("00000000-0000-4000-8000-000000000002");
 
     @Test
-    public void connectEmitListenAndDisconnectUseSocketEventsAndPayloads() throws Exception {
+    public void connectEmitListenAndDisconnectUseSocketIoEventsAndPayloads() throws Exception {
         var createdSockets = new ArrayList<FakeSocket>();
-        var client = new SocketClient((uri, options) -> {
+        var client = new SocketIoClient((uri, options) -> {
             var fakeSocket = new FakeSocket(uri, options);
             createdSockets.add(fakeSocket);
             return fakeSocket;
         });
 
         assertFalse(client.isConnected());
-        assertThrows(IllegalStateException.class, () -> client.emit(SocketEvent.REGISTER));
+        assertThrows(IllegalStateException.class, () -> client.emit(SocketIoEvent.REGISTER));
 
         // Listeners registered before connect() attach automatically when connect() runs.
         var preConnectedEvents = new AtomicInteger();
-        client.on(SocketEvent.CONNECT, args -> preConnectedEvents.incrementAndGet());
+        client.on(SocketIoEvent.CONNECT, args -> preConnectedEvents.incrementAndGet());
 
         client.connect("http://192.168.1.10:3000");
         assertEquals(1, createdSockets.size());
         var socket = createdSockets.get(0);
         assertEquals(URI.create("http://192.168.1.10:3000"), socket.uri);
         assertTrue(client.isConnected());
-        socket.dispatchIncoming(SocketEvent.CONNECT);
+        socket.dispatchIncoming(SocketIoEvent.CONNECT);
         assertEquals(1, preConnectedEvents.get());
 
         // Connecting again to the same active URL reuses the existing socket.
@@ -79,7 +79,7 @@ public class SocketClientTest {
         assertEquals(1, createdSockets.size());
 
         var register = new RegisterRequest(USER_ID, "Alice");
-        client.emit(SocketEvent.REGISTER, register);
+        client.emit(SocketIoEvent.REGISTER, register);
         assertEquals(1, socket.emittedEvents.size());
         var emittedRegister = socket.emittedEvents.get(0);
         assertEquals("register", emittedRegister.eventName);
@@ -90,7 +90,7 @@ public class SocketClientTest {
         Ack ack = args -> {
         };
         var makeCall = new MakeCallRequest(USER_ID, MediaType.VIDEO);
-        client.emit(SocketEvent.MAKE_CALL, makeCall, ack);
+        client.emit(SocketIoEvent.MAKE_CALL, makeCall, ack);
         var emittedCall = socket.emittedEvents.get(1);
         assertEquals("make_call", emittedCall.eventName);
         assertEquals(ack, emittedCall.ack);
@@ -98,24 +98,24 @@ public class SocketClientTest {
         assertEquals(USER_ID.toString(), makeCallJson.getString("to"));
         assertEquals("VIDEO", makeCallJson.getString("mediaType"));
 
-        client.emit(SocketEvent.PING_TEST, new JSONObject());
+        client.emit(SocketIoEvent.PING_TEST, new JSONObject());
         assertEquals("ping_test", socket.emittedEvents.get(2).eventName);
         assertEquals(0, ((JSONObject) socket.emittedEvents.get(2).args[0]).length());
 
-        client.emit(SocketEvent.CONNECT);
+        client.emit(SocketIoEvent.CONNECT);
         assertEquals(Socket.EVENT_CONNECT, socket.emittedEvents.get(3).eventName);
         assertEquals(0, socket.emittedEvents.get(3).args.length);
 
         Emitter.Listener listener = args -> {
         };
-        client.on(SocketEvent.INCOMING_CALL, listener);
-        assertTrue(socket.hasListeners(SocketEvent.INCOMING_CALL.eventName()));
-        client.off(SocketEvent.INCOMING_CALL, listener);
-        assertFalse(socket.hasListeners(SocketEvent.INCOMING_CALL.eventName()));
+        client.on(SocketIoEvent.INCOMING_CALL, listener);
+        assertTrue(socket.hasListeners(SocketIoEvent.INCOMING_CALL.eventName()));
+        client.off(SocketIoEvent.INCOMING_CALL, listener);
+        assertFalse(socket.hasListeners(SocketIoEvent.INCOMING_CALL.eventName()));
 
-        client.on(SocketEvent.USERS_UPDATE, listener);
-        client.off(SocketEvent.USERS_UPDATE);
-        assertFalse(socket.hasListeners(SocketEvent.USERS_UPDATE.eventName()));
+        client.on(SocketIoEvent.USERS_UPDATE, listener);
+        client.off(SocketIoEvent.USERS_UPDATE);
+        assertFalse(socket.hasListeners(SocketIoEvent.USERS_UPDATE.eventName()));
 
         client.disconnect();
         assertFalse(client.isConnected());
@@ -126,7 +126,7 @@ public class SocketClientTest {
     @Test
     public void emitForAckParsesSuccessAndFailureAcknowledgements() throws Exception {
         FakeSocket[] holder = new FakeSocket[1];
-        var client = new SocketClient((uri, options) -> {
+        var client = new SocketIoClient((uri, options) -> {
             var fakeSocket = new FakeSocket(uri, options);
             fakeSocket.ackResponder = (eventName, args) -> {
                 if ("make_call".equals(eventName)) {
@@ -140,20 +140,20 @@ public class SocketClientTest {
 
         assertThrows(
                 IllegalStateException.class,
-                () -> client.emitForAck(SocketEvent.REGISTER, new RegisterRequest(USER_ID, "Alice"))
+                () -> client.emitForAck(SocketIoEvent.REGISTER, new RegisterRequest(USER_ID, "Alice"))
         );
 
         client.connect("http://192.168.1.10:3000");
 
         SignalingAck success = client.emitForAck(
-                SocketEvent.MAKE_CALL, new MakeCallRequest(USER_ID, MediaType.AUDIO)
+                SocketIoEvent.MAKE_CALL, new MakeCallRequest(USER_ID, MediaType.AUDIO)
         );
         assertTrue(success.ok());
         assertEquals(CALL_ID, success.callId());
         assertNull(success.code());
 
         SignalingAck failure = client.emitForAck(
-                SocketEvent.ACCEPT_CALL, new CallActionRequest(CALL_ID)
+                SocketIoEvent.ACCEPT_CALL, new CallActionRequest(CALL_ID)
         );
         assertFalse(failure.ok());
         assertEquals(SignalingErrorCode.USER_BUSY, failure.code());
@@ -161,14 +161,14 @@ public class SocketClientTest {
         holder[0].ackResponder = null;
         assertThrows(
                 IllegalStateException.class,
-                () -> client.emitForAck(SocketEvent.PING_TEST, new JSONObject(), 25L)
+                () -> client.emitForAck(SocketIoEvent.PING_TEST, new JSONObject(), 25L)
         );
     }
 
     @Test
     public void connectValidatesUrlAndReconnectsWhenUrlChanges() {
         var createdSockets = new ArrayList<FakeSocket>();
-        var client = new SocketClient((uri, options) -> {
+        var client = new SocketIoClient((uri, options) -> {
             var fakeSocket = new FakeSocket(uri, options);
             createdSockets.add(fakeSocket);
             return fakeSocket;
@@ -305,7 +305,7 @@ public class SocketClientTest {
             return super.off();
         }
 
-        void dispatchIncoming(@NotNull SocketEvent event, Object... args) {
+        void dispatchIncoming(@NotNull SocketIoEvent event, Object... args) {
             for (Emitter.Listener listener : listeners(event.eventName())) {
                 listener.call(args);
             }

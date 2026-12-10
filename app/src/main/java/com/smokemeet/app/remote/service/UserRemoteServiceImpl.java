@@ -3,8 +3,8 @@ package com.smokemeet.app.remote.service;
 import com.smokemeet.app.remote.dto.signaling.SignalingAck;
 import com.smokemeet.app.remote.dto.users.RegisterRequest;
 import com.smokemeet.app.remote.dto.users.UsersUpdate;
-import com.smokemeet.app.remote.socket.SocketClient;
-import com.smokemeet.app.remote.socket.SocketEvent;
+import com.smokemeet.app.remote.socketio.SocketIoClient;
+import com.smokemeet.app.remote.socketio.SocketIoEvent;
 import com.smokemeet.app.domain.users.User;
 import com.smokemeet.app.domain.users.UserRemoteService;
 import com.smokemeet.app.domain.users.UserRepository;
@@ -27,12 +27,12 @@ import javax.inject.Singleton;
 public class UserRemoteServiceImpl implements UserRemoteService {
 
     private final UserRepository userRepository;
-    private final SocketClient socketClient;
+    private final SocketIoClient socketClient;
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
     private volatile UUID currentUserId;
 
     @Inject
-    public UserRemoteServiceImpl(@NotNull UserRepository userRepository, @NotNull SocketClient socketClient) {
+    public UserRemoteServiceImpl(@NotNull UserRepository userRepository, @NotNull SocketIoClient socketClient) {
         this.userRepository = Objects.requireNonNull(userRepository, "userRepository must not be null");
         this.socketClient = Objects.requireNonNull(socketClient, "socketClient must not be null");
         registerSocketListeners();
@@ -46,7 +46,7 @@ public class UserRemoteServiceImpl implements UserRemoteService {
                 displayName, "displayName must not be null"
         ).trim();
         SignalingAck ack = socketClient.emitForAck(
-                SocketEvent.REGISTER, new RegisterRequest(userId, normalizedName)
+                SocketIoEvent.REGISTER, new RegisterRequest(userId, normalizedName)
         );
         if (!ack.ok()) {
             return null;
@@ -83,7 +83,7 @@ public class UserRemoteServiceImpl implements UserRemoteService {
     }
 
     private void registerSocketListeners() {
-        socketClient.on(SocketEvent.USERS_UPDATE, args -> {
+        socketClient.on(SocketIoEvent.USERS_UPDATE, args -> {
             var update = UsersUpdate.fromJson(args);
             if (update == null) {
                 return;
@@ -96,7 +96,7 @@ public class UserRemoteServiceImpl implements UserRemoteService {
             }
         });
 
-        socketClient.on(SocketEvent.DISCONNECT, args -> {
+        socketClient.on(SocketIoEvent.DISCONNECT, args -> {
             currentUserId = null;
             userRepository.markAllOffline();
             for (var listener : listeners) {

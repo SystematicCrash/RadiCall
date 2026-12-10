@@ -1,4 +1,4 @@
-package com.smokemeet.app.remote.socket;
+package com.smokemeet.app.remote.socketio;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -9,7 +9,7 @@ import io.socket.client.Socket;
 /**
  * Strongly typed Socket.IO event names for connection lifecycle and signaling.
  */
-public enum SocketEvent {
+public enum SocketIoEvent {
     CONNECT(Socket.EVENT_CONNECT),
     DISCONNECT(Socket.EVENT_DISCONNECT),
     CONNECT_ERROR(Socket.EVENT_CONNECT_ERROR),
@@ -31,7 +31,7 @@ public enum SocketEvent {
 
     private final String eventName;
 
-    SocketEvent(@NotNull String eventName) {
+    SocketIoEvent(@NotNull String eventName) {
         this.eventName = Objects.requireNonNull(eventName, "eventName must not be null");
     }
 

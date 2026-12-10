@@ -10,8 +10,8 @@ import com.smokemeet.app.remote.dto.signaling.SignalingAck;
 import com.smokemeet.app.remote.dto.signaling.SignalingErrorCode;
 import com.smokemeet.app.remote.dto.users.UserDto;
 import com.smokemeet.app.remote.dto.users.UsersUpdate;
-import com.smokemeet.app.remote.socket.SocketClient;
-import com.smokemeet.app.remote.socket.SocketEvent;
+import com.smokemeet.app.remote.socketio.SocketIoClient;
+import com.smokemeet.app.remote.socketio.SocketIoEvent;
 import com.smokemeet.app.remote.service.UserRemoteServiceImpl;
 import com.smokemeet.app.domain.users.User;
 import com.smokemeet.app.domain.users.UserRemoteService;
@@ -48,13 +48,13 @@ public class UserRemoteServiceImplTest {
     private static final UUID BOB_ID = UUID.fromString("00000000-0000-4000-8000-000000000002");
 
     private FakeSocket fakeSocket;
-    private SocketClient socketClient;
+    private SocketIoClient socketClient;
     private UserRepository userRepository;
     private UserRemoteService userRemoteService;
 
     @Before
     public void setUp() {
-        socketClient = new SocketClient((uri, options) -> {
+        socketClient = new SocketIoClient((uri, options) -> {
             fakeSocket = new FakeSocket(uri, options);
             return fakeSocket;
         });
@@ -112,7 +112,7 @@ public class UserRemoteServiceImplTest {
         userRemoteService.registerListener(listener);
 
         fakeSocket.dispatchIncoming(
-                SocketEvent.USERS_UPDATE,
+                SocketIoEvent.USERS_UPDATE,
                 new UsersUpdate(List.of(new UserDto(BOB_ID, "Bob", true))).toJson()
         );
 
@@ -121,13 +121,13 @@ public class UserRemoteServiceImplTest {
         assertEquals(new User(ALICE_ID, "Alice", false), userRepository.getUserById(ALICE_ID));
         assertEquals(List.of(expectedUsers), updates);
 
-        fakeSocket.dispatchIncoming(SocketEvent.DISCONNECT);
+        fakeSocket.dispatchIncoming(SocketIoEvent.DISCONNECT);
         assertNull(userRemoteService.currentUserId());
         assertEquals(List.of(), userRepository.getOnlineUsers());
         assertEquals(1, disconnects.get());
 
         userRemoteService.unregisterListener(listener);
-        fakeSocket.dispatchIncoming(SocketEvent.DISCONNECT);
+        fakeSocket.dispatchIncoming(SocketIoEvent.DISCONNECT);
         assertEquals(1, disconnects.get());
     }
 
@@ -176,7 +176,7 @@ public class UserRemoteServiceImplTest {
             return this;
         }
 
-        void dispatchIncoming(@NotNull SocketEvent event, Object... args) {
+        void dispatchIncoming(@NotNull SocketIoEvent event, Object... args) {
             for (var listener : listeners(event.eventName())) {
                 listener.call(args);
             }

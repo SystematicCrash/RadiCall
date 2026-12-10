@@ -4,8 +4,8 @@ import android.content.Context;
 
 import com.smokemeet.app.remote.dto.signaling.IceCandidate;
 import com.smokemeet.app.remote.dto.signaling.SessionDescription;
-import com.smokemeet.app.remote.socket.SocketClient;
-import com.smokemeet.app.remote.socket.SocketEvent;
+import com.smokemeet.app.remote.socketio.SocketIoClient;
+import com.smokemeet.app.remote.socketio.SocketIoEvent;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -31,7 +31,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext;
 
 /**
  * Manages WebRTC peer connection initialization, STUN-enabled ICE candidate gathering, and
- * SDP offer signaling over {@link SocketClient}.
+ * SDP offer signaling over {@link SocketIoClient}.
  */
 @Singleton
 public class WebRtcClient {
@@ -60,7 +60,7 @@ public class WebRtcClient {
         }
     }
 
-    private final SocketClient socketClient;
+    private final SocketIoClient socketClient;
     private final List<PeerConnection.IceServer> iceServers;
     private final WebRtcBackend backend;
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
@@ -73,13 +73,13 @@ public class WebRtcClient {
 
     @Inject
     public WebRtcClient(
-            @ApplicationContext @NotNull Context context, @NotNull SocketClient socketClient
+            @ApplicationContext @NotNull Context context, @NotNull SocketIoClient socketClient
     ) {
         this(socketClient, WebRtcConfig.defaultIceServers(), new NativeWebRtcBackend(context));
     }
 
     WebRtcClient(
-            @NotNull SocketClient socketClient,
+            @NotNull SocketIoClient socketClient,
             @NotNull List<PeerConnection.IceServer> iceServers,
             @NotNull WebRtcBackend backend
     ) {
@@ -120,7 +120,7 @@ public class WebRtcClient {
 
     /**
      * Creates an SDP offer using {@link WebRtcConfig#defaultOfferMediaConstraints()}, sets it as
-     * the local description, and emits {@link SocketEvent#OFFER} over {@link SocketClient}.
+     * the local description, and emits {@link SocketIoEvent#OFFER} over {@link SocketIoClient}.
      */
     public synchronized void createOffer() {
         createOffer(WebRtcConfig.defaultOfferMediaConstraints());
@@ -128,7 +128,7 @@ public class WebRtcClient {
 
     /**
      * Creates an SDP offer with {@code constraints}, sets it as the local description, and emits
-     * {@link SocketEvent#OFFER} over {@link SocketClient}.
+     * {@link SocketIoEvent#OFFER} over {@link SocketIoClient}.
      */
     public synchronized void createOffer(@NotNull MediaConstraints constraints) {
         Objects.requireNonNull(constraints, "constraints must not be null");
@@ -203,7 +203,7 @@ public class WebRtcClient {
             @Override
             public void onSetSuccess() {
                 var dto = new SessionDescription(callId, offerSdp.description);
-                socketClient.emit(SocketEvent.OFFER, dto);
+                socketClient.emit(SocketIoEvent.OFFER, dto);
                 for (var listener : listeners) {
                     listener.onOfferCreated(dto);
                 }
@@ -274,7 +274,7 @@ public class WebRtcClient {
                 return;
             }
             var dto = new IceCandidate(callId, candidate.sdp, candidate.sdpMid, candidate.sdpMLineIndex);
-            socketClient.emit(SocketEvent.ICE_CANDIDATE, dto);
+            socketClient.emit(SocketIoEvent.ICE_CANDIDATE, dto);
             for (var listener : listeners) {
                 listener.onIceCandidateSent(dto);
             }

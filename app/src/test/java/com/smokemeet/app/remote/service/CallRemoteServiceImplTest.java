@@ -9,8 +9,8 @@ import com.smokemeet.app.remote.dto.calls.CallEnded;
 import com.smokemeet.app.remote.dto.calls.IncomingCall;
 import com.smokemeet.app.remote.dto.signaling.SignalingAck;
 import com.smokemeet.app.remote.dto.signaling.SignalingErrorCode;
-import com.smokemeet.app.remote.socket.SocketClient;
-import com.smokemeet.app.remote.socket.SocketEvent;
+import com.smokemeet.app.remote.socketio.SocketIoClient;
+import com.smokemeet.app.remote.socketio.SocketIoEvent;
 import com.smokemeet.app.remote.service.CallRemoteServiceImpl;
 import com.smokemeet.app.domain.calls.CallDirection;
 import com.smokemeet.app.domain.calls.CallOutcome;
@@ -55,7 +55,7 @@ public class CallRemoteServiceImplTest {
     private static final UUID CALL_2_ID = UUID.fromString("00000000-0000-4000-8000-000000000012");
 
     private FakeSocket fakeSocket;
-    private SocketClient socketClient;
+    private SocketIoClient socketClient;
     private AtomicLong clock;
     private CallSessionRepository callSessionRepository;
     private CallRemoteService callRemoteService;
@@ -63,7 +63,7 @@ public class CallRemoteServiceImplTest {
     @Before
     public void setUp() {
         clock = new AtomicLong(1000L);
-        socketClient = new SocketClient((uri, options) -> {
+        socketClient = new SocketIoClient((uri, options) -> {
             fakeSocket = new FakeSocket(uri, options);
             return fakeSocket;
         });
@@ -179,7 +179,7 @@ public class CallRemoteServiceImplTest {
 
         clock.set(1500L);
         fakeSocket.dispatchIncoming(
-                SocketEvent.INCOMING_CALL,
+                SocketIoEvent.INCOMING_CALL,
                 new IncomingCall(CALL_1_ID, BOB_ID, MediaType.AUDIO).toJson()
         );
         CallSession persistedIncoming = callSessionRepository.getCallSessionById(CALL_1_ID);
@@ -190,7 +190,7 @@ public class CallRemoteServiceImplTest {
 
         clock.set(2500L);
         fakeSocket.dispatchIncoming(
-                SocketEvent.CALL_ACCEPTED, new CallAccepted(CALL_1_ID).toJson()
+                SocketIoEvent.CALL_ACCEPTED, new CallAccepted(CALL_1_ID).toJson()
         );
         CallSession accepted = callSessionRepository.getCallSessionById(CALL_1_ID);
         assertEquals(CallState.ACCEPTED, accepted.state());
@@ -198,7 +198,7 @@ public class CallRemoteServiceImplTest {
 
         clock.set(6500L);
         fakeSocket.dispatchIncoming(
-                SocketEvent.CALL_ENDED,
+                SocketIoEvent.CALL_ENDED,
                 new CallEnded(CALL_1_ID, CallOutcome.PEER_DISCONNECTED).toJson()
         );
         CallSession ended = callSessionRepository.getCallSessionById(CALL_1_ID);
@@ -217,7 +217,7 @@ public class CallRemoteServiceImplTest {
 
         callRemoteService.unregisterListener(listener);
         fakeSocket.dispatchIncoming(
-                SocketEvent.CALL_ENDED,
+                SocketIoEvent.CALL_ENDED,
                 new CallEnded(CALL_1_ID, CallOutcome.ENDED).toJson()
         );
         assertEquals(3, events.size());
@@ -302,7 +302,7 @@ public class CallRemoteServiceImplTest {
             return this;
         }
 
-        void dispatchIncoming(@NotNull SocketEvent event, Object... args) {
+        void dispatchIncoming(@NotNull SocketIoEvent event, Object... args) {
             for (var listener : listeners(event.eventName())) {
                 listener.call(args);
             }

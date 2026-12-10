@@ -6,8 +6,8 @@ import com.smokemeet.app.remote.dto.calls.CallEnded;
 import com.smokemeet.app.remote.dto.calls.IncomingCall;
 import com.smokemeet.app.remote.dto.calls.MakeCallRequest;
 import com.smokemeet.app.remote.dto.signaling.SignalingAck;
-import com.smokemeet.app.remote.socket.SocketClient;
-import com.smokemeet.app.remote.socket.SocketEvent;
+import com.smokemeet.app.remote.socketio.SocketIoClient;
+import com.smokemeet.app.remote.socketio.SocketIoEvent;
 import com.smokemeet.app.domain.calls.CallOutcome;
 import com.smokemeet.app.domain.calls.CallRemoteService;
 import com.smokemeet.app.domain.calls.CallSession;
@@ -37,7 +37,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
 
     private final CallSessionRepository callSessionRepository;
     private final UserRemoteService userRemoteService;
-    private final SocketClient socketClient;
+    private final SocketIoClient socketClient;
     private final LongSupplier currentTimeMillis;
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
 
@@ -45,7 +45,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
     public CallRemoteServiceImpl(
             @NotNull CallSessionRepository callSessionRepository,
             @NotNull UserRemoteService userRemoteService,
-            @NotNull SocketClient socketClient
+            @NotNull SocketIoClient socketClient
     ) {
         this(callSessionRepository, userRemoteService, socketClient, System::currentTimeMillis);
     }
@@ -53,7 +53,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
     public CallRemoteServiceImpl(
             @NotNull CallSessionRepository callSessionRepository,
             @NotNull UserRemoteService userRemoteService,
-            @NotNull SocketClient socketClient,
+            @NotNull SocketIoClient socketClient,
             @NotNull LongSupplier currentTimeMillis
     ) {
         this.callSessionRepository = Objects.requireNonNull(
@@ -73,7 +73,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
     @Nullable
     public CallSession startCall(@NotNull UUID callerId, @NotNull UUID calleeId, @NotNull MediaType mediaType) {
         SignalingAck ack = socketClient.emitForAck(
-                SocketEvent.MAKE_CALL, new MakeCallRequest(calleeId, mediaType)
+                SocketIoEvent.MAKE_CALL, new MakeCallRequest(calleeId, mediaType)
         );
         if (!ack.ok() || ack.callId() == null) {
             return null;
@@ -93,7 +93,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
     @Nullable
     public CallSession acceptCall(@NotNull UUID callId) {
         SignalingAck ack = socketClient.emitForAck(
-                SocketEvent.ACCEPT_CALL, new CallActionRequest(callId)
+                SocketIoEvent.ACCEPT_CALL, new CallActionRequest(callId)
         );
         if (!ack.ok()) {
             return null;
@@ -104,19 +104,19 @@ public class CallRemoteServiceImpl implements CallRemoteService {
     @Override
     @Nullable
     public CallSession rejectCall(@NotNull UUID callId) {
-        return finishCall(callId, SocketEvent.REJECT_CALL, CallOutcome.REJECTED);
+        return finishCall(callId, SocketIoEvent.REJECT_CALL, CallOutcome.REJECTED);
     }
 
     @Override
     @Nullable
     public CallSession cancelCall(@NotNull UUID callId) {
-        return finishCall(callId, SocketEvent.CANCEL_CALL, CallOutcome.CANCELED);
+        return finishCall(callId, SocketIoEvent.CANCEL_CALL, CallOutcome.CANCELED);
     }
 
     @Override
     @Nullable
     public CallSession endCall(@NotNull UUID callId) {
-        return finishCall(callId, SocketEvent.END_CALL, CallOutcome.ENDED);
+        return finishCall(callId, SocketIoEvent.END_CALL, CallOutcome.ENDED);
     }
 
     @Override
@@ -134,7 +134,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
     }
 
     @Nullable
-    private CallSession finishCall(@NotNull UUID callId, @NotNull SocketEvent event, @NotNull CallOutcome outcome) {
+    private CallSession finishCall(@NotNull UUID callId, @NotNull SocketIoEvent event, @NotNull CallOutcome outcome) {
         SignalingAck ack = socketClient.emitForAck(event, new CallActionRequest(callId));
         if (!ack.ok()) {
             return null;
@@ -165,9 +165,9 @@ public class CallRemoteServiceImpl implements CallRemoteService {
     }
 
     private void registerSocketListeners() {
-        socketClient.on(SocketEvent.INCOMING_CALL, this::onIncomingCall);
-        socketClient.on(SocketEvent.CALL_ACCEPTED, this::onCallAccepted);
-        socketClient.on(SocketEvent.CALL_ENDED, this::onCallEnded);
+        socketClient.on(SocketIoEvent.INCOMING_CALL, this::onIncomingCall);
+        socketClient.on(SocketIoEvent.CALL_ACCEPTED, this::onCallAccepted);
+        socketClient.on(SocketIoEvent.CALL_ENDED, this::onCallEnded);
     }
 
     private void onIncomingCall(Object... args) {

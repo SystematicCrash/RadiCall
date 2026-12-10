@@ -9,8 +9,8 @@ import static org.junit.Assert.assertTrue;
 
 import com.smokemeet.app.remote.dto.signaling.IceCandidate;
 import com.smokemeet.app.remote.dto.signaling.SessionDescription;
-import com.smokemeet.app.remote.socket.SocketClient;
-import com.smokemeet.app.remote.socket.SocketEvent;
+import com.smokemeet.app.remote.socketio.SocketIoClient;
+import com.smokemeet.app.remote.socketio.SocketIoEvent;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -38,13 +38,13 @@ public class WebRtcClientTest {
     private static final UUID CALL_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
 
     private FakeSocket fakeSocket;
-    private SocketClient socketClient;
+    private SocketIoClient socketClient;
     private FakeWebRtcBackend backend;
     private WebRtcClient webRtcClient;
 
     @Before
     public void setUp() {
-        socketClient = new SocketClient((uri, options) -> {
+        socketClient = new SocketIoClient((uri, options) -> {
             fakeSocket = new FakeSocket(uri, options);
             return fakeSocket;
         });
@@ -101,7 +101,7 @@ public class WebRtcClientTest {
 
         assertEquals(1, fakeSocket.emittedEvents.size());
         var emitted = fakeSocket.emittedEvents.get(0);
-        assertEquals(SocketEvent.OFFER.eventName(), emitted.eventName);
+        assertEquals(SocketIoEvent.OFFER.eventName(), emitted.eventName);
         var payload = (JSONObject) emitted.args[0];
         assertEquals(CALL_ID.toString(), payload.optString("callId"));
         assertEquals("v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\n", payload.optString("sdp"));
@@ -132,7 +132,7 @@ public class WebRtcClientTest {
 
         assertEquals(1, fakeSocket.emittedEvents.size());
         var emitted = fakeSocket.emittedEvents.get(0);
-        assertEquals(SocketEvent.ICE_CANDIDATE.eventName(), emitted.eventName);
+        assertEquals(SocketIoEvent.ICE_CANDIDATE.eventName(), emitted.eventName);
         var payload = (JSONObject) emitted.args[0];
         assertEquals(CALL_ID.toString(), payload.optString("callId"));
         assertEquals("audio", payload.optString("sdpMid"));

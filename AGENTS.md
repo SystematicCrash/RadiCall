@@ -21,7 +21,7 @@
   - `domain.*`: Pure domain models, repository interfaces, and service interfaces (no Android, Room, `data.*`, or `remote.*` dependencies).
   - `data.local.*`: Room database, entities, DAOs, type converters, and MapStruct mappers.
   - `data.repository.*`: Repository implementations with explicit `@Inject` constructors.
-  - `remote.*`: External communication — signaling DTOs (`remote.dto.*`), Socket.IO client (`remote.socket.*`), WebRTC (`remote.webrtc.*`), and remote service implementations (`remote.service.*`).
+  - `remote.*`: External communication — signaling DTOs (`remote.dto.*`), Socket.IO client (`remote.socketio.*`), WebRTC (`remote.webrtc.*`), and remote service implementations (`remote.service.*`).
   - `di.*`: Dagger Hilt modules.
 - **Java style:**
   - Use `@NotNull` / `@Nullable` (`org.jetbrains.annotations`) on Java `record` components rather than compact constructors.

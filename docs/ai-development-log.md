@@ -432,3 +432,20 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 
 **Resulting Commit:** `db6a9a9` — `refactor(remote): add GetStream WebRTC dependency and move remote/service out of data`
 
+---
+
+### Entry 32 — WebRTC Connection Initialization, STUN Configuration, SDP Offering & ICE Candidates
+
+> [!NOTE] **Developer Prompt**
+> Start developing WebRTC connection initialization, SDP offering, and ICE candidate signaling using STUN servers to discover candidates outside the local network, move `RtcPeerConnection` and `WebRtcBackend` into separate files, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `WebRtcConfig` with default public STUN servers (`stun:stun.l.google.com:19302`, `stun:stun1.l.google.com:19302`), `SdpSemantics.UNIFIED_PLAN`, `IceTransportsType.ALL`, `ContinualGatheringPolicy.GATHER_CONTINUALLY`, and default offer `MediaConstraints`.
+> - Implemented `WebRtcClient` (`@Singleton`, Hilt `@Inject`) with idempotent `initialize()`, `initializePeerConnection(UUID)`, `createOffer()`, local SDP application and `SocketEvent.OFFER` emission, `PeerConnection.Observer.onIceCandidate` mapping and `SocketEvent.ICE_CANDIDATE` emission over `SocketClient`, and `closePeerConnection()` / `dispose()`.
+> - Added `NativeWebRtcBackend` (GetStream `PeerConnectionFactory`, `DefaultVideoEncoderFactory`, `DefaultVideoDecoderFactory`, `EglBase`), `SdpObserverAdapter`, and separate `WebRtcBackend` and `RtcPeerConnection` interfaces for JVM unit testability.
+> - Added `android.permission.ACCESS_NETWORK_STATE` to `app/src/main/AndroidManifest.xml` and added 6 unit tests in `WebRtcClientTest`.
+> - Verified `./gradlew clean testDebugUnitTest` passed (28/28 JVM unit tests, 0 failures, 0 ignored).
+
+**Resulting Commit:** `d2d44ba` — `feat(webrtc): initialize PeerConnection with STUN servers, SDP offer, and ICE candidate signaling`
+
+
