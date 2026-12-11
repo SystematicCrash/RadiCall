@@ -448,4 +448,19 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 
 **Resulting Commit:** `d2d44ba` — `feat(webrtc): initialize PeerConnection with STUN servers, SDP offer, and ICE candidate signaling`
 
+---
+
+### Entry 33 — Rename `remote.socket` to `remote.socketio`
+
+> [!NOTE] **Developer Prompt**
+> Rename the `remote.socket` package and its classes to make the Socket.IO protocol explicit (`remote.socketio`, `SocketIoClient`, `SocketIoEvent`), and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Moved `com.smokemeet.app.remote.socket` to `com.smokemeet.app.remote.socketio` in both main and test sources.
+> - Renamed `SocketClient` → `SocketIoClient`, `SocketEvent` → `SocketIoEvent`, and `SocketClientTest` → `SocketIoClientTest`, and updated all references across `remote.service`, `remote.webrtc`, unit tests, and `AGENTS.md`.
+> - Verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (28/28 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `52398e3` — `refactor(remote): rename remote.socket to remote.socketio and SocketClient/SocketEvent`
+
+
 

@@ -9,13 +9,9 @@ import com.smokemeet.app.remote.socketio.SocketIoEvent;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.webrtc.DataChannel;
 import org.webrtc.EglBase;
-import org.webrtc.IceCandidateErrorEvent;
 import org.webrtc.MediaConstraints;
-import org.webrtc.MediaStream;
 import org.webrtc.PeerConnection;
-import org.webrtc.RtpReceiver;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -110,7 +106,8 @@ public class WebRtcClient {
         initialize();
         closePeerConnection();
 
-        var created = backend.createPeerConnection(iceServers, new PeerConnectionObserver(callId));
+        var observer = new PeerConnectionObserver(callId, socketClient, listeners);
+        var created = backend.createPeerConnection(iceServers, observer);
         if (created == null) {
             throw new IllegalStateException("Failed to create PeerConnection for call " + callId);
         }
@@ -219,97 +216,6 @@ public class WebRtcClient {
     private void notifyError(@NotNull String message) {
         for (var listener : listeners) {
             listener.onError(message);
-        }
-    }
-
-    private final class PeerConnectionObserver implements PeerConnection.Observer {
-
-        private final UUID callId;
-
-        private PeerConnectionObserver(@NotNull UUID callId) {
-            this.callId = callId;
-        }
-
-        @Override
-        public void onSignalingChange(PeerConnection.SignalingState signalingState) {
-        }
-
-        @Override
-        public void onIceConnectionChange(PeerConnection.IceConnectionState iceConnectionState) {
-            if (iceConnectionState == null) {
-                return;
-            }
-            for (var listener : listeners) {
-                listener.onIceConnectionStateChanged(iceConnectionState);
-            }
-        }
-
-        @Override
-        public void onConnectionChange(PeerConnection.PeerConnectionState newState) {
-            if (newState == null) {
-                return;
-            }
-            for (var listener : listeners) {
-                listener.onConnectionStateChanged(newState);
-            }
-        }
-
-        @Override
-        public void onIceConnectionReceivingChange(boolean receiving) {
-        }
-
-        @Override
-        public void onIceGatheringChange(PeerConnection.IceGatheringState iceGatheringState) {
-            if (iceGatheringState == null) {
-                return;
-            }
-            for (var listener : listeners) {
-                listener.onIceGatheringStateChanged(iceGatheringState);
-            }
-        }
-
-        @Override
-        public void onIceCandidate(org.webrtc.IceCandidate candidate) {
-            if (candidate == null) {
-                return;
-            }
-            var dto = new IceCandidate(callId, candidate.sdp, candidate.sdpMid, candidate.sdpMLineIndex);
-            socketClient.emit(SocketIoEvent.ICE_CANDIDATE, dto);
-            for (var listener : listeners) {
-                listener.onIceCandidateSent(dto);
-            }
-        }
-
-        @Override
-        public void onIceCandidateError(IceCandidateErrorEvent event) {
-            if (event == null) {
-                return;
-            }
-            notifyError("ICE candidate gathering error (" + event.errorCode + "): " + event.errorText);
-        }
-
-        @Override
-        public void onIceCandidatesRemoved(org.webrtc.IceCandidate[] iceCandidates) {
-        }
-
-        @Override
-        public void onAddStream(MediaStream mediaStream) {
-        }
-
-        @Override
-        public void onRemoveStream(MediaStream mediaStream) {
-        }
-
-        @Override
-        public void onDataChannel(DataChannel dataChannel) {
-        }
-
-        @Override
-        public void onRenegotiationNeeded() {
-        }
-
-        @Override
-        public void onAddTrack(RtpReceiver rtpReceiver, MediaStream[] mediaStreams) {
         }
     }
 }

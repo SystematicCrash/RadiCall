@@ -7,11 +7,8 @@ import org.jetbrains.annotations.Nullable;
 import org.webrtc.DefaultVideoDecoderFactory;
 import org.webrtc.DefaultVideoEncoderFactory;
 import org.webrtc.EglBase;
-import org.webrtc.MediaConstraints;
 import org.webrtc.PeerConnection;
 import org.webrtc.PeerConnectionFactory;
-import org.webrtc.SdpObserver;
-import org.webrtc.SessionDescription;
 
 import java.util.List;
 import java.util.Objects;
@@ -79,37 +76,6 @@ final class NativeWebRtcBackend implements WebRtcBackend {
         if (eglBase != null) {
             eglBase.release();
             eglBase = null;
-        }
-    }
-
-    private static final class NativeRtcPeerConnection implements RtcPeerConnection {
-
-        private final PeerConnection delegate;
-
-        private NativeRtcPeerConnection(@NotNull PeerConnection delegate) {
-            this.delegate = delegate;
-        }
-
-        @Override
-        public void createOffer(@NotNull SdpObserver observer, @NotNull MediaConstraints constraints) {
-            delegate.createOffer(observer, constraints);
-        }
-
-        @Override
-        public void setLocalDescription(
-                @NotNull SdpObserver observer, @NotNull SessionDescription sessionDescription
-        ) {
-            delegate.setLocalDescription(observer, sessionDescription);
-        }
-
-        @Override
-        public void close() {
-            delegate.close();
-        }
-
-        @Override
-        public void dispose() {
-            delegate.dispose();
         }
     }
 }
