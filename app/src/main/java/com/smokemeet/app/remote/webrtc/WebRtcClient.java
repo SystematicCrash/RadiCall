@@ -13,7 +13,6 @@ import org.webrtc.EglBase;
 import org.webrtc.MediaConstraints;
 import org.webrtc.PeerConnection;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -67,6 +66,7 @@ public class WebRtcClient {
     @Nullable
     private final WebRtcBackend backend;
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
+    private final SdpNegotiator sdpNegotiator;
 
     private boolean initialized;
     @Nullable
@@ -85,6 +85,7 @@ public class WebRtcClient {
         this.socketClient = Objects.requireNonNull(socketClient, "socketClient must not be null");
         this.iceServers = Collections.emptyList();
         this.backend = null;
+        this.sdpNegotiator = new SdpNegotiator(this.socketClient, listeners);
     }
 
     WebRtcClient(
@@ -95,6 +96,7 @@ public class WebRtcClient {
         this.socketClient = Objects.requireNonNull(socketClient, "socketClient must not be null");
         this.iceServers = List.copyOf(Objects.requireNonNull(iceServers, "iceServers must not be null"));
         this.backend = Objects.requireNonNull(backend, "backend must not be null");
+        this.sdpNegotiator = new SdpNegotiator(this.socketClient, listeners);
     }
 
     /**
@@ -140,31 +142,13 @@ public class WebRtcClient {
      */
     public synchronized void createOffer(@NotNull MediaConstraints constraints) {
         Objects.requireNonNull(constraints, "constraints must not be null");
-        var activeConnection = peerConnection;
-        var callId = activeCallId;
-        if (activeConnection == null || callId == null) {
-            throw new IllegalStateException("PeerConnection is not initialized");
-        }
-
-        activeConnection.createOffer(new SdpObserverAdapter() {
-            @Override
-            public void onCreateSuccess(@NotNull org.webrtc.SessionDescription offerSdp) {
-                setLocalDescriptionAndEmit(
-                        activeConnection, callId, offerSdp, SocketIoEvent.OFFER, "offer", true
-                );
-            }
-
-            @Override
-            public void onCreateFailure(@NotNull String error) {
-                notifyError("Failed to create SDP offer: " + error);
-            }
-        }, constraints);
+        sdpNegotiator.createOffer(requireActiveConnection(), requireActiveCallId(), constraints);
     }
 
     /**
      * Applies a remote SDP offer using {@link WebRtcConfig#defaultOfferMediaConstraints()},
      * creates an SDP answer, sets it as the local description, and emits
-     * {@link SocketIoEvent#ANSWER} over {@link SocketIoClient}.
+     * {@code SocketIoEvent.ANSWER} over {@link SocketIoClient}.
      */
     public synchronized void handleRemoteOffer(@NotNull String offerSdp) {
         handleRemoteOffer(offerSdp, WebRtcConfig.defaultOfferMediaConstraints());
@@ -172,33 +156,16 @@ public class WebRtcClient {
 
     /**
      * Applies a remote SDP offer, creates an SDP answer with {@code constraints}, sets it as the
-     * local description, and emits {@link SocketIoEvent#ANSWER} over {@link SocketIoClient}.
+     * local description, and emits {@code SocketIoEvent.ANSWER} over {@link SocketIoClient}.
      */
     public synchronized void handleRemoteOffer(
             @NotNull String offerSdp, @NotNull MediaConstraints constraints
     ) {
         Objects.requireNonNull(offerSdp, "offerSdp must not be null");
         Objects.requireNonNull(constraints, "constraints must not be null");
-        var activeConnection = peerConnection;
-        var callId = activeCallId;
-        if (activeConnection == null || callId == null) {
-            throw new IllegalStateException("PeerConnection is not initialized");
-        }
-
-        var remoteOffer = new org.webrtc.SessionDescription(
-                org.webrtc.SessionDescription.Type.OFFER, offerSdp
+        sdpNegotiator.handleRemoteOffer(
+                requireActiveConnection(), requireActiveCallId(), offerSdp, constraints
         );
-        activeConnection.setRemoteDescription(new SdpObserverAdapter() {
-            @Override
-            public void onSetSuccess() {
-                createAnswer(activeConnection, callId, constraints);
-            }
-
-            @Override
-            public void onSetFailure(@NotNull String error) {
-                notifyError("Failed to set remote SDP offer: " + error);
-            }
-        }, remoteOffer);
     }
 
     /**
@@ -206,28 +173,7 @@ public class WebRtcClient {
      */
     public synchronized void handleRemoteAnswer(@NotNull String answerSdp) {
         Objects.requireNonNull(answerSdp, "answerSdp must not be null");
-        var activeConnection = peerConnection;
-        var callId = activeCallId;
-        if (activeConnection == null || callId == null) {
-            throw new IllegalStateException("PeerConnection is not initialized");
-        }
-
-        var remoteAnswer = new org.webrtc.SessionDescription(
-                org.webrtc.SessionDescription.Type.ANSWER, answerSdp
-        );
-        activeConnection.setRemoteDescription(new SdpObserverAdapter() {
-            @Override
-            public void onSetSuccess() {
-                for (var listener : listeners) {
-                    listener.onRemoteAnswerApplied(callId);
-                }
-            }
-
-            @Override
-            public void onSetFailure(@NotNull String error) {
-                notifyError("Failed to set remote SDP answer: " + error);
-            }
-        }, remoteAnswer);
+        sdpNegotiator.handleRemoteAnswer(requireActiveConnection(), requireActiveCallId(), answerSdp);
     }
 
     /**
@@ -288,59 +234,20 @@ public class WebRtcClient {
         listeners.remove(listener);
     }
 
-    private void createAnswer(
-            @NotNull RtcPeerConnection activeConnection,
-            @NotNull UUID callId,
-            @NotNull MediaConstraints constraints
-    ) {
-        activeConnection.createAnswer(new SdpObserverAdapter() {
-            @Override
-            public void onCreateSuccess(@NotNull org.webrtc.SessionDescription answerSdp) {
-                setLocalDescriptionAndEmit(
-                        activeConnection, callId, answerSdp, SocketIoEvent.ANSWER, "answer", false
-                );
-            }
-
-            @Override
-            public void onCreateFailure(@NotNull String error) {
-                notifyError("Failed to create SDP answer: " + error);
-            }
-        }, constraints);
-    }
-
-    private void setLocalDescriptionAndEmit(
-            @NotNull RtcPeerConnection activeConnection,
-            @NotNull UUID callId,
-            @NotNull org.webrtc.SessionDescription localSdp,
-            @NotNull SocketIoEvent event,
-            @NotNull String sdpLabel,
-            boolean isOffer
-    ) {
-        activeConnection.setLocalDescription(new SdpObserverAdapter() {
-            @Override
-            public void onSetSuccess() {
-                var dto = new SessionDescription(callId, localSdp.description);
-                socketClient.emit(event, dto);
-                for (var listener : listeners) {
-                    if (isOffer) {
-                        listener.onOfferCreated(dto);
-                    } else {
-                        listener.onAnswerCreated(dto);
-                    }
-                }
-            }
-
-            @Override
-            public void onSetFailure(@NotNull String error) {
-                notifyError("Failed to set local SDP " + sdpLabel + ": " + error);
-            }
-        }, localSdp);
-    }
-
-    private void notifyError(@NotNull String message) {
-        for (var listener : listeners) {
-            listener.onError(message);
+    @NotNull
+    private RtcPeerConnection requireActiveConnection() {
+        if (peerConnection == null || activeCallId == null) {
+            throw new IllegalStateException("PeerConnection is not initialized");
         }
+        return peerConnection;
+    }
+
+    @NotNull
+    private UUID requireActiveCallId() {
+        if (activeCallId == null) {
+            throw new IllegalStateException("PeerConnection is not initialized");
+        }
+        return activeCallId;
     }
 
     @NotNull

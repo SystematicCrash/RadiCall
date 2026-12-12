@@ -506,6 +506,21 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 
 **Resulting Commit:** `cb8920c` — `feat(webrtc): implement callee SDP offer handling, answer emission, and remote ICE candidate application`
 
+---
+
+### Entry 37 — Caller-Side Remote SDP Answer Handling
+
+> [!NOTE] **Developer Prompt**
+> Implement caller-side remote SDP answer handling (`handleRemoteAnswer` and `SocketIoEvent.ANSWER` listener) and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `handleRemoteAnswer(String answerSdp)` and `Listener.onRemoteAnswerApplied(UUID callId)` to `WebRtcClient`.
+> - Registered `SocketIoEvent.ANSWER` (`this::onAnswer`) in `CallRemoteServiceImpl` to forward matching `activeCallId` answers to `webRtcClient.handleRemoteAnswer(...)`.
+> - Added unit tests in `WebRtcClientTest` and `CallRemoteServiceImplTest`, and verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (32/32 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `1aa15ee` — `feat(webrtc): handle remote SDP answer on caller side`
+
+
 
 
 
