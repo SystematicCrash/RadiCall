@@ -7,6 +7,8 @@ import static org.junit.Assert.assertNull;
 import com.smokemeet.app.remote.dto.calls.CallAccepted;
 import com.smokemeet.app.remote.dto.calls.CallEnded;
 import com.smokemeet.app.remote.dto.calls.IncomingCall;
+import com.smokemeet.app.remote.dto.signaling.IceCandidate;
+import com.smokemeet.app.remote.dto.signaling.SessionDescription;
 import com.smokemeet.app.remote.dto.signaling.SignalingAck;
 import com.smokemeet.app.remote.dto.signaling.SignalingErrorCode;
 import com.smokemeet.app.remote.socketio.SocketIoClient;
@@ -230,12 +232,39 @@ public class CallRemoteServiceImplTest {
         assertEquals(3, events.size());
     }
 
+    @Test
+    public void calleeAcceptInitializesPeerConnectionAndHandlesOfferAndIceCandidate() {
+        socketClient.connect("http://192.168.1.10:3000");
+        fakeSocket.ackResponder = (eventName, args) -> new Object[]{SignalingAck.success().toJson()};
+
+        fakeSocket.dispatchIncoming(
+                SocketIoEvent.INCOMING_CALL,
+                new IncomingCall(CALL_2_ID, BOB_ID, MediaType.VIDEO).toJson()
+        );
+        callRemoteService.acceptCall(CALL_2_ID);
+
+        assertEquals(List.of(CALL_2_ID), webRtcClient.initializedCallIds);
+        assertEquals(0, webRtcClient.createOfferCount);
+
+        fakeSocket.dispatchIncoming(
+                SocketIoEvent.OFFER,
+                new SessionDescription(CALL_2_ID, "offer-sdp").toJson()
+        );
+        assertEquals(List.of("offer-sdp"), webRtcClient.handledOffers);
+
+        var candidate = new IceCandidate(CALL_2_ID, "cand", "video", 1);
+        fakeSocket.dispatchIncoming(SocketIoEvent.ICE_CANDIDATE, candidate.toJson());
+        assertEquals(List.of(candidate), webRtcClient.addedCandidates);
+    }
+
     private record EmittedEvent(String eventName, Object[] args) {
     }
 
     private static final class FakeWebRtcClient extends WebRtcClient {
 
         final List<UUID> initializedCallIds = new ArrayList<>();
+        final List<String> handledOffers = new ArrayList<>();
+        final List<IceCandidate> addedCandidates = new ArrayList<>();
         int createOfferCount;
         int closeCount;
         @Nullable
@@ -254,6 +283,17 @@ public class CallRemoteServiceImplTest {
         @Override
         public synchronized void createOffer() {
             createOfferCount++;
+        }
+
+        @Override
+        public synchronized void handleRemoteOffer(@NotNull String offerSdp) {
+            handledOffers.add(offerSdp);
+        }
+
+        @Override
+        public synchronized boolean addIceCandidate(@NotNull IceCandidate candidate) {
+            addedCandidates.add(candidate);
+            return true;
         }
 
         @Override

@@ -40,6 +40,9 @@ public class WebRtcClient {
         default void onOfferCreated(@NotNull SessionDescription offer) {
         }
 
+        default void onAnswerCreated(@NotNull SessionDescription answer) {
+        }
+
         default void onIceCandidateSent(@NotNull IceCandidate candidate) {
         }
 
@@ -145,7 +148,9 @@ public class WebRtcClient {
         activeConnection.createOffer(new SdpObserverAdapter() {
             @Override
             public void onCreateSuccess(@NotNull org.webrtc.SessionDescription offerSdp) {
-                setLocalOffer(activeConnection, callId, offerSdp);
+                setLocalDescriptionAndEmit(
+                        activeConnection, callId, offerSdp, SocketIoEvent.OFFER, "offer", true
+                );
             }
 
             @Override
@@ -153,6 +158,61 @@ public class WebRtcClient {
                 notifyError("Failed to create SDP offer: " + error);
             }
         }, constraints);
+    }
+
+    /**
+     * Applies a remote SDP offer using {@link WebRtcConfig#defaultOfferMediaConstraints()},
+     * creates an SDP answer, sets it as the local description, and emits
+     * {@link SocketIoEvent#ANSWER} over {@link SocketIoClient}.
+     */
+    public synchronized void handleRemoteOffer(@NotNull String offerSdp) {
+        handleRemoteOffer(offerSdp, WebRtcConfig.defaultOfferMediaConstraints());
+    }
+
+    /**
+     * Applies a remote SDP offer, creates an SDP answer with {@code constraints}, sets it as the
+     * local description, and emits {@link SocketIoEvent#ANSWER} over {@link SocketIoClient}.
+     */
+    public synchronized void handleRemoteOffer(
+            @NotNull String offerSdp, @NotNull MediaConstraints constraints
+    ) {
+        Objects.requireNonNull(offerSdp, "offerSdp must not be null");
+        Objects.requireNonNull(constraints, "constraints must not be null");
+        var activeConnection = peerConnection;
+        var callId = activeCallId;
+        if (activeConnection == null || callId == null) {
+            throw new IllegalStateException("PeerConnection is not initialized");
+        }
+
+        var remoteOffer = new org.webrtc.SessionDescription(
+                org.webrtc.SessionDescription.Type.OFFER, offerSdp
+        );
+        activeConnection.setRemoteDescription(new SdpObserverAdapter() {
+            @Override
+            public void onSetSuccess() {
+                createAnswer(activeConnection, callId, constraints);
+            }
+
+            @Override
+            public void onSetFailure(@NotNull String error) {
+                notifyError("Failed to set remote SDP offer: " + error);
+            }
+        }, remoteOffer);
+    }
+
+    /**
+     * Adds a remote ICE candidate received from the peer to the active {@link PeerConnection}.
+     */
+    public synchronized boolean addIceCandidate(@NotNull IceCandidate candidate) {
+        Objects.requireNonNull(candidate, "candidate must not be null");
+        var activeConnection = peerConnection;
+        if (activeConnection == null) {
+            return false;
+        }
+        var webrtcCandidate = new org.webrtc.IceCandidate(
+                candidate.sdpMid(), candidate.sdpMLineIndex(), candidate.candidate()
+        );
+        return activeConnection.addIceCandidate(webrtcCandidate);
     }
 
     /**
@@ -198,26 +258,53 @@ public class WebRtcClient {
         listeners.remove(listener);
     }
 
-    private void setLocalOffer(
+    private void createAnswer(
             @NotNull RtcPeerConnection activeConnection,
             @NotNull UUID callId,
-            @NotNull org.webrtc.SessionDescription offerSdp
+            @NotNull MediaConstraints constraints
+    ) {
+        activeConnection.createAnswer(new SdpObserverAdapter() {
+            @Override
+            public void onCreateSuccess(@NotNull org.webrtc.SessionDescription answerSdp) {
+                setLocalDescriptionAndEmit(
+                        activeConnection, callId, answerSdp, SocketIoEvent.ANSWER, "answer", false
+                );
+            }
+
+            @Override
+            public void onCreateFailure(@NotNull String error) {
+                notifyError("Failed to create SDP answer: " + error);
+            }
+        }, constraints);
+    }
+
+    private void setLocalDescriptionAndEmit(
+            @NotNull RtcPeerConnection activeConnection,
+            @NotNull UUID callId,
+            @NotNull org.webrtc.SessionDescription localSdp,
+            @NotNull SocketIoEvent event,
+            @NotNull String sdpLabel,
+            boolean isOffer
     ) {
         activeConnection.setLocalDescription(new SdpObserverAdapter() {
             @Override
             public void onSetSuccess() {
-                var dto = new SessionDescription(callId, offerSdp.description);
-                socketClient.emit(SocketIoEvent.OFFER, dto);
+                var dto = new SessionDescription(callId, localSdp.description);
+                socketClient.emit(event, dto);
                 for (var listener : listeners) {
-                    listener.onOfferCreated(dto);
+                    if (isOffer) {
+                        listener.onOfferCreated(dto);
+                    } else {
+                        listener.onAnswerCreated(dto);
+                    }
                 }
             }
 
             @Override
             public void onSetFailure(@NotNull String error) {
-                notifyError("Failed to set local SDP offer: " + error);
+                notifyError("Failed to set local SDP " + sdpLabel + ": " + error);
             }
-        }, offerSdp);
+        }, localSdp);
     }
 
     private void notifyError(@NotNull String message) {

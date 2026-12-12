@@ -476,6 +476,22 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 
 **Resulting Commit:** `5126860` — `refactor(webrtc): extract PeerConnectionObserver and NativeRtcPeerConnection into separate files`
 
+---
+
+### Entry 35 — Caller-Side WebRTC Offer Trigger & Cleanup in `CallRemoteServiceImpl`
+
+> [!NOTE] **Developer Prompt**
+> Wire caller-side WebRTC connection initialization, SDP offering, and cleanup into `CallRemoteServiceImpl`, remove `NoOpWebRtcBackend` from `WebRtcClient` so no test-only class remains in production code, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Injected `WebRtcClient` into `CallRemoteServiceImpl` (`@Inject` and test constructors) so `onCallAccepted` calls `initializePeerConnection(callId)` and `createOffer()`, and `finishCall` / `onCallEnded` close the active peer connection when its `activeCallId` matches.
+> - Removed `NoOpWebRtcBackend` from `WebRtcClient`, making `backend` `@Nullable` for the `protected WebRtcClient(SocketIoClient)` test constructor with a `requireBackend()` guard.
+> - Updated `CallRemoteServiceImplTest` with a `FakeWebRtcClient` subclass verifying `initializePeerConnection`, `createOffer`, and `closePeerConnection` calls.
+> - Verified `./gradlew testDebugUnitTest` passed (28/28 JVM unit tests, 0 failures, 0 ignored).
+
+**Resulting Commit:** `206a227` — `feat(calls): trigger caller WebRTC peer connection, SDP offer, and cleanup from CallRemoteServiceImpl`
+
+
 
 
 

@@ -5,6 +5,8 @@ import com.smokemeet.app.remote.dto.calls.CallActionRequest;
 import com.smokemeet.app.remote.dto.calls.CallEnded;
 import com.smokemeet.app.remote.dto.calls.IncomingCall;
 import com.smokemeet.app.remote.dto.calls.MakeCallRequest;
+import com.smokemeet.app.remote.dto.signaling.IceCandidate;
+import com.smokemeet.app.remote.dto.signaling.SessionDescription;
 import com.smokemeet.app.remote.dto.signaling.SignalingAck;
 import com.smokemeet.app.remote.socketio.SocketIoClient;
 import com.smokemeet.app.remote.socketio.SocketIoEvent;
@@ -103,6 +105,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
         if (!ack.ok()) {
             return null;
         }
+        webRtcClient.initializePeerConnection(callId);
         return acceptLocally(callId);
     }
 
@@ -174,6 +177,8 @@ public class CallRemoteServiceImpl implements CallRemoteService {
         socketClient.on(SocketIoEvent.INCOMING_CALL, this::onIncomingCall);
         socketClient.on(SocketIoEvent.CALL_ACCEPTED, this::onCallAccepted);
         socketClient.on(SocketIoEvent.CALL_ENDED, this::onCallEnded);
+        socketClient.on(SocketIoEvent.OFFER, this::onOffer);
+        socketClient.on(SocketIoEvent.ICE_CANDIDATE, this::onIceCandidate);
     }
 
     private void onIncomingCall(Object... args) {
@@ -214,6 +219,22 @@ public class CallRemoteServiceImpl implements CallRemoteService {
         for (var listener : listeners) {
             listener.onCallEnded(ended.callId(), ended.reason());
         }
+    }
+
+    private void onOffer(Object... args) {
+        var offer = SessionDescription.fromJson(args);
+        if (offer == null || !offer.callId().equals(webRtcClient.activeCallId())) {
+            return;
+        }
+        webRtcClient.handleRemoteOffer(offer.sdp());
+    }
+
+    private void onIceCandidate(Object... args) {
+        var candidate = IceCandidate.fromJson(args);
+        if (candidate == null || !candidate.callId().equals(webRtcClient.activeCallId())) {
+            return;
+        }
+        webRtcClient.addIceCandidate(candidate);
     }
 
     private void closeWebRtcIfActive(@NotNull UUID callId) {
