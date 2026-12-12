@@ -549,6 +549,22 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 
 **Resulting Commit:** `9bb9845` — `refactor(webrtc): extract IceNegotiator with remote ICE candidate buffering`
 
+---
+
+### Entry 40 — Declarative `WebRtcConfig` with Fluent Setters
+
+> [!NOTE] **Developer Prompt**
+> Make `WebRtcConfig` configurable with fluent setter methods so callers can declaratively configure audio-only (VoIP), video-only, or audio+video, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Converted `WebRtcConfig` into a declarative configuration object with fluent setters (`setReceiveAudio(boolean)`, `setReceiveVideo(boolean)`, `setMediaType(MediaType)`, `setIceServers(List<PeerConnection.IceServer>)`), `toMediaConstraints()`, and `toRtcConfiguration()`, while keeping `defaultIceServers()`, `createRtcConfiguration(...)`, and `defaultOfferMediaConstraints()` helpers.
+> - Updated `WebRtcClient` to hold a `WebRtcConfig` instance (with `setConfig(WebRtcConfig)` and `config()`) used for peer connection creation, `createOffer()`, and `handleRemoteOffer(...)`.
+> - Added unit tests in `WebRtcClientTest` covering audio-only, video-only, `MediaType`, and `WebRtcClient.setConfig(...)`.
+> - Verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (33/33 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `e56e3e9` — `refactor(webrtc): make WebRtcConfig declaratively configurable with fluent setters`
+
+
 
 
 

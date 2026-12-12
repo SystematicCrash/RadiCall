@@ -184,7 +184,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
 
     private void onIncomingCall(Object... args) {
         var incoming = IncomingCall.fromJson(args);
-        if (incoming == null) {
+        if (incoming == null || incoming.callId() == null || incoming.from() == null || incoming.mediaType() == null) {
             return;
         }
         UUID localUserId = userRemoteService.currentUserId();
@@ -199,7 +199,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
 
     private void onCallAccepted(Object... args) {
         var accepted = CallAccepted.fromJson(args);
-        if (accepted == null) {
+        if (accepted == null || accepted.callId() == null) {
             return;
         }
         acceptLocally(accepted.callId());
@@ -212,7 +212,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
 
     private void onCallEnded(Object... args) {
         var ended = CallEnded.fromJson(args);
-        if (ended == null) {
+        if (ended == null || ended.callId() == null || ended.reason() == null) {
             return;
         }
         closeWebRtcIfActive(ended.callId());
@@ -224,7 +224,10 @@ public class CallRemoteServiceImpl implements CallRemoteService {
 
     private void onOffer(Object... args) {
         var offer = SessionDescription.fromJson(args);
-        if (offer == null || !offer.callId().equals(webRtcClient.activeCallId())) {
+        if (offer == null
+                || offer.callId() == null
+                || offer.sdp() == null
+                || !offer.callId().equals(webRtcClient.activeCallId())) {
             return;
         }
         webRtcClient.handleRemoteOffer(offer.sdp());
@@ -232,7 +235,10 @@ public class CallRemoteServiceImpl implements CallRemoteService {
 
     private void onAnswer(Object... args) {
         var answer = SessionDescription.fromJson(args);
-        if (answer == null || !answer.callId().equals(webRtcClient.activeCallId())) {
+        if (answer == null
+                || answer.callId() == null
+                || answer.sdp() == null
+                || !answer.callId().equals(webRtcClient.activeCallId())) {
             return;
         }
         webRtcClient.handleRemoteAnswer(answer.sdp());
@@ -240,7 +246,10 @@ public class CallRemoteServiceImpl implements CallRemoteService {
 
     private void onIceCandidate(Object... args) {
         var candidate = IceCandidate.fromJson(args);
-        if (candidate == null || !candidate.callId().equals(webRtcClient.activeCallId())) {
+        if (candidate == null
+                || candidate.callId() == null
+                || candidate.candidate() == null
+                || !candidate.callId().equals(webRtcClient.activeCallId())) {
             return;
         }
         webRtcClient.addIceCandidate(candidate);

@@ -26,6 +26,7 @@ import com.smokemeet.app.domain.users.UserRemoteService;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.json.JSONObject;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -265,6 +266,60 @@ public class CallRemoteServiceImplTest {
         var candidate = new IceCandidate(CALL_2_ID, "cand", "video", 1);
         fakeSocket.dispatchIncoming(SocketIoEvent.ICE_CANDIDATE, candidate.toJson());
         assertEquals(List.of(candidate), webRtcClient.addedCandidates);
+    }
+
+    @Test
+    public void failedAcceptDoesNotInitializeWebRtcAndEndCallClosesOnlyOnSuccess() {
+        socketClient.connect("http://192.168.1.10:3000");
+        fakeSocket.ackResponder = (eventName, args) ->
+                new Object[]{SignalingAck.failure(SignalingErrorCode.INVALID_STATE).toJson()};
+
+        assertNull(callRemoteService.acceptCall(CALL_2_ID));
+        assertEquals(List.of(), webRtcClient.initializedCallIds);
+
+        fakeSocket.ackResponder = (eventName, args) -> new Object[]{SignalingAck.success().toJson()};
+        callRemoteService.acceptCall(CALL_2_ID);
+        assertEquals(CALL_2_ID, webRtcClient.activeCallId());
+
+        fakeSocket.ackResponder = (eventName, args) ->
+                new Object[]{SignalingAck.failure(SignalingErrorCode.CALL_NOT_FOUND).toJson()};
+        assertNull(callRemoteService.endCall(CALL_2_ID));
+        assertEquals(0, webRtcClient.closeCount);
+        assertEquals(CALL_2_ID, webRtcClient.activeCallId());
+
+        fakeSocket.ackResponder = (eventName, args) -> new Object[]{SignalingAck.success().toJson()};
+        callRemoteService.endCall(CALL_2_ID);
+        assertEquals(1, webRtcClient.closeCount);
+        assertNull(webRtcClient.activeCallId());
+    }
+
+    @Test
+    public void staleOrMalformedSignalingEventsAreIgnoredWithoutTouchingActiveCall() {
+        socketClient.connect("http://192.168.1.10:3000");
+        fakeSocket.ackResponder = (eventName, args) -> new Object[]{SignalingAck.success().toJson()};
+        callRemoteService.acceptCall(CALL_1_ID);
+
+        fakeSocket.dispatchIncoming(
+                SocketIoEvent.OFFER,
+                new SessionDescription(CALL_2_ID, "stale-offer").toJson()
+        );
+        fakeSocket.dispatchIncoming(
+                SocketIoEvent.ICE_CANDIDATE,
+                new IceCandidate(CALL_2_ID, "stale-cand", "audio", 0).toJson()
+        );
+        fakeSocket.dispatchIncoming(
+                SocketIoEvent.CALL_ENDED,
+                new CallEnded(CALL_2_ID, CallOutcome.ENDED).toJson()
+        );
+        fakeSocket.dispatchIncoming(SocketIoEvent.OFFER, new JSONObject());
+        fakeSocket.dispatchIncoming(SocketIoEvent.ANSWER, new JSONObject());
+        fakeSocket.dispatchIncoming(SocketIoEvent.ICE_CANDIDATE, new JSONObject());
+
+        assertEquals(List.of(), webRtcClient.handledOffers);
+        assertEquals(List.of(), webRtcClient.handledAnswers);
+        assertEquals(List.of(), webRtcClient.addedCandidates);
+        assertEquals(0, webRtcClient.closeCount);
+        assertEquals(CALL_1_ID, webRtcClient.activeCallId());
     }
 
     private record EmittedEvent(String eventName, Object[] args) {
