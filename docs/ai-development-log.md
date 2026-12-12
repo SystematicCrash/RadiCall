@@ -534,6 +534,22 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 
 **Resulting Commit:** `073b6c3` — `refactor(webrtc): extract SDP negotiation into SdpNegotiator`
 
+---
+
+### Entry 39 — Extract `IceNegotiator` with Remote ICE Candidate Buffering
+
+> [!NOTE] **Developer Prompt**
+> Extract ICE negotiation into a separate `IceNegotiator` class, resolve the `TODO` to rename its remote-candidate readiness method to an ICE-focused name, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Created `IceNegotiator` in `com.smokemeet.app.remote.webrtc` to handle local ICE candidate emission (`onLocalIceCandidate`), buffer early remote candidates (`addRemoteIceCandidate`), flush buffered candidates via `flushPendingCandidates(RtcPeerConnection)`, and reset state on teardown (`reset()`).
+> - Wired `IceNegotiator` into `PeerConnectionObserver`, `SdpNegotiator`, and `WebRtcClient`.
+> - Updated `WebRtcClientTest` to verify early ICE candidate buffering before remote SDP application and flushing afterward.
+> - Verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (32/32 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `9bb9845` — `refactor(webrtc): extract IceNegotiator with remote ICE candidate buffering`
+
+
 
 
 

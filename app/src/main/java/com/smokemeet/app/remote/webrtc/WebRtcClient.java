@@ -62,7 +62,7 @@ public class WebRtcClient {
     }
 
     private final SocketIoClient socketClient;
-    private final List<PeerConnection.IceServer> iceServers;
+    private WebRtcConfig config;
     @Nullable
     private final WebRtcBackend backend;
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
@@ -79,12 +79,12 @@ public class WebRtcClient {
     public WebRtcClient(
             @ApplicationContext @NotNull Context context, @NotNull SocketIoClient socketClient
     ) {
-        this(socketClient, WebRtcConfig.defaultIceServers(), new NativeWebRtcBackend(context));
+        this(socketClient, new WebRtcConfig(), new NativeWebRtcBackend(context));
     }
 
     protected WebRtcClient(@NotNull SocketIoClient socketClient) {
         this.socketClient = Objects.requireNonNull(socketClient, "socketClient must not be null");
-        this.iceServers = Collections.emptyList();
+        this.config = new WebRtcConfig();
         this.backend = null;
         this.iceNegotiator = new IceNegotiator(this.socketClient, listeners);
         this.sdpNegotiator = new SdpNegotiator(this.socketClient, this.iceNegotiator, listeners);
@@ -92,14 +92,23 @@ public class WebRtcClient {
 
     WebRtcClient(
             @NotNull SocketIoClient socketClient,
-            @NotNull List<PeerConnection.IceServer> iceServers,
+            @NotNull WebRtcConfig config,
             @NotNull WebRtcBackend backend
     ) {
         this.socketClient = Objects.requireNonNull(socketClient, "socketClient must not be null");
-        this.iceServers = List.copyOf(Objects.requireNonNull(iceServers, "iceServers must not be null"));
+        this.config = Objects.requireNonNull(config, "config must not be null");
         this.backend = Objects.requireNonNull(backend, "backend must not be null");
         this.iceNegotiator = new IceNegotiator(this.socketClient, listeners);
         this.sdpNegotiator = new SdpNegotiator(this.socketClient, this.iceNegotiator, listeners);
+    }
+
+    public synchronized void setConfig(@NotNull WebRtcConfig config) {
+        this.config = Objects.requireNonNull(config, "config must not be null");
+    }
+
+    @NotNull
+    public synchronized WebRtcConfig config() {
+        return config;
     }
 
     /**
@@ -123,7 +132,7 @@ public class WebRtcClient {
         closePeerConnection();
 
         var observer = new PeerConnectionObserver(callId, iceNegotiator, listeners);
-        var created = requireBackend().createPeerConnection(iceServers, observer);
+        var created = requireBackend().createPeerConnection(config.getIceServers(), observer);
         if (created == null) {
             throw new IllegalStateException("Failed to create PeerConnection for call " + callId);
         }
@@ -136,7 +145,7 @@ public class WebRtcClient {
      * the local description, and emits {@link SocketIoEvent#OFFER} over {@link SocketIoClient}.
      */
     public synchronized void createOffer() {
-        createOffer(WebRtcConfig.defaultOfferMediaConstraints());
+        createOffer(config.toMediaConstraints());
     }
 
     /**
@@ -154,7 +163,7 @@ public class WebRtcClient {
      * {@code SocketIoEvent.ANSWER} over {@link SocketIoClient}.
      */
     public synchronized void handleRemoteOffer(@NotNull String offerSdp) {
-        handleRemoteOffer(offerSdp, WebRtcConfig.defaultOfferMediaConstraints());
+        handleRemoteOffer(offerSdp, config.toMediaConstraints());
     }
 
     /**

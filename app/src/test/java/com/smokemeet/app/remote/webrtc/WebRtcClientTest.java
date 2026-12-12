@@ -7,6 +7,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import com.smokemeet.app.domain.calls.MediaType;
 import com.smokemeet.app.remote.dto.signaling.IceCandidate;
 import com.smokemeet.app.remote.dto.signaling.SessionDescription;
 import com.smokemeet.app.remote.socketio.SocketIoClient;
@@ -51,7 +52,7 @@ public class WebRtcClientTest {
         socketClient.connect("https://signaling.example.com");
 
         backend = new FakeWebRtcBackend();
-        webRtcClient = new WebRtcClient(socketClient, WebRtcConfig.defaultIceServers(), backend);
+        webRtcClient = new WebRtcClient(socketClient, new WebRtcConfig(), backend);
     }
 
     @Test
@@ -65,6 +66,33 @@ public class WebRtcClientTest {
         assertEquals(PeerConnection.SdpSemantics.UNIFIED_PLAN, rtcConfig.sdpSemantics);
         assertEquals(PeerConnection.IceTransportsType.ALL, rtcConfig.iceTransportsType);
         assertEquals(2, rtcConfig.iceServers.size());
+    }
+
+    @Test
+    public void webRtcConfigSupportsDeclarativeAudioOnlyVideoOnlyAndMediaTypeSetters() {
+        var voipConfig = new WebRtcConfig()
+                .setReceiveAudio(true)
+                .setReceiveVideo(false);
+        var voipConstraints = voipConfig.toMediaConstraints();
+        assertEquals("OfferToReceiveAudio", voipConstraints.mandatory.get(0).getKey());
+        assertEquals("true", voipConstraints.mandatory.get(0).getValue());
+        assertEquals("OfferToReceiveVideo", voipConstraints.mandatory.get(1).getKey());
+        assertEquals("false", voipConstraints.mandatory.get(1).getValue());
+
+        var videoOnlyConfig = new WebRtcConfig()
+                .setReceiveAudio(false)
+                .setReceiveVideo(true);
+        assertEquals("false", videoOnlyConfig.toMediaConstraints().mandatory.get(0).getValue());
+        assertEquals("true", videoOnlyConfig.toMediaConstraints().mandatory.get(1).getValue());
+
+        var audioMediaTypeConfig = new WebRtcConfig().setMediaType(MediaType.AUDIO);
+        assertTrue(audioMediaTypeConfig.isReceiveAudio());
+        assertFalse(audioMediaTypeConfig.isReceiveVideo());
+
+        webRtcClient.setConfig(voipConfig);
+        webRtcClient.initializePeerConnection(CALL_ID);
+        webRtcClient.createOffer();
+        assertEquals("false", backend.lastPeerConnection.lastOfferConstraints.mandatory.get(1).getValue());
     }
 
     @Test
