@@ -462,5 +462,20 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 
 **Resulting Commit:** `52398e3` — `refactor(remote): rename remote.socket to remote.socketio and SocketClient/SocketEvent`
 
+---
+
+### Entry 34 — Extract `PeerConnectionObserver` and `NativeRtcPeerConnection`
+
+> [!NOTE] **Developer Prompt**
+> Extract `PeerConnectionObserver` and `NativeRtcPeerConnection` from inner classes into separate files for better readability, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Extracted `PeerConnectionObserver` into `app/src/main/java/com/smokemeet/app/remote/webrtc/PeerConnectionObserver.java` and `NativeRtcPeerConnection` into `app/src/main/java/com/smokemeet/app/remote/webrtc/NativeRtcPeerConnection.java`.
+> - Updated `WebRtcClient` and `NativeWebRtcBackend` to use the extracted package-private classes and removed unused imports.
+> - Verified `./gradlew clean testDebugUnitTest lintDebug assembleDebug` passed (28/28 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `5126860` — `refactor(webrtc): extract PeerConnectionObserver and NativeRtcPeerConnection into separate files`
+
+
 
 

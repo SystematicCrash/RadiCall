@@ -58,6 +58,7 @@ public class WebRtcClient {
 
     private final SocketIoClient socketClient;
     private final List<PeerConnection.IceServer> iceServers;
+    @Nullable
     private final WebRtcBackend backend;
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
 
@@ -72,6 +73,12 @@ public class WebRtcClient {
             @ApplicationContext @NotNull Context context, @NotNull SocketIoClient socketClient
     ) {
         this(socketClient, WebRtcConfig.defaultIceServers(), new NativeWebRtcBackend(context));
+    }
+
+    protected WebRtcClient(@NotNull SocketIoClient socketClient) {
+        this.socketClient = Objects.requireNonNull(socketClient, "socketClient must not be null");
+        this.iceServers = Collections.emptyList();
+        this.backend = null;
     }
 
     WebRtcClient(
@@ -93,7 +100,7 @@ public class WebRtcClient {
         if (initialized) {
             return;
         }
-        backend.initialize();
+        requireBackend().initialize();
         initialized = true;
     }
 
@@ -107,7 +114,7 @@ public class WebRtcClient {
         closePeerConnection();
 
         var observer = new PeerConnectionObserver(callId, socketClient, listeners);
-        var created = backend.createPeerConnection(iceServers, observer);
+        var created = requireBackend().createPeerConnection(iceServers, observer);
         if (created == null) {
             throw new IllegalStateException("Failed to create PeerConnection for call " + callId);
         }
@@ -165,7 +172,7 @@ public class WebRtcClient {
      */
     public synchronized void dispose() {
         closePeerConnection();
-        if (initialized) {
+        if (initialized && backend != null) {
             backend.dispose();
             initialized = false;
         }
@@ -178,7 +185,7 @@ public class WebRtcClient {
 
     @Nullable
     public synchronized EglBase.Context eglBaseContext() {
-        return backend.eglBaseContext();
+        return backend != null ? backend.eglBaseContext() : null;
     }
 
     public void registerListener(@NotNull Listener listener) {
@@ -217,5 +224,13 @@ public class WebRtcClient {
         for (var listener : listeners) {
             listener.onError(message);
         }
+    }
+
+    @NotNull
+    private WebRtcBackend requireBackend() {
+        if (backend == null) {
+            throw new IllegalStateException("WebRtcBackend is not configured");
+        }
+        return backend;
     }
 }

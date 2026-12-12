@@ -8,6 +8,7 @@ import com.smokemeet.app.remote.dto.calls.MakeCallRequest;
 import com.smokemeet.app.remote.dto.signaling.SignalingAck;
 import com.smokemeet.app.remote.socketio.SocketIoClient;
 import com.smokemeet.app.remote.socketio.SocketIoEvent;
+import com.smokemeet.app.remote.webrtc.WebRtcClient;
 import com.smokemeet.app.domain.calls.CallOutcome;
 import com.smokemeet.app.domain.calls.CallRemoteService;
 import com.smokemeet.app.domain.calls.CallSession;
@@ -38,6 +39,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
     private final CallSessionRepository callSessionRepository;
     private final UserRemoteService userRemoteService;
     private final SocketIoClient socketClient;
+    private final WebRtcClient webRtcClient;
     private final LongSupplier currentTimeMillis;
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
 
@@ -45,15 +47,17 @@ public class CallRemoteServiceImpl implements CallRemoteService {
     public CallRemoteServiceImpl(
             @NotNull CallSessionRepository callSessionRepository,
             @NotNull UserRemoteService userRemoteService,
-            @NotNull SocketIoClient socketClient
+            @NotNull SocketIoClient socketClient,
+            @NotNull WebRtcClient webRtcClient
     ) {
-        this(callSessionRepository, userRemoteService, socketClient, System::currentTimeMillis);
+        this(callSessionRepository, userRemoteService, socketClient, webRtcClient, System::currentTimeMillis);
     }
 
     public CallRemoteServiceImpl(
             @NotNull CallSessionRepository callSessionRepository,
             @NotNull UserRemoteService userRemoteService,
             @NotNull SocketIoClient socketClient,
+            @NotNull WebRtcClient webRtcClient,
             @NotNull LongSupplier currentTimeMillis
     ) {
         this.callSessionRepository = Objects.requireNonNull(
@@ -63,6 +67,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
                 userRemoteService, "userRemoteService must not be null"
         );
         this.socketClient = Objects.requireNonNull(socketClient, "socketClient must not be null");
+        this.webRtcClient = Objects.requireNonNull(webRtcClient, "webRtcClient must not be null");
         this.currentTimeMillis = Objects.requireNonNull(
                 currentTimeMillis, "currentTimeMillis must not be null"
         );
@@ -139,6 +144,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
         if (!ack.ok()) {
             return null;
         }
+        closeWebRtcIfActive(callId);
         return endLocally(callId, outcome);
     }
 
@@ -191,6 +197,8 @@ public class CallRemoteServiceImpl implements CallRemoteService {
             return;
         }
         acceptLocally(accepted.callId());
+        webRtcClient.initializePeerConnection(accepted.callId());
+        webRtcClient.createOffer();
         for (var listener : listeners) {
             listener.onCallAccepted(accepted.callId());
         }
@@ -201,9 +209,16 @@ public class CallRemoteServiceImpl implements CallRemoteService {
         if (ended == null) {
             return;
         }
+        closeWebRtcIfActive(ended.callId());
         endLocally(ended.callId(), ended.reason());
         for (var listener : listeners) {
             listener.onCallEnded(ended.callId(), ended.reason());
+        }
+    }
+
+    private void closeWebRtcIfActive(@NotNull UUID callId) {
+        if (callId.equals(webRtcClient.activeCallId())) {
+            webRtcClient.closePeerConnection();
         }
     }
 }

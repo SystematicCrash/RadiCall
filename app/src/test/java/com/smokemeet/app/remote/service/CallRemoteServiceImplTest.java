@@ -11,7 +11,7 @@ import com.smokemeet.app.remote.dto.signaling.SignalingAck;
 import com.smokemeet.app.remote.dto.signaling.SignalingErrorCode;
 import com.smokemeet.app.remote.socketio.SocketIoClient;
 import com.smokemeet.app.remote.socketio.SocketIoEvent;
-import com.smokemeet.app.remote.service.CallRemoteServiceImpl;
+import com.smokemeet.app.remote.webrtc.WebRtcClient;
 import com.smokemeet.app.domain.calls.CallDirection;
 import com.smokemeet.app.domain.calls.CallOutcome;
 import com.smokemeet.app.domain.calls.CallRemoteService;
@@ -56,6 +56,7 @@ public class CallRemoteServiceImplTest {
 
     private FakeSocket fakeSocket;
     private SocketIoClient socketClient;
+    private FakeWebRtcClient webRtcClient;
     private AtomicLong clock;
     private CallSessionRepository callSessionRepository;
     private CallRemoteService callRemoteService;
@@ -67,12 +68,14 @@ public class CallRemoteServiceImplTest {
             fakeSocket = new FakeSocket(uri, options);
             return fakeSocket;
         });
+        webRtcClient = new FakeWebRtcClient(socketClient);
         callSessionRepository = new FakeCallSessionRepository();
         UserRemoteService userRemoteService = new StubUserRemoteService(ALICE_ID);
         callRemoteService = new CallRemoteServiceImpl(
                 callSessionRepository,
                 userRemoteService,
                 socketClient,
+                webRtcClient,
                 clock::get
         );
     }
@@ -195,12 +198,16 @@ public class CallRemoteServiceImplTest {
         CallSession accepted = callSessionRepository.getCallSessionById(CALL_1_ID);
         assertEquals(CallState.ACCEPTED, accepted.state());
         assertEquals(Long.valueOf(2500L), accepted.acceptedAtMillis());
+        assertEquals(List.of(CALL_1_ID), webRtcClient.initializedCallIds);
+        assertEquals(1, webRtcClient.createOfferCount);
 
         clock.set(6500L);
         fakeSocket.dispatchIncoming(
                 SocketIoEvent.CALL_ENDED,
                 new CallEnded(CALL_1_ID, CallOutcome.PEER_DISCONNECTED).toJson()
         );
+        assertEquals(1, webRtcClient.closeCount);
+        assertNull(webRtcClient.activeCallId());
         CallSession ended = callSessionRepository.getCallSessionById(CALL_1_ID);
         assertEquals(CallState.ENDED, ended.state());
         assertEquals(CallOutcome.PEER_DISCONNECTED, ended.outcome());
@@ -224,6 +231,42 @@ public class CallRemoteServiceImplTest {
     }
 
     private record EmittedEvent(String eventName, Object[] args) {
+    }
+
+    private static final class FakeWebRtcClient extends WebRtcClient {
+
+        final List<UUID> initializedCallIds = new ArrayList<>();
+        int createOfferCount;
+        int closeCount;
+        @Nullable
+        private UUID activeCallId;
+
+        FakeWebRtcClient(@NotNull SocketIoClient socketClient) {
+            super(socketClient);
+        }
+
+        @Override
+        public synchronized void initializePeerConnection(@NotNull UUID callId) {
+            initializedCallIds.add(callId);
+            activeCallId = callId;
+        }
+
+        @Override
+        public synchronized void createOffer() {
+            createOfferCount++;
+        }
+
+        @Override
+        public synchronized void closePeerConnection() {
+            closeCount++;
+            activeCallId = null;
+        }
+
+        @Override
+        @Nullable
+        public synchronized UUID activeCallId() {
+            return activeCallId;
+        }
     }
 
     private static final class StubUserRemoteService implements UserRemoteService {
