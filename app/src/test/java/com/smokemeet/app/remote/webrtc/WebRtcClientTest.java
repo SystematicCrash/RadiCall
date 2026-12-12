@@ -210,14 +210,26 @@ public class WebRtcClientTest {
     }
 
     @Test
-    public void addIceCandidateForwardsToPeerConnectionWhenInitialized() {
-        var dto = new IceCandidate(CALL_ID, "candidate:1 1 UDP 1 203.0.113.10 5000 typ srflx", "audio", 0);
-        assertFalse(webRtcClient.addIceCandidate(dto));
+    public void addIceCandidateBuffersBeforeRemoteDescriptionAndFlushesAfter() {
+        var earlyCandidate = new IceCandidate(
+                CALL_ID, "candidate:1 1 UDP 1 203.0.113.10 5000 typ srflx", "audio", 0
+        );
+        var lateCandidate = new IceCandidate(
+                CALL_ID, "candidate:2 1 UDP 1 203.0.113.11 5001 typ srflx", "video", 1
+        );
+        assertFalse(webRtcClient.addIceCandidate(earlyCandidate));
 
         webRtcClient.initializePeerConnection(CALL_ID);
-        assertTrue(webRtcClient.addIceCandidate(dto));
+        assertTrue(webRtcClient.addIceCandidate(earlyCandidate));
+        assertTrue(backend.lastPeerConnection.addedCandidates.isEmpty());
+
+        webRtcClient.handleRemoteAnswer("v=0\r\no=- 3 4 IN IP4 127.0.0.1\r\n");
         assertEquals(1, backend.lastPeerConnection.addedCandidates.size());
         assertEquals("audio", backend.lastPeerConnection.addedCandidates.get(0).sdpMid);
+
+        assertTrue(webRtcClient.addIceCandidate(lateCandidate));
+        assertEquals(2, backend.lastPeerConnection.addedCandidates.size());
+        assertEquals("video", backend.lastPeerConnection.addedCandidates.get(1).sdpMid);
     }
 
     @Test

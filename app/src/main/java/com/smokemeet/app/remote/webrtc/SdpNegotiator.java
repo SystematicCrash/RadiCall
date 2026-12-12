@@ -18,13 +18,16 @@ import java.util.UUID;
 final class SdpNegotiator {
 
     private final SocketIoClient socketClient;
+    private final IceNegotiator iceNegotiator;
     private final List<WebRtcClient.Listener> listeners;
 
     SdpNegotiator(
             @NotNull SocketIoClient socketClient,
+            @NotNull IceNegotiator iceNegotiator,
             @NotNull List<WebRtcClient.Listener> listeners
     ) {
         this.socketClient = Objects.requireNonNull(socketClient, "socketClient must not be null");
+        this.iceNegotiator = Objects.requireNonNull(iceNegotiator, "iceNegotiator must not be null");
         this.listeners = Objects.requireNonNull(listeners, "listeners must not be null");
     }
 
@@ -60,6 +63,7 @@ final class SdpNegotiator {
         peerConnection.setRemoteDescription(new SdpObserverAdapter() {
             @Override
             public void onSetSuccess() {
+                iceNegotiator.flushPendingCandidates(peerConnection);
                 createAnswer(peerConnection, callId, constraints);
             }
 
@@ -81,6 +85,7 @@ final class SdpNegotiator {
         peerConnection.setRemoteDescription(new SdpObserverAdapter() {
             @Override
             public void onSetSuccess() {
+                iceNegotiator.flushPendingCandidates(peerConnection);
                 for (var listener : listeners) {
                     listener.onRemoteAnswerApplied(callId);
                 }

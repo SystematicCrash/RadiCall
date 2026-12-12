@@ -1,9 +1,5 @@
 package com.smokemeet.app.remote.webrtc;
 
-import com.smokemeet.app.remote.dto.signaling.IceCandidate;
-import com.smokemeet.app.remote.socketio.SocketIoClient;
-import com.smokemeet.app.remote.socketio.SocketIoEvent;
-
 import org.jetbrains.annotations.NotNull;
 import org.webrtc.DataChannel;
 import org.webrtc.IceCandidateErrorEvent;
@@ -16,22 +12,22 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * {@link PeerConnection.Observer} that forwards gathered ICE candidates over {@link SocketIoClient}
+ * {@link PeerConnection.Observer} that forwards gathered ICE candidates via {@link IceNegotiator}
  * and dispatches connection/ICE lifecycle callbacks to registered {@link WebRtcClient.Listener}s.
  */
 final class PeerConnectionObserver implements PeerConnection.Observer {
 
     private final UUID callId;
-    private final SocketIoClient socketClient;
+    private final IceNegotiator iceNegotiator;
     private final List<WebRtcClient.Listener> listeners;
 
     PeerConnectionObserver(
             @NotNull UUID callId,
-            @NotNull SocketIoClient socketClient,
+            @NotNull IceNegotiator iceNegotiator,
             @NotNull List<WebRtcClient.Listener> listeners
     ) {
         this.callId = Objects.requireNonNull(callId, "callId must not be null");
-        this.socketClient = Objects.requireNonNull(socketClient, "socketClient must not be null");
+        this.iceNegotiator = Objects.requireNonNull(iceNegotiator, "iceNegotiator must not be null");
         this.listeners = Objects.requireNonNull(listeners, "listeners must not be null");
     }
 
@@ -78,11 +74,7 @@ final class PeerConnectionObserver implements PeerConnection.Observer {
         if (candidate == null) {
             return;
         }
-        var dto = new IceCandidate(callId, candidate.sdp, candidate.sdpMid, candidate.sdpMLineIndex);
-        socketClient.emit(SocketIoEvent.ICE_CANDIDATE, dto);
-        for (var listener : listeners) {
-            listener.onIceCandidateSent(dto);
-        }
+        iceNegotiator.onLocalIceCandidate(callId, candidate);
     }
 
     @Override

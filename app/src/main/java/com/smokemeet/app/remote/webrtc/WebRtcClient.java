@@ -66,6 +66,7 @@ public class WebRtcClient {
     @Nullable
     private final WebRtcBackend backend;
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
+    private final IceNegotiator iceNegotiator;
     private final SdpNegotiator sdpNegotiator;
 
     private boolean initialized;
@@ -85,7 +86,8 @@ public class WebRtcClient {
         this.socketClient = Objects.requireNonNull(socketClient, "socketClient must not be null");
         this.iceServers = Collections.emptyList();
         this.backend = null;
-        this.sdpNegotiator = new SdpNegotiator(this.socketClient, listeners);
+        this.iceNegotiator = new IceNegotiator(this.socketClient, listeners);
+        this.sdpNegotiator = new SdpNegotiator(this.socketClient, this.iceNegotiator, listeners);
     }
 
     WebRtcClient(
@@ -96,7 +98,8 @@ public class WebRtcClient {
         this.socketClient = Objects.requireNonNull(socketClient, "socketClient must not be null");
         this.iceServers = List.copyOf(Objects.requireNonNull(iceServers, "iceServers must not be null"));
         this.backend = Objects.requireNonNull(backend, "backend must not be null");
-        this.sdpNegotiator = new SdpNegotiator(this.socketClient, listeners);
+        this.iceNegotiator = new IceNegotiator(this.socketClient, listeners);
+        this.sdpNegotiator = new SdpNegotiator(this.socketClient, this.iceNegotiator, listeners);
     }
 
     /**
@@ -119,7 +122,7 @@ public class WebRtcClient {
         initialize();
         closePeerConnection();
 
-        var observer = new PeerConnectionObserver(callId, socketClient, listeners);
+        var observer = new PeerConnectionObserver(callId, iceNegotiator, listeners);
         var created = requireBackend().createPeerConnection(iceServers, observer);
         if (created == null) {
             throw new IllegalStateException("Failed to create PeerConnection for call " + callId);
@@ -185,16 +188,14 @@ public class WebRtcClient {
         if (activeConnection == null) {
             return false;
         }
-        var webrtcCandidate = new org.webrtc.IceCandidate(
-                candidate.sdpMid(), candidate.sdpMLineIndex(), candidate.candidate()
-        );
-        return activeConnection.addIceCandidate(webrtcCandidate);
+        return iceNegotiator.addRemoteIceCandidate(activeConnection, candidate);
     }
 
     /**
      * Closes and disposes the active peer connection, if any.
      */
     public synchronized void closePeerConnection() {
+        iceNegotiator.reset();
         if (peerConnection != null) {
             peerConnection.close();
             peerConnection.dispose();

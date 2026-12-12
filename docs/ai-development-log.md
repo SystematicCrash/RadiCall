@@ -520,6 +520,21 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 
 **Resulting Commit:** `1aa15ee` — `feat(webrtc): handle remote SDP answer on caller side`
 
+---
+
+### Entry 38 — Extract `SdpNegotiator` from `WebRtcClient`
+
+> [!NOTE] **Developer Prompt**
+> Commit the current changes, then extract SDP negotiation into a separate `SdpNegotiator` class.
+
+> [!TIP] **Agent Response**
+> - Created `SdpNegotiator` in `com.smokemeet.app.remote.webrtc` to encapsulate SDP offer/answer creation, local/remote description application, and `OFFER` / `ANSWER` signaling over `SocketIoClient`.
+> - Updated `WebRtcClient` to delegate `createOffer`, `handleRemoteOffer`, and `handleRemoteAnswer` to `SdpNegotiator`.
+> - Verified `./gradlew clean testDebugUnitTest lintDebug assembleDebug` passed (32/32 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `073b6c3` — `refactor(webrtc): extract SDP negotiation into SdpNegotiator`
+
+
 
 
 
