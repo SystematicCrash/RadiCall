@@ -43,6 +43,9 @@ public class WebRtcClient {
         default void onAnswerCreated(@NotNull SessionDescription answer) {
         }
 
+        default void onRemoteAnswerApplied(@NotNull UUID callId) {
+        }
+
         default void onIceCandidateSent(@NotNull IceCandidate candidate) {
         }
 
@@ -90,9 +93,7 @@ public class WebRtcClient {
             @NotNull WebRtcBackend backend
     ) {
         this.socketClient = Objects.requireNonNull(socketClient, "socketClient must not be null");
-        this.iceServers = Collections.unmodifiableList(
-                new ArrayList<>(Objects.requireNonNull(iceServers, "iceServers must not be null"))
-        );
+        this.iceServers = List.copyOf(Objects.requireNonNull(iceServers, "iceServers must not be null"));
         this.backend = Objects.requireNonNull(backend, "backend must not be null");
     }
 
@@ -198,6 +199,35 @@ public class WebRtcClient {
                 notifyError("Failed to set remote SDP offer: " + error);
             }
         }, remoteOffer);
+    }
+
+    /**
+     * Applies a remote SDP answer received from the callee to the active {@link PeerConnection}.
+     */
+    public synchronized void handleRemoteAnswer(@NotNull String answerSdp) {
+        Objects.requireNonNull(answerSdp, "answerSdp must not be null");
+        var activeConnection = peerConnection;
+        var callId = activeCallId;
+        if (activeConnection == null || callId == null) {
+            throw new IllegalStateException("PeerConnection is not initialized");
+        }
+
+        var remoteAnswer = new org.webrtc.SessionDescription(
+                org.webrtc.SessionDescription.Type.ANSWER, answerSdp
+        );
+        activeConnection.setRemoteDescription(new SdpObserverAdapter() {
+            @Override
+            public void onSetSuccess() {
+                for (var listener : listeners) {
+                    listener.onRemoteAnswerApplied(callId);
+                }
+            }
+
+            @Override
+            public void onSetFailure(@NotNull String error) {
+                notifyError("Failed to set remote SDP answer: " + error);
+            }
+        }, remoteAnswer);
     }
 
     /**

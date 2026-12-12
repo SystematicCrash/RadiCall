@@ -5,7 +5,6 @@ import org.webrtc.MediaConstraints;
 import org.webrtc.PeerConnection;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -15,12 +14,7 @@ import java.util.Objects;
  */
 public final class WebRtcConfig {
 
-    public static final List<String> DEFAULT_STUN_URLS = Collections.unmodifiableList(
-            Arrays.asList(
-                    "stun:stun.l.google.com:19302",
-                    "stun:stun1.l.google.com:19302"
-            )
-    );
+    public static final List<String> DEFAULT_STUN_URLS = List.of("stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302");
 
     private WebRtcConfig() {
     }

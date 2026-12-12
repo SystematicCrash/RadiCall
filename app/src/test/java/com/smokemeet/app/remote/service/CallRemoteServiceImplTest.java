@@ -203,6 +203,16 @@ public class CallRemoteServiceImplTest {
         assertEquals(List.of(CALL_1_ID), webRtcClient.initializedCallIds);
         assertEquals(1, webRtcClient.createOfferCount);
 
+        fakeSocket.dispatchIncoming(
+                SocketIoEvent.ANSWER,
+                new SessionDescription(CALL_1_ID, "answer-sdp").toJson()
+        );
+        fakeSocket.dispatchIncoming(
+                SocketIoEvent.ANSWER,
+                new SessionDescription(CALL_2_ID, "stale-answer-sdp").toJson()
+        );
+        assertEquals(List.of("answer-sdp"), webRtcClient.handledAnswers);
+
         clock.set(6500L);
         fakeSocket.dispatchIncoming(
                 SocketIoEvent.CALL_ENDED,
@@ -264,6 +274,7 @@ public class CallRemoteServiceImplTest {
 
         final List<UUID> initializedCallIds = new ArrayList<>();
         final List<String> handledOffers = new ArrayList<>();
+        final List<String> handledAnswers = new ArrayList<>();
         final List<IceCandidate> addedCandidates = new ArrayList<>();
         int createOfferCount;
         int closeCount;
@@ -288,6 +299,11 @@ public class CallRemoteServiceImplTest {
         @Override
         public synchronized void handleRemoteOffer(@NotNull String offerSdp) {
             handledOffers.add(offerSdp);
+        }
+
+        @Override
+        public synchronized void handleRemoteAnswer(@NotNull String answerSdp) {
+            handledAnswers.add(answerSdp);
         }
 
         @Override

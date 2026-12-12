@@ -220,6 +220,27 @@ public class WebRtcClientTest {
         assertEquals("audio", backend.lastPeerConnection.addedCandidates.get(0).sdpMid);
     }
 
+    @Test
+    public void handleRemoteAnswerSetsRemoteAnswerDescriptionAndNotifiesListener() {
+        List<UUID> appliedCallIds = new ArrayList<>();
+        webRtcClient.registerListener(new WebRtcClient.Listener() {
+            @Override
+            public void onRemoteAnswerApplied(@NotNull UUID callId) {
+                appliedCallIds.add(callId);
+            }
+        });
+
+        webRtcClient.initializePeerConnection(CALL_ID);
+        webRtcClient.handleRemoteAnswer("v=0\r\no=- 3 4 IN IP4 127.0.0.1\r\n");
+
+        var peerConnection = backend.lastPeerConnection;
+        assertNotNull(peerConnection);
+        assertNotNull(peerConnection.lastRemoteSdp);
+        assertEquals(org.webrtc.SessionDescription.Type.ANSWER, peerConnection.lastRemoteSdp.type);
+        assertEquals("v=0\r\no=- 3 4 IN IP4 127.0.0.1\r\n", peerConnection.lastRemoteSdp.description);
+        assertEquals(List.of(CALL_ID), appliedCallIds);
+    }
+
     private static final class FakeWebRtcBackend implements WebRtcBackend {
 
         int initializeCount;

@@ -491,6 +491,22 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 
 **Resulting Commit:** `206a227` — `feat(calls): trigger caller WebRTC peer connection, SDP offer, and cleanup from CallRemoteServiceImpl`
 
+---
+
+### Entry 36 — Callee-Side SDP Answer & Remote ICE Candidate Handling
+
+> [!NOTE] **Developer Prompt**
+> Implement the callee-side offering/answering flow and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Extended `RtcPeerConnection` and `NativeRtcPeerConnection` with `createAnswer`, `setRemoteDescription`, and `addIceCandidate`.
+> - Added `handleRemoteOffer(String)` (applying `SessionDescription.Type.OFFER`, creating an SDP answer, setting local SDP, emitting `SocketIoEvent.ANSWER`, and notifying `Listener.onAnswerCreated`) and `addIceCandidate(IceCandidate)` to `WebRtcClient`, sharing `setLocalDescriptionAndEmit(...)` across offers and answers.
+> - Updated `CallRemoteServiceImpl` so `acceptCall(UUID)` initializes the `PeerConnection` on ack success, and registered `SocketIoEvent.OFFER` and `SocketIoEvent.ICE_CANDIDATE` listeners guarded by `activeCallId`.
+> - Added unit tests in `WebRtcClientTest` and `CallRemoteServiceImplTest`, and verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (31/31 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `cb8920c` — `feat(webrtc): implement callee SDP offer handling, answer emission, and remote ICE candidate application`
+
+
 
 
 

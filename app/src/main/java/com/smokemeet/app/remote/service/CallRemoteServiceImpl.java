@@ -178,6 +178,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
         socketClient.on(SocketIoEvent.CALL_ACCEPTED, this::onCallAccepted);
         socketClient.on(SocketIoEvent.CALL_ENDED, this::onCallEnded);
         socketClient.on(SocketIoEvent.OFFER, this::onOffer);
+        socketClient.on(SocketIoEvent.ANSWER, this::onAnswer);
         socketClient.on(SocketIoEvent.ICE_CANDIDATE, this::onIceCandidate);
     }
 
@@ -227,6 +228,14 @@ public class CallRemoteServiceImpl implements CallRemoteService {
             return;
         }
         webRtcClient.handleRemoteOffer(offer.sdp());
+    }
+
+    private void onAnswer(Object... args) {
+        var answer = SessionDescription.fromJson(args);
+        if (answer == null || !answer.callId().equals(webRtcClient.activeCallId())) {
+            return;
+        }
+        webRtcClient.handleRemoteAnswer(answer.sdp());
     }
 
     private void onIceCandidate(Object... args) {
