@@ -564,6 +564,22 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 
 **Resulting Commit:** `e56e3e9` — `refactor(webrtc): make WebRtcConfig declaratively configurable with fluent setters`
 
+---
+
+### Entry 41 — Edge-Case & Failure-Path Unit Tests + Malformed Payload Guards
+
+> [!NOTE] **Developer Prompt**
+> Write new test cases for any coverage gaps to ensure the current WebRTC and call signaling implementation works reliably across edge cases.
+
+> [!TIP] **Agent Response**
+> - Added 5 edge-case/failure-path unit tests in `WebRtcClientTest` covering `setRemoteDescription` / `createAnswer` / `setLocalDescription` failures, resetting buffered ICE candidates across calls, `PeerConnectionObserver` state/error/null callbacks, and `unregisterListener` / uninitialized guards.
+> - Added 2 edge-case tests in `CallRemoteServiceImplTest` covering failed `acceptCall` / `endCall` acks and stale/malformed signaling payloads.
+> - Fixed a `NullPointerException` discovered by the new tests in `CallRemoteServiceImpl` by adding null-field guards for deserialized DTOs in `onIncomingCall`, `onCallAccepted`, `onCallEnded`, `onOffer`, `onAnswer`, and `onIceCandidate`.
+> - Verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (40/40 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `0efa749` — `test(webrtc): add failure/edge-case tests and guard malformed signaling payloads`
+
+
 
 
 

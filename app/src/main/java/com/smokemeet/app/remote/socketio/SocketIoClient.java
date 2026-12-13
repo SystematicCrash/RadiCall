@@ -8,15 +8,7 @@ import org.jetbrains.annotations.Nullable;
 import org.json.JSONObject;
 
 import java.net.URI;
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -27,7 +19,8 @@ import io.socket.client.Socket;
 import io.socket.emitter.Emitter;
 
 /**
- * Socket.IO client wrapper responsible for connecting to a signaling server and emitting events.
+ * Socket.IO client wrapper managing connection lifecycle and delegating event emission and
+ * listener registration.
  */
 @Singleton
 public class SocketIoClient {
@@ -49,8 +42,8 @@ public class SocketIoClient {
     }
 
     private final SocketFactory socketFactory;
-    private final Map<SocketIoEvent, List<Emitter.Listener>> registeredListeners =
-            new EnumMap<>(SocketIoEvent.class);
+    private final SocketIoListenerRegistry listenerRegistry = new SocketIoListenerRegistry();
+    private final SocketIoEmitter emitter = new SocketIoEmitter();
     private Socket socket;
     private URI connectedUri;
 
@@ -83,7 +76,7 @@ public class SocketIoClient {
 
         disconnect();
         var created = socketFactory.create(targetUri, options);
-        attachRegisteredListeners(created);
+        listenerRegistry.attachAll(created);
         socket = created;
         connectedUri = targetUri;
         socket.connect();
@@ -141,7 +134,7 @@ public class SocketIoClient {
      */
     public void emit(@NotNull SocketIoEvent event, @Nullable JSONObject payload, @Nullable Ack ack) {
         Objects.requireNonNull(event, "event must not be null");
-        emitOnSocket(requireSocket(), event, payload, ack);
+        emitter.emit(requireSocket(), event, payload, ack);
     }
 
     /**
@@ -172,28 +165,7 @@ public class SocketIoClient {
         if (timeoutMillis <= 0L) {
             throw new IllegalArgumentException("timeoutMillis must be positive");
         }
-        var activeSocket = requireConnectedSocket();
-
-        var ackFuture = new CompletableFuture<SignalingAck>();
-        emitOnSocket(
-                activeSocket,
-                event,
-                payload,
-                args -> ackFuture.complete(SignalingAck.fromAck(args))
-        );
-
-        try {
-            return ackFuture.get(timeoutMillis, TimeUnit.MILLISECONDS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException(
-                    "Interrupted waiting for acknowledgement for " + event.eventName(), e
-            );
-        } catch (ExecutionException | TimeoutException e) {
-            throw new IllegalStateException(
-                    "Timed out waiting for acknowledgement for " + event.eventName(), e
-            );
-        }
+        return emitter.emitForAck(requireConnectedSocket(), event, payload, timeoutMillis);
     }
 
     /**
@@ -201,75 +173,21 @@ public class SocketIoClient {
      * retained and attached automatically when {@link #connect(String)} is called.
      */
     public synchronized void on(@NotNull SocketIoEvent event, @NotNull Emitter.Listener listener) {
-        Objects.requireNonNull(event, "event must not be null");
-        Objects.requireNonNull(listener, "listener must not be null");
-        registeredListeners
-                .computeIfAbsent(event, ignored -> new ArrayList<>())
-                .add(listener);
-        if (socket != null) {
-            socket.on(event.eventName(), listener);
-        }
+        listenerRegistry.register(event, listener, socket);
     }
 
     /**
      * Removes all listeners for the given {@link SocketIoEvent}.
      */
     public synchronized void off(@NotNull SocketIoEvent event) {
-        Objects.requireNonNull(event, "event must not be null");
-        registeredListeners.remove(event);
-        if (socket != null) {
-            socket.off(event.eventName());
-        }
+        listenerRegistry.unregisterAll(event, socket);
     }
 
     /**
      * Removes a specific listener for the given {@link SocketIoEvent}.
      */
     public synchronized void off(@NotNull SocketIoEvent event, @NotNull Emitter.Listener listener) {
-        Objects.requireNonNull(event, "event must not be null");
-        Objects.requireNonNull(listener, "listener must not be null");
-        var listeners = registeredListeners.get(event);
-        if (listeners != null) {
-            listeners.remove(listener);
-            if (listeners.isEmpty()) {
-                registeredListeners.remove(event);
-            }
-        }
-        if (socket != null) {
-            socket.off(event.eventName(), listener);
-        }
-    }
-
-    private void attachRegisteredListeners(@NotNull Socket targetSocket) {
-        for (var entry : registeredListeners.entrySet()) {
-            var eventName = entry.getKey().eventName();
-            for (var listener : entry.getValue()) {
-                targetSocket.on(eventName, listener);
-            }
-        }
-    }
-
-    private static void emitOnSocket(
-            @NotNull Socket targetSocket,
-            @NotNull SocketIoEvent event,
-            @Nullable JSONObject payload,
-            @Nullable Ack ack
-    ) {
-        var eventName = event.eventName();
-        if (payload == null) {
-            if (ack != null) {
-                targetSocket.emit(eventName, new Object[0], ack);
-            } else {
-                targetSocket.emit(eventName);
-            }
-            return;
-        }
-
-        if (ack != null) {
-            targetSocket.emit(eventName, new Object[]{payload}, ack);
-        } else {
-            targetSocket.emit(eventName, payload);
-        }
+        listenerRegistry.unregister(event, listener, socket);
     }
 
     @NotNull
