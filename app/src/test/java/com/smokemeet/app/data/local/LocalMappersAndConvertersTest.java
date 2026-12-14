@@ -31,15 +31,15 @@ public class LocalMappersAndConvertersTest {
 
     @Test
     public void userEntityMapperRoundTripsDomainAndEntity() {
-        User domain = new User(ALICE_ID, "Alice", true);
-        UserEntity entity = UserEntityMapper.INSTANCE.toEntity(domain);
+        var domain = new User(ALICE_ID, "Alice", true);
+        var entity = UserEntityMapper.INSTANCE.toEntity(domain);
 
         assertEquals(ALICE_ID, entity.getUserId());
         assertEquals("Alice", entity.getDisplayName());
         assertEquals(true, entity.isOnline());
         assertEquals(domain, UserEntityMapper.INSTANCE.toDomain(entity));
 
-        List<UserEntity> entities = UserEntityMapper.INSTANCE.toEntityList(List.of(domain));
+        var entities = UserEntityMapper.INSTANCE.toEntityList(List.of(domain));
         assertEquals(List.of(domain), UserEntityMapper.INSTANCE.toDomainList(entities));
         assertNull(UserEntityMapper.INSTANCE.toDomain(null));
         assertNull(UserEntityMapper.INSTANCE.toEntity(null));
@@ -47,21 +47,25 @@ public class LocalMappersAndConvertersTest {
 
     @Test
     public void callSessionEntityMapperRoundTripsAnsweredAndUnansweredCalls() {
-        CallSession answered = CallSession.outgoing(CALL_ID, ALICE_ID, BOB_ID, MediaType.VIDEO, 1000L)
+        var answered = CallSession.outgoing(
+                        CALL_ID, ALICE_ID, BOB_ID, MediaType.VIDEO, 1000L
+                )
                 .accept(2500L)
                 .end(CallOutcome.ENDED, 7500L);
-        CallSessionEntity answeredEntity = CallSessionEntityMapper.INSTANCE.toEntity(answered);
+        var answeredEntity = CallSessionEntityMapper.INSTANCE.toEntity(answered);
         assertEquals(answered, CallSessionEntityMapper.INSTANCE.toDomain(answeredEntity));
 
-        CallSession rejected = CallSession.incoming(CALL_ID, ALICE_ID, BOB_ID, MediaType.AUDIO, 2000L)
+        var rejected = CallSession.incoming(
+                        CALL_ID, ALICE_ID, BOB_ID, MediaType.AUDIO, 2000L
+                )
                 .end(CallOutcome.REJECTED, 3500L);
-        CallSessionEntity rejectedEntity = CallSessionEntityMapper.INSTANCE.toEntity(rejected);
+        var rejectedEntity = CallSessionEntityMapper.INSTANCE.toEntity(rejected);
         assertNull(rejectedEntity.getAcceptedAtMillis());
         assertEquals(CallOutcome.REJECTED, rejectedEntity.getOutcome());
         assertEquals(rejected, CallSessionEntityMapper.INSTANCE.toDomain(rejectedEntity));
 
-        List<CallSession> sessions = List.of(answered, rejected);
-        List<CallSessionEntity> entities = CallSessionEntityMapper.INSTANCE.toEntityList(sessions);
+        var sessions = List.of(answered, rejected);
+        var entities = CallSessionEntityMapper.INSTANCE.toEntityList(sessions);
         assertEquals(sessions, CallSessionEntityMapper.INSTANCE.toDomainList(entities));
         assertNull(CallSessionEntityMapper.INSTANCE.toDomain(null));
         assertNull(CallSessionEntityMapper.INSTANCE.toEntity(null));
@@ -69,28 +73,36 @@ public class LocalMappersAndConvertersTest {
 
     @Test
     public void roomTypeConvertersHandleValuesAndNulls() {
-        String uuidStr = RoomTypeConverters.fromUuid(ALICE_ID);
+        var uuidStr = RoomTypeConverters.fromUuid(ALICE_ID);
         assertEquals(ALICE_ID, RoomTypeConverters.toUuid(uuidStr));
         assertNull(RoomTypeConverters.fromUuid(null));
         assertNull(RoomTypeConverters.toUuid(null));
 
-        assertEquals(CallDirection.INCOMING,
-                RoomTypeConverters.toCallDirection(RoomTypeConverters.fromCallDirection(CallDirection.INCOMING)));
+        assertEquals(
+                CallDirection.INCOMING,
+                RoomTypeConverters.toCallDirection(RoomTypeConverters.fromCallDirection(CallDirection.INCOMING))
+        );
         assertNull(RoomTypeConverters.fromCallDirection(null));
         assertNull(RoomTypeConverters.toCallDirection(null));
 
-        assertEquals(MediaType.VIDEO,
-                RoomTypeConverters.toMediaType(RoomTypeConverters.fromMediaType(MediaType.VIDEO)));
+        assertEquals(
+                MediaType.VIDEO,
+                RoomTypeConverters.toMediaType(RoomTypeConverters.fromMediaType(MediaType.VIDEO))
+        );
         assertNull(RoomTypeConverters.fromMediaType(null));
         assertNull(RoomTypeConverters.toMediaType(null));
 
-        assertEquals(CallState.ACCEPTED,
-                RoomTypeConverters.toCallState(RoomTypeConverters.fromCallState(CallState.ACCEPTED)));
+        assertEquals(
+                CallState.ACCEPTED,
+                RoomTypeConverters.toCallState(RoomTypeConverters.fromCallState(CallState.ACCEPTED))
+        );
         assertNull(RoomTypeConverters.fromCallState(null));
         assertNull(RoomTypeConverters.toCallState(null));
 
-        assertEquals(CallOutcome.TIMEOUT,
-                RoomTypeConverters.toCallOutcome(RoomTypeConverters.fromCallOutcome(CallOutcome.TIMEOUT)));
+        assertEquals(
+                CallOutcome.TIMEOUT,
+                RoomTypeConverters.toCallOutcome(RoomTypeConverters.fromCallOutcome(CallOutcome.TIMEOUT))
+        );
         assertNull(RoomTypeConverters.fromCallOutcome(null));
         assertNull(RoomTypeConverters.toCallOutcome(null));
     }

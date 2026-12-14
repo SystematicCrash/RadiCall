@@ -7,21 +7,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Domain repository contract for managing user presence, registration, and local user cache.
+ * Domain repository contract for managing local user persistence.
  */
 public interface UserRepository {
-
-    /**
-     * Registers the local user's presence with the signaling server.
-     */
-    @Nullable
-    User registerUser(@NotNull UUID userId, @NotNull String displayName);
-
-    /**
-     * Fetches the latest list of online users from the signaling server.
-     */
-    @Nullable
-    List<User> fetchOnlineUsers();
 
     /**
      * Persists or updates a user in local storage.

@@ -6,7 +6,6 @@ import com.smokemeet.app.domain.calls.CallOutcome;
 import com.smokemeet.app.domain.calls.CallSession;
 import com.smokemeet.app.domain.calls.CallSessionRepository;
 import com.smokemeet.app.domain.calls.CallState;
-import com.smokemeet.app.domain.calls.MediaType;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -32,53 +31,10 @@ public class CallSessionRepositoryImpl implements CallSessionRepository {
             @NotNull CallSessionDao callSessionDao,
             @NotNull CallSessionEntityMapper callSessionEntityMapper
     ) {
-        this.callSessionDao = Objects.requireNonNull(
-                callSessionDao,
-                "callSessionDao must not be null"
-        );
+        this.callSessionDao = Objects.requireNonNull(callSessionDao, "callSessionDao must not be null");
         this.callSessionEntityMapper = Objects.requireNonNull(
-                callSessionEntityMapper,
-                "callSessionEntityMapper must not be null"
+                callSessionEntityMapper, "callSessionEntityMapper must not be null"
         );
-    }
-
-    @Override
-    @Nullable
-    public CallSession startCall(
-            @NotNull UUID callerId,
-            @NotNull UUID calleeId,
-            @NotNull MediaType mediaType
-    ) {
-        // TODO: Initiate an outgoing call via the remote signaling server and persist locally.
-        return null;
-    }
-
-    @Override
-    @Nullable
-    public CallSession acceptCall(@NotNull UUID callId) {
-        // TODO: Send accept_call command to the remote signaling server and update local state.
-        return null;
-    }
-
-    @Override
-    @Nullable
-    public CallSession rejectCall(@NotNull UUID callId) {
-        // TODO: Send reject_call command to the remote signaling server and update local state.
-        return null;
-    }
-
-    @Override
-    @Nullable
-    public CallSession cancelCall(@NotNull UUID callId) {
-        // TODO: Send cancel_call command to the remote signaling server and update local state.
-        return null;
-    }
-
-    @Override
-    @Nullable
-    public CallSession endCall(@NotNull UUID callId) {
-        // TODO: Send end_call command to the remote signaling server and update local state.
-        return null;
     }
 
     @Override

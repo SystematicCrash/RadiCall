@@ -86,10 +86,7 @@ public final class RoomTypeConverters {
     }
 
     @Nullable
-    private static <E extends Enum<E>> E stringToEnum(
-            @Nullable String value,
-            Class<E> enumClass
-    ) {
+    private static <E extends Enum<E>> E stringToEnum(@Nullable String value, Class<E> enumClass) {
         return value == null ? null : Enum.valueOf(enumClass, value);
     }
 }

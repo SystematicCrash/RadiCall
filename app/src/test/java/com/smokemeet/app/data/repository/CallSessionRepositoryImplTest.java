@@ -39,14 +39,13 @@ public class CallSessionRepositoryImplTest {
     @Before
     public void setUp() {
         repository = new CallSessionRepositoryImpl(
-                new FakeCallSessionDao(),
-                CallSessionEntityMapper.INSTANCE
+                new FakeCallSessionDao(), CallSessionEntityMapper.INSTANCE
         );
     }
 
     @Test
     public void localCallHistoryQueriesAndMutationsWorkViaDao() {
-        CallSession endedCall = CallSession.outgoing(
+        var endedCall = CallSession.outgoing(
                         CALL_1_ID,
                         ALICE_ID,
                         BOB_ID,
@@ -55,7 +54,7 @@ public class CallSessionRepositoryImplTest {
                 )
                 .accept(1500L)
                 .end(CallOutcome.ENDED, 5000L);
-        CallSession ringingCall = CallSession.incoming(
+        var ringingCall = CallSession.incoming(
                 CALL_2_ID,
                 CHARLIE_ID,
                 ALICE_ID,
@@ -79,15 +78,6 @@ public class CallSessionRepositoryImplTest {
 
         repository.clearCallHistory();
         assertEquals(List.of(), repository.getCallHistory());
-    }
-
-    @Test
-    public void networkCallMethodsReturnNullUntilRemoteImplemented() {
-        assertNull(repository.startCall(ALICE_ID, BOB_ID, MediaType.VIDEO));
-        assertNull(repository.acceptCall(CALL_1_ID));
-        assertNull(repository.rejectCall(CALL_1_ID));
-        assertNull(repository.cancelCall(CALL_1_ID));
-        assertNull(repository.endCall(CALL_1_ID));
     }
 
     private static final class FakeCallSessionDao implements CallSessionDao {

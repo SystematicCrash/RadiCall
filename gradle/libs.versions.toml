@@ -13,6 +13,9 @@ mapstruct = "1.6.3"
 lombok = "1.18.36"
 lombokMapstructBinding = "0.2.0"
 hilt = "2.57.2"
+socketIoClient = "2.1.2"
+jackson = "2.13.5"
+streamWebrtc = "1.3.10"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -32,6 +35,9 @@ lombok = { group = "org.projectlombok", name = "lombok", version.ref = "lombok" 
 lombok-mapstruct-binding = { group = "org.projectlombok", name = "lombok-mapstruct-binding", version.ref = "lombokMapstructBinding" }
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
+socket-io-client = { group = "io.socket", name = "socket.io-client", version.ref = "socketIoClient" }
+jackson-databind = { group = "com.fasterxml.jackson.core", name = "jackson-databind", version.ref = "jackson" }
+stream-webrtc-android = { group = "io.getstream", name = "stream-webrtc-android", version.ref = "streamWebrtc" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

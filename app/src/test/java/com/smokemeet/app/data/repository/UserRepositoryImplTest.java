@@ -37,8 +37,8 @@ public class UserRepositoryImplTest {
 
     @Test
     public void localUserCrudAndPresenceQueriesWorkViaDao() {
-        User alice = new User(ALICE_ID, "Alice", true);
-        User bob = new User(BOB_ID, "Bob", false);
+        var alice = new User(ALICE_ID, "Alice", true);
+        var bob = new User(BOB_ID, "Bob", false);
 
         repository.saveUser(alice);
         assertEquals(alice, repository.getUserById(ALICE_ID));
@@ -63,12 +63,6 @@ public class UserRepositoryImplTest {
         assertEquals(List.of(), repository.getAllUsers());
     }
 
-    @Test
-    public void networkUserMethodsReturnNullUntilRemoteImplemented() {
-        assertNull(repository.registerUser(ALICE_ID, "Alice"));
-        assertNull(repository.fetchOnlineUsers());
-    }
-
     private static final class FakeUserDao implements UserDao {
 
         private final Map<UUID, UserEntity> store = new LinkedHashMap<>();
@@ -84,7 +78,7 @@ public class UserRepositoryImplTest {
 
         @Override
         public void upsertAll(@NotNull List<UserEntity> users) {
-            for (UserEntity user : users) {
+            for (var user : users) {
                 upsert(user);
             }
         }
@@ -114,7 +108,7 @@ public class UserRepositoryImplTest {
 
         @Override
         public void markAllOffline() {
-            for (UserEntity entity : store.values()) {
+            for (var entity : store.values()) {
                 entity.setOnline(false);
             }
         }

@@ -25,29 +25,11 @@ public class UserRepositoryImpl implements UserRepository {
     private final UserEntityMapper userEntityMapper;
 
     @Inject
-    public UserRepositoryImpl(
-            @NotNull UserDao userDao,
-            @NotNull UserEntityMapper userEntityMapper
-    ) {
+    public UserRepositoryImpl(@NotNull UserDao userDao, @NotNull UserEntityMapper userEntityMapper) {
         this.userDao = Objects.requireNonNull(userDao, "userDao must not be null");
         this.userEntityMapper = Objects.requireNonNull(
-                userEntityMapper,
-                "userEntityMapper must not be null"
+                userEntityMapper, "userEntityMapper must not be null"
         );
-    }
-
-    @Override
-    @Nullable
-    public User registerUser(@NotNull UUID userId, @NotNull String displayName) {
-        // TODO: Register user presence with the remote signaling server and cache locally.
-        return null;
-    }
-
-    @Override
-    @Nullable
-    public List<User> fetchOnlineUsers() {
-        // TODO: Fetch the current online users snapshot from the remote signaling server.
-        return null;
     }
 
     @Override

@@ -7,43 +7,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Domain repository contract for managing call lifecycle commands and call history persistence.
+ * Domain repository contract for managing local call history persistence.
  */
 public interface CallSessionRepository {
-
-    /**
-     * Initiates an outgoing call to the target callee via the signaling server.
-     */
-    @Nullable
-    CallSession startCall(
-            @NotNull UUID callerId,
-            @NotNull UUID calleeId,
-            @NotNull MediaType mediaType
-    );
-
-    /**
-     * Accepts a ringing incoming call via the signaling server.
-     */
-    @Nullable
-    CallSession acceptCall(@NotNull UUID callId);
-
-    /**
-     * Rejects a ringing incoming call via the signaling server.
-     */
-    @Nullable
-    CallSession rejectCall(@NotNull UUID callId);
-
-    /**
-     * Cancels a ringing outgoing call via the signaling server.
-     */
-    @Nullable
-    CallSession cancelCall(@NotNull UUID callId);
-
-    /**
-     * Ends an active call via the signaling server.
-     */
-    @Nullable
-    CallSession endCall(@NotNull UUID callId);
 
     /**
      * Persists or updates a call session in local history storage.

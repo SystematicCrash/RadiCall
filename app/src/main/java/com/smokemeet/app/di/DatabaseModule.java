@@ -35,9 +35,7 @@ public final class DatabaseModule {
     @NotNull
     public static SmokeMeetDatabase provideDatabase(@ApplicationContext @NotNull Context context) {
         return Room.databaseBuilder(
-                context,
-                SmokeMeetDatabase.class,
-                SmokeMeetDatabase.DATABASE_NAME
+                context, SmokeMeetDatabase.class, SmokeMeetDatabase.DATABASE_NAME
         ).build();
     }
 

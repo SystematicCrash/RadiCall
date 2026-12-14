@@ -28,7 +28,7 @@ public class DomainModelsTest {
 
     @Test
     public void userExposesFieldsAndMaxDisplayNameConstant() {
-        User user = new User(ALICE_ID, "Alice", true);
+        var user = new User(ALICE_ID, "Alice", true);
 
         assertEquals(ALICE_ID, user.userId());
         assertEquals("Alice", user.displayName());
@@ -38,7 +38,7 @@ public class DomainModelsTest {
 
     @Test
     public void callSessionTracksAcceptedAndEndedCallLifecycle() {
-        CallSession ringing = CallSession.outgoing(
+        var ringing = CallSession.outgoing(
                 CALL_ID,
                 ALICE_ID,
                 BOB_ID,
@@ -55,10 +55,11 @@ public class DomainModelsTest {
         assertEquals(0L, ringing.durationMillis());
         assertEquals(BOB_ID, ringing.peerOf(ALICE_ID));
         assertEquals(ALICE_ID, ringing.peerOf(BOB_ID));
-        assertThrows(IllegalArgumentException.class,
-                () -> ringing.peerOf(UUID.randomUUID()));
+        assertThrows(
+                IllegalArgumentException.class, () -> ringing.peerOf(UUID.randomUUID())
+        );
 
-        CallSession accepted = ringing.accept(2500L);
+        var accepted = ringing.accept(2500L);
         assertEquals(CallState.ACCEPTED, accepted.state());
         assertEquals(Long.valueOf(2500L), accepted.acceptedAtMillis());
         assertNull(accepted.outcome());
@@ -66,20 +67,21 @@ public class DomainModelsTest {
         assertEquals(0L, accepted.durationMillis());
         assertThrows(IllegalStateException.class, () -> accepted.accept(3000L));
 
-        CallSession ended = accepted.end(CallOutcome.ENDED, 7500L);
+        var ended = accepted.end(CallOutcome.ENDED, 7500L);
         assertEquals(CallState.ENDED, ended.state());
         assertEquals(CallOutcome.ENDED, ended.outcome());
         assertEquals(Long.valueOf(2500L), ended.acceptedAtMillis());
         assertEquals(Long.valueOf(7500L), ended.endedAtMillis());
         assertTrue(ended.wasAnswered());
         assertEquals(5000L, ended.durationMillis());
-        assertThrows(IllegalStateException.class,
-                () -> ended.end(CallOutcome.CANCELED, 8000L));
+        assertThrows(
+                IllegalStateException.class, () -> ended.end(CallOutcome.CANCELED, 8000L)
+        );
     }
 
     @Test
     public void callSessionTracksUnansweredEndedCallsForHistory() {
-        CallSession incoming = CallSession.incoming(
+        var incoming = CallSession.incoming(
                 CALL_ID,
                 ALICE_ID,
                 BOB_ID,
@@ -89,7 +91,7 @@ public class DomainModelsTest {
 
         assertEquals(CallDirection.INCOMING, incoming.direction());
 
-        CallSession rejected = incoming.end(CallOutcome.REJECTED, 4000L);
+        var rejected = incoming.end(CallOutcome.REJECTED, 4000L);
         assertEquals(CallState.ENDED, rejected.state());
         assertEquals(CallOutcome.REJECTED, rejected.outcome());
         assertNull(rejected.acceptedAtMillis());

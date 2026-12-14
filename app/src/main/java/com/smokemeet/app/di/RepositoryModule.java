@@ -29,7 +29,5 @@ public abstract class RepositoryModule {
     @Binds
     @Singleton
     @NotNull
-    public abstract CallSessionRepository bindCallSessionRepository(
-            @NotNull CallSessionRepositoryImpl implementation
-    );
+    public abstract CallSessionRepository bindCallSessionRepository(@NotNull CallSessionRepositoryImpl implementation);
 }
