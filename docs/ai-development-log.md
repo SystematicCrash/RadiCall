@@ -594,6 +594,23 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 
 **Resulting Commit:** `503265d` — `refactor(socketio): extract SocketIoListenerRegistry and SocketIoEmitter from SocketIoClient`
 
+---
+
+### Entry 43 — WebRTC Media Layer (Audio/Video Capture, Track Attachment & Controls)
+
+> [!NOTE] **Developer Prompt**
+> Implement the WebRTC media layer (permissions, audio/video capture, track attachment, remote track callbacks, and media controls) and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `RECORD_AUDIO`, `CAMERA`, `MODIFY_AUDIO_SETTINGS`, and optional `android.hardware.camera` feature declaration to `app/src/main/AndroidManifest.xml`.
+> - Configured `JavaAudioDeviceModule` (hardware AEC/noise suppression) in `NativeWebRtcBackend` and added `LocalMediaSession`, `NativeLocalMediaSession` (`AudioSource`/`AudioTrack`, `Camera2Enumerator`/`Camera1Enumerator`, `SurfaceTextureHelper`, `VideoSource`/`VideoTrack`), and `WebRtcMediaManager`.
+> - Extended `RtcPeerConnection`/`NativeRtcPeerConnection` with `addTrack(...)` and `PeerConnectionObserver` with `onTrack(RtpTransceiver)` to forward remote `VideoTrack`s to `WebRtcClient.Listener.onRemoteVideoTrack(...)`.
+> - Added `initializePeerConnection(UUID, MediaType)`, `setMicrophoneEnabled`, `setCameraEnabled`, `switchCamera`, and `onLocalVideoTrack` on `WebRtcClient`, and wired `CallSession.mediaType()` from `CallRemoteServiceImpl`.
+> - Added unit tests in `WebRtcClientTest` and verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (41/41 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `fdb8f9f` — `feat(webrtc): implement local audio/video capture, track attachment, and remote video track callbacks`
+
+
 
 
 

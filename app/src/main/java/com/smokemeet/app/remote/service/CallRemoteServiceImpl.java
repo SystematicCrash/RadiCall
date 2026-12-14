@@ -189,7 +189,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
 
     private void onIncomingCall(Object... args) {
         var incoming = IncomingCall.fromJson(args);
-        if (incoming == null || incoming.callId() == null || incoming.from() == null || incoming.mediaType() == null) {
+        if (incoming == null) {
             return;
         }
         UUID localUserId = userRemoteService.currentUserId();
@@ -204,7 +204,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
 
     private void onCallAccepted(Object... args) {
         var accepted = CallAccepted.fromJson(args);
-        if (accepted == null || accepted.callId() == null) {
+        if (accepted == null) {
             return;
         }
         CallSession acceptedSession = acceptLocally(accepted.callId());

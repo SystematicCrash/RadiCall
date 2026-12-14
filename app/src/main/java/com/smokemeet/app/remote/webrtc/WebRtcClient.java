@@ -6,6 +6,7 @@ import com.smokemeet.app.domain.calls.MediaType;
 import com.smokemeet.app.remote.dto.signaling.IceCandidate;
 import com.smokemeet.app.remote.dto.signaling.SessionDescription;
 import com.smokemeet.app.remote.socketio.SocketIoClient;
+import com.smokemeet.app.remote.socketio.SocketIoEvent;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
