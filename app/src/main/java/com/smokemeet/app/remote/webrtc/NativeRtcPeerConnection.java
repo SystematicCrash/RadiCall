@@ -3,10 +3,12 @@ package com.smokemeet.app.remote.webrtc;
 import org.jetbrains.annotations.NotNull;
 import org.webrtc.IceCandidate;
 import org.webrtc.MediaConstraints;
+import org.webrtc.MediaStreamTrack;
 import org.webrtc.PeerConnection;
 import org.webrtc.SdpObserver;
 import org.webrtc.SessionDescription;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -18,6 +20,11 @@ final class NativeRtcPeerConnection implements RtcPeerConnection {
 
     NativeRtcPeerConnection(@NotNull PeerConnection delegate) {
         this.delegate = Objects.requireNonNull(delegate, "delegate must not be null");
+    }
+
+    @Override
+    public void addTrack(@NotNull MediaStreamTrack track, @NotNull List<String> streamIds) {
+        delegate.addTrack(track, streamIds);
     }
 
     @Override

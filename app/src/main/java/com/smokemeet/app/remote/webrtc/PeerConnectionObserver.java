@@ -6,6 +6,8 @@ import org.webrtc.IceCandidateErrorEvent;
 import org.webrtc.MediaStream;
 import org.webrtc.PeerConnection;
 import org.webrtc.RtpReceiver;
+import org.webrtc.RtpTransceiver;
+import org.webrtc.VideoTrack;
 
 import java.util.List;
 import java.util.Objects;
@@ -110,5 +112,18 @@ final class PeerConnectionObserver implements PeerConnection.Observer {
 
     @Override
     public void onAddTrack(RtpReceiver rtpReceiver, MediaStream[] mediaStreams) {
+    }
+
+    @Override
+    public void onTrack(RtpTransceiver transceiver) {
+        if (transceiver == null || transceiver.getReceiver() == null) {
+            return;
+        }
+        var track = transceiver.getReceiver().track();
+        if (track instanceof VideoTrack videoTrack) {
+            for (var listener : listeners) {
+                listener.onRemoteVideoTrack(videoTrack);
+            }
+        }
     }
 }

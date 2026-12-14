@@ -21,8 +21,10 @@ import org.junit.Test;
 import org.webrtc.EglBase;
 import org.webrtc.IceCandidateErrorEvent;
 import org.webrtc.MediaConstraints;
+import org.webrtc.MediaStreamTrack;
 import org.webrtc.PeerConnection;
 import org.webrtc.SdpObserver;
+import org.webrtc.VideoTrack;
 
 import java.net.URI;
 import java.util.ArrayList;
@@ -426,6 +428,32 @@ public class WebRtcClientTest {
         assertTrue(offers.isEmpty());
     }
 
+    @Test
+    public void mediaTypeControlsLocalMediaSessionAndMediaControlsDelegateCleanly() {
+        webRtcClient.initializePeerConnection(CALL_ID, MediaType.AUDIO);
+        var audioSession = backend.lastMediaSession;
+        assertNotNull(audioSession);
+        assertTrue(audioSession.audioEnabled);
+        assertFalse(audioSession.videoEnabled);
+
+        webRtcClient.initializePeerConnection(CALL_ID, MediaType.VIDEO);
+        assertTrue(audioSession.disposed);
+        var videoSession = backend.lastMediaSession;
+        assertNotNull(videoSession);
+        assertTrue(videoSession.audioEnabled);
+        assertTrue(videoSession.videoEnabled);
+
+        webRtcClient.setMicrophoneEnabled(false);
+        webRtcClient.setCameraEnabled(false);
+        webRtcClient.switchCamera();
+        assertFalse(videoSession.currentAudioEnabled);
+        assertFalse(videoSession.currentVideoEnabled);
+        assertEquals(1, videoSession.switchCameraCount);
+
+        webRtcClient.closePeerConnection();
+        assertTrue(videoSession.disposed);
+    }
+
     private static final class FakeWebRtcBackend implements WebRtcBackend {
 
         int initializeCount;
@@ -437,6 +465,7 @@ public class WebRtcClientTest {
         List<PeerConnection.IceServer> lastIceServers;
         PeerConnection.Observer lastObserver;
         FakeRtcPeerConnection lastPeerConnection;
+        FakeLocalMediaSession lastMediaSession;
 
         @Override
         public void initialize() {
@@ -458,6 +487,17 @@ public class WebRtcClientTest {
                     failSetRemoteDescription
             );
             return lastPeerConnection;
+        }
+
+        @Override
+        @Nullable
+        public LocalMediaSession startLocalMedia(
+                @NotNull RtcPeerConnection peerConnection,
+                boolean enableAudio,
+                boolean enableVideo
+        ) {
+            this.lastMediaSession = new FakeLocalMediaSession(enableAudio, enableVideo);
+            return lastMediaSession;
         }
 
         @Override
@@ -496,6 +536,10 @@ public class WebRtcClientTest {
             this.failCreateAnswer = failCreateAnswer;
             this.failSetLocalDescription = failSetLocalDescription;
             this.failSetRemoteDescription = failSetRemoteDescription;
+        }
+
+        @Override
+        public void addTrack(@NotNull MediaStreamTrack track, @NotNull List<String> streamIds) {
         }
 
         @Override
@@ -559,6 +603,49 @@ public class WebRtcClientTest {
         @Override
         public void close() {
             closed = true;
+        }
+
+        @Override
+        public void dispose() {
+            disposed = true;
+        }
+    }
+
+    private static final class FakeLocalMediaSession implements LocalMediaSession {
+
+        final boolean audioEnabled;
+        final boolean videoEnabled;
+        boolean currentAudioEnabled;
+        boolean currentVideoEnabled;
+        int switchCameraCount;
+        boolean disposed;
+
+        FakeLocalMediaSession(boolean audioEnabled, boolean videoEnabled) {
+            this.audioEnabled = audioEnabled;
+            this.videoEnabled = videoEnabled;
+            this.currentAudioEnabled = audioEnabled;
+            this.currentVideoEnabled = videoEnabled;
+        }
+
+        @Override
+        @Nullable
+        public VideoTrack localVideoTrack() {
+            return null;
+        }
+
+        @Override
+        public void setAudioEnabled(boolean enabled) {
+            this.currentAudioEnabled = enabled;
+        }
+
+        @Override
+        public void setVideoEnabled(boolean enabled) {
+            this.currentVideoEnabled = enabled;
+        }
+
+        @Override
+        public void switchCamera() {
+            switchCameraCount++;
         }
 
         @Override

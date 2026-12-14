@@ -328,6 +328,7 @@ public class CallRemoteServiceImplTest {
     private static final class FakeWebRtcClient extends WebRtcClient {
 
         final List<UUID> initializedCallIds = new ArrayList<>();
+        final List<MediaType> initializedMediaTypes = new ArrayList<>();
         final List<String> handledOffers = new ArrayList<>();
         final List<String> handledAnswers = new ArrayList<>();
         final List<IceCandidate> addedCandidates = new ArrayList<>();
@@ -338,6 +339,14 @@ public class CallRemoteServiceImplTest {
 
         FakeWebRtcClient(@NotNull SocketIoClient socketClient) {
             super(socketClient);
+        }
+
+        @Override
+        public synchronized void initializePeerConnection(
+                @NotNull UUID callId, @NotNull MediaType mediaType
+        ) {
+            initializedMediaTypes.add(mediaType);
+            initializePeerConnection(callId);
         }
 
         @Override

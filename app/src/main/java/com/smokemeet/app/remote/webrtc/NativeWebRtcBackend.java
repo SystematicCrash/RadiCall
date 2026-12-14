@@ -9,6 +9,7 @@ import org.webrtc.DefaultVideoEncoderFactory;
 import org.webrtc.EglBase;
 import org.webrtc.PeerConnection;
 import org.webrtc.PeerConnectionFactory;
+import org.webrtc.audio.JavaAudioDeviceModule;
 
 import java.util.List;
 import java.util.Objects;
@@ -22,6 +23,8 @@ final class NativeWebRtcBackend implements WebRtcBackend {
     private final Context applicationContext;
     @Nullable
     private EglBase eglBase;
+    @Nullable
+    private JavaAudioDeviceModule audioDeviceModule;
     @Nullable
     private PeerConnectionFactory peerConnectionFactory;
 
@@ -41,7 +44,16 @@ final class NativeWebRtcBackend implements WebRtcBackend {
 
         eglBase = EglBase.create();
         var eglContext = eglBase.getEglBaseContext();
+        audioDeviceModule = JavaAudioDeviceModule.builder(applicationContext)
+                .setUseHardwareAcousticEchoCanceler(
+                        JavaAudioDeviceModule.isBuiltInAcousticEchoCancelerSupported()
+                )
+                .setUseHardwareNoiseSuppressor(
+                        JavaAudioDeviceModule.isBuiltInNoiseSuppressorSupported()
+                )
+                .createAudioDeviceModule();
         peerConnectionFactory = PeerConnectionFactory.builder()
+                .setAudioDeviceModule(audioDeviceModule)
                 .setVideoEncoderFactory(new DefaultVideoEncoderFactory(eglContext, true, true))
                 .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglContext))
                 .createPeerConnectionFactory();
@@ -62,6 +74,26 @@ final class NativeWebRtcBackend implements WebRtcBackend {
     }
 
     @Override
+    @NotNull
+    public LocalMediaSession startLocalMedia(
+            @NotNull RtcPeerConnection peerConnection,
+            boolean enableAudio,
+            boolean enableVideo
+    ) {
+        if (peerConnectionFactory == null || eglBase == null) {
+            throw new IllegalStateException("WebRtcBackend is not initialized");
+        }
+        return NativeLocalMediaSession.create(
+                applicationContext,
+                peerConnectionFactory,
+                eglBase.getEglBaseContext(),
+                peerConnection,
+                enableAudio,
+                enableVideo
+        );
+    }
+
+    @Override
     @Nullable
     public EglBase.Context eglBaseContext() {
         return eglBase != null ? eglBase.getEglBaseContext() : null;
@@ -72,6 +104,10 @@ final class NativeWebRtcBackend implements WebRtcBackend {
         if (peerConnectionFactory != null) {
             peerConnectionFactory.dispose();
             peerConnectionFactory = null;
+        }
+        if (audioDeviceModule != null) {
+            audioDeviceModule.release();
+            audioDeviceModule = null;
         }
         if (eglBase != null) {
             eglBase.release();

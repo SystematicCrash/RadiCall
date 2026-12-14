@@ -579,6 +579,22 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 
 **Resulting Commit:** `0efa749` — `test(webrtc): add failure/edge-case tests and guard malformed signaling payloads`
 
+---
+
+### Entry 42 — Extract `SocketIoListenerRegistry` and `SocketIoEmitter`
+
+> [!NOTE] **Developer Prompt**
+> Extract event-driven listener registration and event emission/acknowledgement logic out of `SocketIoClient` into separate package-private classes inside `remote.socketio`, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Created `SocketIoListenerRegistry` to manage `SocketIoEvent` listener registration, unregistration, and re-attachment across Socket.IO connects/reconnects.
+> - Created `SocketIoEmitter` to handle Socket.IO event emission and `CompletableFuture`-backed `SignalingAck` parsing and timeouts.
+> - Updated `SocketIoClient` to delegate to `SocketIoListenerRegistry` and `SocketIoEmitter` while preserving its public API for all callers.
+> - Verified `./gradlew clean testDebugUnitTest lintDebug assembleDebug` passed (40/40 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `503265d` — `refactor(socketio): extract SocketIoListenerRegistry and SocketIoEmitter from SocketIoClient`
+
+
 
 
 

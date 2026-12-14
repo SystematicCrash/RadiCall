@@ -22,6 +22,13 @@ interface WebRtcBackend {
     );
 
     @Nullable
+    LocalMediaSession startLocalMedia(
+            @NotNull RtcPeerConnection peerConnection,
+            boolean enableAudio,
+            boolean enableVideo
+    );
+
+    @Nullable
     EglBase.Context eglBaseContext();
 
     void dispose();

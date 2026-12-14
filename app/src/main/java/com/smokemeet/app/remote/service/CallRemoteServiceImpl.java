@@ -105,8 +105,13 @@ public class CallRemoteServiceImpl implements CallRemoteService {
         if (!ack.ok()) {
             return null;
         }
-        webRtcClient.initializePeerConnection(callId);
-        return acceptLocally(callId);
+        CallSession accepted = acceptLocally(callId);
+        if (accepted != null) {
+            webRtcClient.initializePeerConnection(callId, accepted.mediaType());
+        } else {
+            webRtcClient.initializePeerConnection(callId);
+        }
+        return accepted;
     }
 
     @Override
@@ -202,8 +207,12 @@ public class CallRemoteServiceImpl implements CallRemoteService {
         if (accepted == null || accepted.callId() == null) {
             return;
         }
-        acceptLocally(accepted.callId());
-        webRtcClient.initializePeerConnection(accepted.callId());
+        CallSession acceptedSession = acceptLocally(accepted.callId());
+        if (acceptedSession != null) {
+            webRtcClient.initializePeerConnection(accepted.callId(), acceptedSession.mediaType());
+        } else {
+            webRtcClient.initializePeerConnection(accepted.callId());
+        }
         webRtcClient.createOffer();
         for (var listener : listeners) {
             listener.onCallAccepted(accepted.callId());
