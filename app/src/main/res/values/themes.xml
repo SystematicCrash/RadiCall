@@ -1,5 +1,48 @@
 <resources>
     <style name="Base.Theme.SmokeMeet" parent="Theme.Material3.DayNight.NoActionBar" />
 
-    <style name="Theme.SmokeMeet" parent="Base.Theme.SmokeMeet" />
+    <!-- Theme 1: Cyberpunk Violet (Light) -->
+    <style name="Theme.SmokeMeet.CyberpunkViolet" parent="Base.Theme.SmokeMeet">
+        <item name="android:colorBackground">@color/cyberpunk_light_background</item>
+        <item name="colorOnBackground">@color/cyberpunk_light_on_surface</item>
+        <item name="colorSurface">@color/cyberpunk_light_surface</item>
+        <item name="colorOnSurface">@color/cyberpunk_light_on_surface</item>
+        <item name="colorSurfaceContainer">@color/cyberpunk_light_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/cyberpunk_light_secondary_container</item>
+        <item name="colorSecondaryContainer">@color/cyberpunk_light_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/cyberpunk_light_on_surface</item>
+        <item name="colorPrimary">@color/cyberpunk_light_primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+    </style>
+
+    <!-- Theme 2: Crimson Obsidian (Light) -->
+    <style name="Theme.SmokeMeet.CrimsonObsidian" parent="Base.Theme.SmokeMeet">
+        <item name="android:colorBackground">@color/crimson_light_background</item>
+        <item name="colorOnBackground">@color/crimson_light_on_surface</item>
+        <item name="colorSurface">@color/crimson_light_surface</item>
+        <item name="colorOnSurface">@color/crimson_light_on_surface</item>
+        <item name="colorSurfaceContainer">@color/crimson_light_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/crimson_light_secondary_container</item>
+        <item name="colorSecondaryContainer">@color/crimson_light_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/crimson_light_on_surface</item>
+        <item name="colorPrimary">@color/crimson_light_primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+    </style>
+
+    <!-- Theme 3: Arctic Slate (Light) -->
+    <style name="Theme.SmokeMeet.ArcticSlate" parent="Base.Theme.SmokeMeet">
+        <item name="android:colorBackground">@color/arctic_light_background</item>
+        <item name="colorOnBackground">@color/arctic_light_on_surface</item>
+        <item name="colorSurface">@color/arctic_light_surface</item>
+        <item name="colorOnSurface">@color/arctic_light_on_surface</item>
+        <item name="colorSurfaceContainer">@color/arctic_light_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/arctic_light_secondary_container</item>
+        <item name="colorSecondaryContainer">@color/arctic_light_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/arctic_light_on_surface</item>
+        <item name="colorPrimary">@color/arctic_light_primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+    </style>
+
+    <!-- Default application theme -->
+    <style name="Theme.SmokeMeet" parent="Theme.SmokeMeet.CyberpunkViolet" />
 </resources>

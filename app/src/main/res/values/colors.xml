@@ -1,5 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_bg">#1B5E20</color>
-    <color name="ic_launcher_fg">#FFFFFF</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+
+    <!-- Theme 1: Cyberpunk Violet (Dark) -->
+    <color name="cyberpunk_dark_background">#000000</color>
+    <color name="cyberpunk_dark_surface">#150050</color>
+    <color name="cyberpunk_dark_secondary_container">#3F0071</color>
+    <color name="cyberpunk_dark_primary">#FB2576</color>
+    <color name="cyberpunk_dark_on_surface">#F8FAFC</color>
+
+    <!-- Theme 1: Cyberpunk Violet (Light) -->
+    <color name="cyberpunk_light_background">#FAF5FF</color>
+    <color name="cyberpunk_light_surface">#FFFFFF</color>
+    <color name="cyberpunk_light_secondary_container">#EDE9FE</color>
+    <color name="cyberpunk_light_primary">#C8135A</color>
+    <color name="cyberpunk_light_on_surface">#14052E</color>
+
+    <!-- Theme 2: Crimson Obsidian (Dark) -->
+    <color name="crimson_dark_background">#000000</color>
+    <color name="crimson_dark_surface">#830000</color>
+    <color name="crimson_dark_secondary_container">#BC0202</color>
+    <color name="crimson_dark_primary">#FF0000</color>
+    <color name="crimson_dark_on_surface">#FFFFFF</color>
+
+    <!-- Theme 2: Crimson Obsidian (Light) -->
+    <color name="crimson_light_background">#FFF7F7</color>
+    <color name="crimson_light_surface">#FFFFFF</color>
+    <color name="crimson_light_secondary_container">#FEE2E2</color>
+    <color name="crimson_light_primary">#C40000</color>
+    <color name="crimson_light_on_surface">#1F0404</color>
+
+    <!-- Theme 3: Arctic Slate (Dark) -->
+    <color name="arctic_dark_background">#0B132B</color>
+    <color name="arctic_dark_surface">#1C2541</color>
+    <color name="arctic_dark_secondary_container">#3A506B</color>
+    <color name="arctic_dark_primary">#5BC0BE</color>
+    <color name="arctic_dark_on_surface">#F1F5F9</color>
+
+    <!-- Theme 3: Arctic Slate (Light) -->
+    <color name="arctic_light_background">#F4F8FB</color>
+    <color name="arctic_light_surface">#FFFFFF</color>
+    <color name="arctic_light_secondary_container">#DCE8F2</color>
+    <color name="arctic_light_primary">#1F7A78</color>
+    <color name="arctic_light_on_surface">#0B132B</color>
 </resources>

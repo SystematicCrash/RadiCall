@@ -1,4 +1,8 @@
 <resources>
     <string name="app_name">SmokeMeet</string>
     <string name="welcome_subtitle">Online meetings on Android (Java &amp; Views)</string>
+    <string name="splash_tagline">Crystal-clear video meetings, anywhere.</string>
+    <string name="splash_status">Preparing video &amp; audio…</string>
+    <string name="splash_security_badge">End-to-end encrypted</string>
+    <string name="splash_logo_cd">SmokeMeet application logo</string>
 </resources>
