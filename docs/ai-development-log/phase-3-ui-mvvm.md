@@ -16,3 +16,19 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 > - Verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (41/41 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
 
 **Resulting Commit:** `c1f0dae` — `feat(ui): add app launcher icons, splash logo, and manifest permissions`
+
+---
+
+### Entry 2 — Material 3 Selectable Light/Dark Themes & Fragment Splash Screen
+
+> [!NOTE] **Developer Prompt**
+> Configure Material Design 3 colors for 3 selectable Light/Dark themes (Cyberpunk Violet, Crimson Obsidian, Arctic Slate), implement the fragment-based splash screen matching the provided design inside a single `MainActivity` host, organize Fragments under `ui.fragment` and ViewModels under `ui.viewmodel`, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Defined exact Light and Dark hex color tokens for Cyberpunk Violet, Crimson Obsidian, and Arctic Slate in `res/values/colors.xml`, and configured `Theme.SmokeMeet.CyberpunkViolet`, `Theme.SmokeMeet.CrimsonObsidian`, and `Theme.SmokeMeet.ArcticSlate` in `res/values/themes.xml` and `res/values-night/themes.xml`.
+> - Converted `activity_main.xml` and `MainActivity` into a single-activity `FragmentContainerView` host loading `SplashFragment` and listening for `splash_completed`.
+> - Implemented `fragment_splash.xml`, `ic_verified_user.xml`, `SplashFragment` (under `ui.fragment` with ViewBinding and entrance animations), and `SplashViewModel` (under `ui.viewmodel` warming up `WebRtcClient.initialize()` with a 1,400 ms minimum display).
+> - Verified `./gradlew lintDebug assembleDebug` passed.
+
+**Resulting Commit:** `5e87f0e` — `feat(ui): configure 3 Material 3 light/dark themes and implement SplashFragment`
+

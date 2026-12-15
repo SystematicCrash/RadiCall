@@ -176,16 +176,20 @@ final class NativeLocalMediaSession implements LocalMediaSession {
                 : new Camera1Enumerator(true);
 
         var deviceNames = enumerator.getDeviceNames();
+        var frontCapturer = findCameraCapturer(enumerator, deviceNames, true);
+        return frontCapturer != null
+                ? frontCapturer
+                : findCameraCapturer(enumerator, deviceNames, false);
+    }
+
+    @Nullable
+    private static CameraVideoCapturer findCameraCapturer(
+            @NotNull CameraEnumerator enumerator,
+            @NotNull String[] deviceNames,
+            boolean frontFacing
+    ) {
         for (var deviceName : deviceNames) {
-            if (enumerator.isFrontFacing(deviceName)) {
-                var capturer = enumerator.createCapturer(deviceName, null);
-                if (capturer != null) {
-                    return capturer;
-                }
-            }
-        }
-        for (var deviceName : deviceNames) {
-            if (!enumerator.isFrontFacing(deviceName)) {
+            if (enumerator.isFrontFacing(deviceName) == frontFacing) {
                 var capturer = enumerator.createCapturer(deviceName, null);
                 if (capturer != null) {
                     return capturer;
