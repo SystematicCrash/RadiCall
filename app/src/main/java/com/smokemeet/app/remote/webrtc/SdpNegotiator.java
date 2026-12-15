@@ -8,28 +8,24 @@ import org.jetbrains.annotations.NotNull;
 import org.webrtc.MediaConstraints;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
+
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Handles WebRTC SDP offer/answer creation, local/remote description application, and
  * {@link SocketIoEvent#OFFER} / {@link SocketIoEvent#ANSWER} signaling over {@link SocketIoClient}.
  */
+@RequiredArgsConstructor
 final class SdpNegotiator {
 
+    @NonNull
     private final SocketIoClient socketClient;
+    @NonNull
     private final IceNegotiator iceNegotiator;
+    @NonNull
     private final List<WebRtcClient.Listener> listeners;
-
-    SdpNegotiator(
-            @NotNull SocketIoClient socketClient,
-            @NotNull IceNegotiator iceNegotiator,
-            @NotNull List<WebRtcClient.Listener> listeners
-    ) {
-        this.socketClient = Objects.requireNonNull(socketClient, "socketClient must not be null");
-        this.iceNegotiator = Objects.requireNonNull(iceNegotiator, "iceNegotiator must not be null");
-        this.listeners = Objects.requireNonNull(listeners, "listeners must not be null");
-    }
 
     void createOffer(
             @NotNull RtcPeerConnection peerConnection,

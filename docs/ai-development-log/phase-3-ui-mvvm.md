@@ -32,3 +32,18 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `5e87f0e` — `feat(ui): configure 3 Material 3 light/dark themes and implement SplashFragment`
 
+---
+
+### Entry 3 — Deduplicate Camera Capturer Lookup & Clean Up `CallRemoteServiceImpl` Null Checks
+
+> [!NOTE] **Developer Prompt**
+> Keep the removal of unnecessary null checks on `@NotNull` DTO fields in `CallRemoteServiceImpl`, resolve the `TODO` items in `NativeLocalMediaSession` to deduplicate the front/back camera capturer loops, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Extracted `findCameraCapturer(CameraEnumerator, String[], boolean frontFacing)` in `NativeLocalMediaSession` to remove the duplicated front/back camera loops and resolved the `TODO` comments.
+> - Updated `onOffer` and `onAnswer` in `CallRemoteServiceImpl` to compare via `activeCallId.equals(dto.callId())` after checking `activeCallId == null`, preserving clean DTO handling without redundant `@NotNull` field checks while still guarding against malformed `{}` payloads.
+> - Verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (41/41 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `c91ec1a` — `refactor(remote): deduplicate camera capturer lookup and clean up CallRemoteServiceImpl null checks`
+
+

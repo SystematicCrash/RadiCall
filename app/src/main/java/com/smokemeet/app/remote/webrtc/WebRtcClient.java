@@ -76,13 +76,14 @@ public class WebRtcClient {
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
     private final IceNegotiator iceNegotiator;
     private final SdpNegotiator sdpNegotiator;
-    private final WebRtcMediaManager mediaManager;
 
     private boolean initialized;
     @Nullable
     private UUID activeCallId;
     @Nullable
     private RtcPeerConnection peerConnection;
+    @Nullable
+    private LocalMediaSession localMediaSession;
 
     @Inject
     public WebRtcClient(
@@ -97,7 +98,6 @@ public class WebRtcClient {
         this.backend = null;
         this.iceNegotiator = new IceNegotiator(this.socketClient, listeners);
         this.sdpNegotiator = new SdpNegotiator(this.socketClient, this.iceNegotiator, listeners);
-        this.mediaManager = new WebRtcMediaManager(listeners);
     }
 
     WebRtcClient(
@@ -110,7 +110,6 @@ public class WebRtcClient {
         this.backend = Objects.requireNonNull(backend, "backend must not be null");
         this.iceNegotiator = new IceNegotiator(this.socketClient, listeners);
         this.sdpNegotiator = new SdpNegotiator(this.socketClient, this.iceNegotiator, listeners);
-        this.mediaManager = new WebRtcMediaManager(listeners);
     }
 
     public synchronized void setConfig(@NotNull WebRtcConfig config) {
@@ -163,7 +162,7 @@ public class WebRtcClient {
         }
         this.activeCallId = callId;
         this.peerConnection = created;
-        mediaManager.startMedia(activeBackend, created, config);
+        startLocalMedia(activeBackend, created);
     }
 
     /**
@@ -226,16 +225,22 @@ public class WebRtcClient {
         return iceNegotiator.addRemoteIceCandidate(activeConnection, candidate);
     }
 
-    public void setMicrophoneEnabled(boolean enabled) {
-        mediaManager.setMicrophoneEnabled(enabled);
+    public synchronized void setMicrophoneEnabled(boolean enabled) {
+        if (localMediaSession != null) {
+            localMediaSession.setAudioEnabled(enabled);
+        }
     }
 
-    public void setCameraEnabled(boolean enabled) {
-        mediaManager.setCameraEnabled(enabled);
+    public synchronized void setCameraEnabled(boolean enabled) {
+        if (localMediaSession != null) {
+            localMediaSession.setVideoEnabled(enabled);
+        }
     }
 
-    public void switchCamera() {
-        mediaManager.switchCamera();
+    public synchronized void switchCamera() {
+        if (localMediaSession != null) {
+            localMediaSession.switchCamera();
+        }
     }
 
     /**
@@ -243,7 +248,7 @@ public class WebRtcClient {
      */
     public synchronized void closePeerConnection() {
         iceNegotiator.reset();
-        mediaManager.stopMedia();
+        stopLocalMedia();
         if (peerConnection != null) {
             peerConnection.close();
             peerConnection.dispose();
@@ -281,6 +286,32 @@ public class WebRtcClient {
     public void unregisterListener(@NotNull Listener listener) {
         Objects.requireNonNull(listener, "listener must not be null");
         listeners.remove(listener);
+    }
+
+    private void startLocalMedia(
+            @NotNull WebRtcBackend activeBackend, @NotNull RtcPeerConnection activeConnection
+    ) {
+        stopLocalMedia();
+        var session = activeBackend.startLocalMedia(
+                activeConnection, config.isReceiveAudio(), config.isReceiveVideo()
+        );
+        if (session == null) {
+            return;
+        }
+        localMediaSession = session;
+        var localVideo = session.localVideoTrack();
+        if (localVideo != null) {
+            for (var listener : listeners) {
+                listener.onLocalVideoTrack(localVideo);
+            }
+        }
+    }
+
+    private void stopLocalMedia() {
+        if (localMediaSession != null) {
+            localMediaSession.dispose();
+            localMediaSession = null;
+        }
     }
 
     @NotNull

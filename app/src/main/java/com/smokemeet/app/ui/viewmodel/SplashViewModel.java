@@ -5,6 +5,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.smokemeet.app.remote.webrtc.WebRtcClient;
+import com.smokemeet.app.ui.fragment.SplashFragment;
 
 import org.jetbrains.annotations.NotNull;
 

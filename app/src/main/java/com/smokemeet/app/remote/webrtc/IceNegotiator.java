@@ -8,27 +8,24 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
+
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Handles WebRTC ICE candidate signaling, buffering early remote candidates received before
  * {@code setRemoteDescription} completes and flushing them once the remote SDP is applied.
  */
+@RequiredArgsConstructor
 final class IceNegotiator {
 
+    @NonNull
     private final SocketIoClient socketClient;
+    @NonNull
     private final List<WebRtcClient.Listener> listeners;
     private final List<org.webrtc.IceCandidate> pendingRemoteCandidates = new ArrayList<>();
     private boolean readyForRemoteCandidates;
-
-    IceNegotiator(
-            @NotNull SocketIoClient socketClient,
-            @NotNull List<WebRtcClient.Listener> listeners
-    ) {
-        this.socketClient = Objects.requireNonNull(socketClient, "socketClient must not be null");
-        this.listeners = Objects.requireNonNull(listeners, "listeners must not be null");
-    }
 
     void onLocalIceCandidate(@NotNull UUID callId, @NotNull org.webrtc.IceCandidate candidate) {
         var dto = new IceCandidate(callId, candidate.sdp, candidate.sdpMid, candidate.sdpMLineIndex);

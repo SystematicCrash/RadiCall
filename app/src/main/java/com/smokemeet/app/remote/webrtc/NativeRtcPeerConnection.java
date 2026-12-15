@@ -9,18 +9,18 @@ import org.webrtc.SdpObserver;
 import org.webrtc.SessionDescription;
 
 import java.util.List;
-import java.util.Objects;
+
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Production {@link RtcPeerConnection} delegating to GetStream's {@link PeerConnection}.
  */
+@RequiredArgsConstructor
 final class NativeRtcPeerConnection implements RtcPeerConnection {
 
+    @NonNull
     private final PeerConnection delegate;
-
-    NativeRtcPeerConnection(@NotNull PeerConnection delegate) {
-        this.delegate = Objects.requireNonNull(delegate, "delegate must not be null");
-    }
 
     @Override
     public void addTrack(@NotNull MediaStreamTrack track, @NotNull List<String> streamIds) {

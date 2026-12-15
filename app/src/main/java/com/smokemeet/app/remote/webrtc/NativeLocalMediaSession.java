@@ -20,10 +20,14 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+
 /**
  * Production {@link LocalMediaSession} managing local audio/video sources, tracks, and camera
  * capture via GetStream WebRTC.
  */
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 final class NativeLocalMediaSession implements LocalMediaSession {
 
     private static final String STREAM_ID = "ARDAMS";
@@ -45,22 +49,6 @@ final class NativeLocalMediaSession implements LocalMediaSession {
     private final VideoSource videoSource;
     @Nullable
     private final VideoTrack videoTrack;
-
-    private NativeLocalMediaSession(
-            @Nullable AudioSource audioSource,
-            @Nullable AudioTrack audioTrack,
-            @Nullable SurfaceTextureHelper surfaceTextureHelper,
-            @Nullable CameraVideoCapturer videoCapturer,
-            @Nullable VideoSource videoSource,
-            @Nullable VideoTrack videoTrack
-    ) {
-        this.audioSource = audioSource;
-        this.audioTrack = audioTrack;
-        this.surfaceTextureHelper = surfaceTextureHelper;
-        this.videoCapturer = videoCapturer;
-        this.videoSource = videoSource;
-        this.videoTrack = videoTrack;
-    }
 
     @NotNull
     static NativeLocalMediaSession create(

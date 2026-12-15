@@ -12,10 +12,14 @@ import java.util.List;
 import java.util.Objects;
 
 import lombok.Getter;
+import lombok.Setter;
+import lombok.experimental.Accessors;
 
 /**
  * Declarative WebRTC ICE/STUN and media constraint configuration for SmokeMeet peer connections.
  */
+@Getter
+@Accessors(chain = true)
 public final class WebRtcConfig {
 
     public static final List<String> DEFAULT_STUN_URLS = List.of(
@@ -23,26 +27,11 @@ public final class WebRtcConfig {
             "stun:stun1.l.google.com:19302"
     );
 
-    @Getter
+    @Setter
     private boolean receiveAudio = true;
-    @Getter
+    @Setter
     private boolean receiveVideo = true;
     private List<PeerConnection.IceServer> iceServers = defaultIceServers();
-
-    public WebRtcConfig() {
-    }
-
-    @NotNull
-    public WebRtcConfig setReceiveAudio(boolean receiveAudio) {
-        this.receiveAudio = receiveAudio;
-        return this;
-    }
-
-    @NotNull
-    public WebRtcConfig setReceiveVideo(boolean receiveVideo) {
-        this.receiveVideo = receiveVideo;
-        return this;
-    }
 
     /**
      * Configures audio/video reception constraints for the given domain {@link MediaType}.
@@ -60,11 +49,6 @@ public final class WebRtcConfig {
         Objects.requireNonNull(iceServers, "iceServers must not be null");
         this.iceServers = Collections.unmodifiableList(new ArrayList<>(iceServers));
         return this;
-    }
-
-    @NotNull
-    public List<PeerConnection.IceServer> getIceServers() {
-        return iceServers;
     }
 
     /**

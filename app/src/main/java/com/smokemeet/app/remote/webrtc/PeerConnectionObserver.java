@@ -10,28 +10,24 @@ import org.webrtc.RtpTransceiver;
 import org.webrtc.VideoTrack;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
+
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 
 /**
  * {@link PeerConnection.Observer} that forwards gathered ICE candidates via {@link IceNegotiator}
  * and dispatches connection/ICE lifecycle callbacks to registered {@link WebRtcClient.Listener}s.
  */
+@RequiredArgsConstructor
 final class PeerConnectionObserver implements PeerConnection.Observer {
 
+    @NonNull
     private final UUID callId;
+    @NonNull
     private final IceNegotiator iceNegotiator;
+    @NonNull
     private final List<WebRtcClient.Listener> listeners;
-
-    PeerConnectionObserver(
-            @NotNull UUID callId,
-            @NotNull IceNegotiator iceNegotiator,
-            @NotNull List<WebRtcClient.Listener> listeners
-    ) {
-        this.callId = Objects.requireNonNull(callId, "callId must not be null");
-        this.iceNegotiator = Objects.requireNonNull(iceNegotiator, "iceNegotiator must not be null");
-        this.listeners = Objects.requireNonNull(listeners, "listeners must not be null");
-    }
 
     @Override
     public void onSignalingChange(PeerConnection.SignalingState signalingState) {
