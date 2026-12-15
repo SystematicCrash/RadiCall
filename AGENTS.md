@@ -1,8 +1,9 @@
 # SmokeMeet Project Rules
 
-## AI Development Log (`docs/ai-development-log.md`)
+## AI Development Log (`docs/ai-development-log/`)
 
-- **Update only after a commit:** Never modify `docs/ai-development-log.md` during intermediate uncommitted turns. Update it only after creating a Git commit.
+- **Per-phase log files:** Document each phase/branch in its own file under `docs/ai-development-log/` (e.g., `docs/ai-development-log/phase-3-ui-mvvm.md`) and keep `docs/ai-development-log.md` as the phase index.
+- **Update only after a commit:** Never modify `docs/ai-development-log/` during intermediate uncommitted turns. Update it only after creating a Git commit.
 - **Combine prompts per commit:** Combine all developer prompts that contributed to that commit into a single numbered entry (`### Entry N — <Title>`).
 - **Format & grammar:**
   - Fix grammatical issues in developer prompts while preserving their original meaning and technical instructions.
