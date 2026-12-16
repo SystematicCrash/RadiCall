@@ -3,10 +3,12 @@ package com.radicall.app.ui.fragment;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -46,15 +48,8 @@ public class RegistrationFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(RegistrationViewModel.class);
 
-        binding.btnContinue.setOnClickListener(v -> submitDisplayName()); // TODO use method reference
-        binding.etDisplayName.setOnEditorActionListener((v, actionId, event) -> {
-            // TODO extract this body into separate method in this class
-            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                submitDisplayName();
-                return true;
-            }
-            return false;
-        });
+        binding.btnContinue.setOnClickListener(this::onContinueClicked);
+        binding.etDisplayName.setOnEditorActionListener(this::onDisplayNameEditorAction);
         binding.etDisplayName.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -70,16 +65,7 @@ public class RegistrationFragment extends Fragment {
             }
         });
 
-        viewModel.validationError().observe(getViewLifecycleOwner(), error -> {
-            // TODO extract this body into separate method in this class
-            if (error == null) {
-                binding.tilDisplayName.setError(null);
-            } else if (error == RegistrationViewModel.ValidationError.EMPTY) {
-                binding.tilDisplayName.setError(getString(R.string.reg_display_name_error_empty));
-            } else {
-                binding.tilDisplayName.setError(getString(R.string.reg_display_name_error_too_long));
-            }
-        });
+        viewModel.validationError().observe(getViewLifecycleOwner(), this::renderValidationError);
 
         viewModel.isRegistered().observe(getViewLifecycleOwner(), done -> {
             if (Boolean.TRUE.equals(done)) {
@@ -92,6 +78,29 @@ public class RegistrationFragment extends Fragment {
     public void onDestroyView() {
         super.onDestroyView();
         binding = null;
+    }
+
+    private void onContinueClicked(@NonNull View view) {
+        submitDisplayName();
+    }
+
+    private boolean onDisplayNameEditorAction(@NonNull TextView view, int actionId, @Nullable KeyEvent event) {
+        if (actionId == EditorInfo.IME_ACTION_DONE) {
+            submitDisplayName();
+            return true;
+        }
+        return false;
+    }
+
+    private void renderValidationError(@Nullable RegistrationViewModel.ValidationError error) {
+        if (error == null) {
+            binding.tilDisplayName.setError(null);
+            return;
+        }
+        int messageRes = error == RegistrationViewModel.ValidationError.EMPTY
+                ? R.string.reg_display_name_error_empty
+                : R.string.reg_display_name_error_too_long;
+        binding.tilDisplayName.setError(getString(messageRes));
     }
 
     private void submitDisplayName() {
