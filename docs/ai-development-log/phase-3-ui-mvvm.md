@@ -46,4 +46,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `c91ec1a` — `refactor(remote): deduplicate camera capturer lookup and clean up CallRemoteServiceImpl null checks`
 
+---
+
+### Entry 4 — Lombok Boilerplate Cleanup & Inline `WebRtcMediaManager`
+
+> [!NOTE] **Developer Prompt**
+> Scan the codebase for remaining getter, setter, and constructor boilerplate and replace it with Lombok annotations, inline the `WebRtcMediaManager` pass-through wrapper into `WebRtcClient`, and commit all working tree changes (including `SplashViewModel` updates).
+
+> [!TIP] **Agent Response**
+> - Applied Lombok annotations (`@Getter`, `@Setter`, `@Accessors(chain = true)`, `@AllArgsConstructor`, `@RequiredArgsConstructor`, `@NonNull`) across `WebRtcConfig`, `NativeLocalMediaSession`, `NativeRtcPeerConnection`, `IceNegotiator`, `SdpNegotiator`, and `PeerConnectionObserver`.
+> - Inlined `LocalMediaSession` management (`startLocalMedia`, `stopLocalMedia`, `setMicrophoneEnabled`, `setCameraEnabled`, `switchCamera`) directly into `WebRtcClient` and deleted `WebRtcMediaManager`.
+> - Included the working-tree updates to `SplashViewModel` and `Entry 3` in `docs/ai-development-log/phase-3-ui-mvvm.md`.
+> - Verified `./gradlew clean testDebugUnitTest lintDebug assembleDebug` passed (41/41 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `9c5fbd9` — `refactor(webrtc): adopt Lombok annotations, inline WebRtcMediaManager, and update SplashViewModel`
+
+
 

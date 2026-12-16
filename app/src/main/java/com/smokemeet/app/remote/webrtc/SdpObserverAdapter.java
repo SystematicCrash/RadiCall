@@ -5,23 +5,23 @@ import org.webrtc.SdpObserver;
 import org.webrtc.SessionDescription;
 
 /**
- * Convenience {@link SdpObserver} adapter with default no-op callbacks.
+ * Convenience {@link SdpObserver} interface with default no-op callbacks.
  */
-class SdpObserverAdapter implements SdpObserver {
+interface SdpObserverAdapter extends SdpObserver {
 
     @Override
-    public void onCreateSuccess(@NotNull SessionDescription sessionDescription) {
+    default void onCreateSuccess(@NotNull SessionDescription sessionDescription) {
     }
 
     @Override
-    public void onSetSuccess() {
+    default void onSetSuccess() {
     }
 
     @Override
-    public void onCreateFailure(@NotNull String error) {
+    default void onCreateFailure(@NotNull String error) {
     }
 
     @Override
-    public void onSetFailure(@NotNull String error) {
+    default void onSetFailure(@NotNull String error) {
     }
 }

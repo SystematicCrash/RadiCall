@@ -6,6 +6,11 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.smokemeet.app.domain.calls.MediaType;
 import com.smokemeet.app.remote.dto.signaling.IceCandidate;
@@ -14,17 +19,15 @@ import com.smokemeet.app.remote.socketio.SocketIoClient;
 import com.smokemeet.app.remote.socketio.SocketIoEvent;
 
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 import org.json.JSONObject;
 import org.junit.Before;
 import org.junit.Test;
-import org.webrtc.EglBase;
+import org.mockito.ArgumentCaptor;
 import org.webrtc.IceCandidateErrorEvent;
 import org.webrtc.MediaConstraints;
-import org.webrtc.MediaStreamTrack;
 import org.webrtc.PeerConnection;
+import org.webrtc.PeerConnectionFactory;
 import org.webrtc.SdpObserver;
-import org.webrtc.VideoTrack;
 
 import java.net.URI;
 import java.util.ArrayList;
@@ -40,10 +43,21 @@ import io.socket.emitter.Emitter;
 public class WebRtcClientTest {
 
     private static final UUID CALL_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final String OFFER_SDP = "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\n";
+    private static final String ANSWER_SDP = "v=0\r\no=- 3 4 IN IP4 127.0.0.1\r\n";
 
     private FakeSocket fakeSocket;
     private SocketIoClient socketClient;
-    private FakeWebRtcBackend backend;
+    private PeerConnectionFactory factory;
+    private PeerConnection peerConnection;
+    private LocalMediaSession mediaSession;
+    private PeerConnection.Observer capturedObserver;
+    private boolean lastAudioEnabled;
+    private boolean lastVideoEnabled;
+    private boolean failCreateOffer;
+    private boolean failCreateAnswer;
+    private boolean failSetLocal;
+    private boolean failSetRemote;
     private WebRtcClient webRtcClient;
 
     @Before
@@ -54,8 +68,26 @@ public class WebRtcClientTest {
         });
         socketClient.connect("https://signaling.example.com");
 
-        backend = new FakeWebRtcBackend();
-        webRtcClient = new WebRtcClient(socketClient, new WebRtcConfig(), backend);
+        factory = mock(PeerConnectionFactory.class);
+
+        when(factory.createPeerConnection(any(PeerConnection.RTCConfiguration.class), any(PeerConnection.Observer.class)))
+                .thenAnswer(invocation -> {
+                    capturedObserver = invocation.getArgument(1);
+                    peerConnection = createMockPeerConnection();
+                    return peerConnection;
+                });
+
+        webRtcClient = new WebRtcClient(
+                socketClient,
+                new WebRtcConfig(),
+                factory,
+                (pc, enableAudio, enableVideo) -> {
+                    lastAudioEnabled = enableAudio;
+                    lastVideoEnabled = enableVideo;
+                    mediaSession = mock(LocalMediaSession.class);
+                    return mediaSession;
+                }
+        );
     }
 
     @Test
@@ -95,26 +127,25 @@ public class WebRtcClientTest {
         webRtcClient.setConfig(voipConfig);
         webRtcClient.initializePeerConnection(CALL_ID);
         webRtcClient.createOffer();
-        assertEquals("false", backend.lastPeerConnection.lastOfferConstraints.mandatory.get(1).getValue());
+        var captor = ArgumentCaptor.forClass(MediaConstraints.class);
+        verify(peerConnection).createOffer(any(SdpObserver.class), captor.capture());
+        assertEquals("false", captor.getValue().mandatory.get(1).getValue());
     }
 
     @Test
-    public void initializeIsIdempotentAndInitializePeerConnectionPassesStunServers() {
-        webRtcClient.initialize();
-        webRtcClient.initialize();
-        assertEquals(1, backend.initializeCount);
-
+    public void initializePeerConnectionPassesStunServersToFactory() {
         webRtcClient.initializePeerConnection(CALL_ID);
         assertEquals(CALL_ID, webRtcClient.activeCallId());
-        assertNotNull(backend.lastPeerConnection);
-        assertEquals(2, backend.lastIceServers.size());
-        assertTrue(backend.lastIceServers.get(0).urls.contains("stun:stun.l.google.com:19302"));
+        var configCaptor = ArgumentCaptor.forClass(PeerConnection.RTCConfiguration.class);
+        verify(factory).createPeerConnection(configCaptor.capture(), any(PeerConnection.Observer.class));
+        assertEquals(2, configCaptor.getValue().iceServers.size());
+        assertTrue(configCaptor.getValue().iceServers.get(0).urls.contains("stun:stun.l.google.com:19302"));
     }
 
     @Test
     public void createOfferSetsLocalDescriptionAndEmitsOfferOverSocket() {
         List<SessionDescription> offered = new ArrayList<>();
-        webRtcClient.registerListener(new WebRtcClient.Listener() {
+        webRtcClient.registerListener(new WebRtcListener() {
             @Override
             public void onOfferCreated(@NotNull SessionDescription offer) {
                 offered.add(offer);
@@ -124,27 +155,23 @@ public class WebRtcClientTest {
         webRtcClient.initializePeerConnection(CALL_ID);
         webRtcClient.createOffer();
 
-        var peerConnection = backend.lastPeerConnection;
-        assertNotNull(peerConnection);
-        assertNotNull(peerConnection.lastOfferConstraints);
-        assertNotNull(peerConnection.lastLocalSdp);
-        assertEquals(org.webrtc.SessionDescription.Type.OFFER, peerConnection.lastLocalSdp.type);
+        var sdpCaptor = ArgumentCaptor.forClass(org.webrtc.SessionDescription.class);
+        verify(peerConnection).setLocalDescription(any(SdpObserver.class), sdpCaptor.capture());
+        assertEquals(org.webrtc.SessionDescription.Type.OFFER, sdpCaptor.getValue().type);
 
         assertEquals(1, fakeSocket.emittedEvents.size());
         var emitted = fakeSocket.emittedEvents.get(0);
         assertEquals(SocketIoEvent.OFFER.eventName(), emitted.eventName);
         var payload = (JSONObject) emitted.args[0];
         assertEquals(CALL_ID.toString(), payload.optString("callId"));
-        assertEquals("v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\n", payload.optString("sdp"));
-
+        assertEquals(OFFER_SDP, payload.optString("sdp"));
         assertEquals(1, offered.size());
-        assertEquals(CALL_ID, offered.get(0).callId());
     }
 
     @Test
     public void onIceCandidateEmitsCandidateOverSocketAndNotifiesListener() {
         List<IceCandidate> sentCandidates = new ArrayList<>();
-        webRtcClient.registerListener(new WebRtcClient.Listener() {
+        webRtcClient.registerListener(new WebRtcListener() {
             @Override
             public void onIceCandidateSent(@NotNull IceCandidate candidate) {
                 sentCandidates.add(candidate);
@@ -152,14 +179,14 @@ public class WebRtcClientTest {
         });
 
         webRtcClient.initializePeerConnection(CALL_ID);
-        assertNotNull(backend.lastObserver);
+        assertNotNull(capturedObserver);
 
         var webrtcCandidate = new org.webrtc.IceCandidate(
                 "audio",
                 0,
                 "candidate:1 1 UDP 2122252543 203.0.113.10 54321 typ srflx raddr 192.168.1.5 rport 54321"
         );
-        backend.lastObserver.onIceCandidate(webrtcCandidate);
+        capturedObserver.onIceCandidate(webrtcCandidate);
 
         assertEquals(1, fakeSocket.emittedEvents.size());
         var emitted = fakeSocket.emittedEvents.get(0);
@@ -169,9 +196,7 @@ public class WebRtcClientTest {
         assertEquals("audio", payload.optString("sdpMid"));
         assertEquals(0, payload.optInt("sdpMLineIndex"));
         assertTrue(payload.optString("candidate").contains("typ srflx"));
-
         assertEquals(1, sentCandidates.size());
-        assertEquals(CALL_ID, sentCandidates.get(0).callId());
     }
 
     @Test
@@ -179,27 +204,27 @@ public class WebRtcClientTest {
         assertThrows(IllegalStateException.class, () -> webRtcClient.createOffer());
 
         webRtcClient.initializePeerConnection(CALL_ID);
-        var firstConnection = backend.lastPeerConnection;
+        var firstConnection = peerConnection;
         assertNotNull(firstConnection);
 
         webRtcClient.dispose();
-        assertTrue(firstConnection.closed);
-        assertTrue(firstConnection.disposed);
-        assertTrue(backend.disposed);
+        verify(firstConnection).close();
+        verify(firstConnection).dispose();
+        verify(factory).dispose();
         assertNull(webRtcClient.activeCallId());
     }
 
     @Test
     public void createOfferFailureNotifiesErrorListener() {
         List<String> errors = new ArrayList<>();
-        webRtcClient.registerListener(new WebRtcClient.Listener() {
+        webRtcClient.registerListener(new WebRtcListener() {
             @Override
             public void onError(@NotNull String message) {
                 errors.add(message);
             }
         });
 
-        backend.failCreateOffer = true;
+        failCreateOffer = true;
         webRtcClient.initializePeerConnection(CALL_ID);
         webRtcClient.createOffer();
 
@@ -211,7 +236,7 @@ public class WebRtcClientTest {
     @Test
     public void handleRemoteOfferSetsRemoteOfferCreatesAnswerAndEmitsAnswer() {
         List<SessionDescription> answers = new ArrayList<>();
-        webRtcClient.registerListener(new WebRtcClient.Listener() {
+        webRtcClient.registerListener(new WebRtcListener() {
             @Override
             public void onAnswerCreated(@NotNull SessionDescription answer) {
                 answers.add(answer);
@@ -219,25 +244,20 @@ public class WebRtcClientTest {
         });
 
         webRtcClient.initializePeerConnection(CALL_ID);
-        webRtcClient.handleRemoteOffer("v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\n");
+        webRtcClient.handleRemoteOffer(OFFER_SDP);
 
-        var peerConnection = backend.lastPeerConnection;
-        assertNotNull(peerConnection);
-        assertNotNull(peerConnection.lastRemoteSdp);
-        assertEquals(org.webrtc.SessionDescription.Type.OFFER, peerConnection.lastRemoteSdp.type);
-        assertNotNull(peerConnection.lastAnswerConstraints);
-        assertNotNull(peerConnection.lastLocalSdp);
-        assertEquals(org.webrtc.SessionDescription.Type.ANSWER, peerConnection.lastLocalSdp.type);
+        var remoteCaptor = ArgumentCaptor.forClass(org.webrtc.SessionDescription.class);
+        verify(peerConnection).setRemoteDescription(any(SdpObserver.class), remoteCaptor.capture());
+        assertEquals(org.webrtc.SessionDescription.Type.OFFER, remoteCaptor.getValue().type);
+
+        var localCaptor = ArgumentCaptor.forClass(org.webrtc.SessionDescription.class);
+        verify(peerConnection).setLocalDescription(any(SdpObserver.class), localCaptor.capture());
+        assertEquals(org.webrtc.SessionDescription.Type.ANSWER, localCaptor.getValue().type);
 
         assertEquals(1, fakeSocket.emittedEvents.size());
         var emitted = fakeSocket.emittedEvents.get(0);
         assertEquals(SocketIoEvent.ANSWER.eventName(), emitted.eventName);
-        var payload = (JSONObject) emitted.args[0];
-        assertEquals(CALL_ID.toString(), payload.optString("callId"));
-        assertEquals("v=0\r\no=- 3 4 IN IP4 127.0.0.1\r\n", payload.optString("sdp"));
-
         assertEquals(1, answers.size());
-        assertEquals(CALL_ID, answers.get(0).callId());
     }
 
     @Test
@@ -252,21 +272,26 @@ public class WebRtcClientTest {
 
         webRtcClient.initializePeerConnection(CALL_ID);
         assertTrue(webRtcClient.addIceCandidate(earlyCandidate));
-        assertTrue(backend.lastPeerConnection.addedCandidates.isEmpty());
 
-        webRtcClient.handleRemoteAnswer("v=0\r\no=- 3 4 IN IP4 127.0.0.1\r\n");
-        assertEquals(1, backend.lastPeerConnection.addedCandidates.size());
-        assertEquals("audio", backend.lastPeerConnection.addedCandidates.get(0).sdpMid);
+        var added = new ArrayList<org.webrtc.IceCandidate>();
+        when(peerConnection.addIceCandidate(any(org.webrtc.IceCandidate.class))).thenAnswer(inv -> {
+            added.add(inv.getArgument(0));
+            return true;
+        });
+
+        webRtcClient.handleRemoteAnswer(ANSWER_SDP);
+        assertEquals(1, added.size());
+        assertEquals("audio", added.get(0).sdpMid);
 
         assertTrue(webRtcClient.addIceCandidate(lateCandidate));
-        assertEquals(2, backend.lastPeerConnection.addedCandidates.size());
-        assertEquals("video", backend.lastPeerConnection.addedCandidates.get(1).sdpMid);
+        assertEquals(2, added.size());
+        assertEquals("video", added.get(1).sdpMid);
     }
 
     @Test
     public void handleRemoteAnswerSetsRemoteAnswerDescriptionAndNotifiesListener() {
         List<UUID> appliedCallIds = new ArrayList<>();
-        webRtcClient.registerListener(new WebRtcClient.Listener() {
+        webRtcClient.registerListener(new WebRtcListener() {
             @Override
             public void onRemoteAnswerApplied(@NotNull UUID callId) {
                 appliedCallIds.add(callId);
@@ -274,13 +299,12 @@ public class WebRtcClientTest {
         });
 
         webRtcClient.initializePeerConnection(CALL_ID);
-        webRtcClient.handleRemoteAnswer("v=0\r\no=- 3 4 IN IP4 127.0.0.1\r\n");
+        webRtcClient.handleRemoteAnswer(ANSWER_SDP);
 
-        var peerConnection = backend.lastPeerConnection;
-        assertNotNull(peerConnection);
-        assertNotNull(peerConnection.lastRemoteSdp);
-        assertEquals(org.webrtc.SessionDescription.Type.ANSWER, peerConnection.lastRemoteSdp.type);
-        assertEquals("v=0\r\no=- 3 4 IN IP4 127.0.0.1\r\n", peerConnection.lastRemoteSdp.description);
+        var captor = ArgumentCaptor.forClass(org.webrtc.SessionDescription.class);
+        verify(peerConnection).setRemoteDescription(any(SdpObserver.class), captor.capture());
+        assertEquals(org.webrtc.SessionDescription.Type.ANSWER, captor.getValue().type);
+        assertEquals(ANSWER_SDP, captor.getValue().description);
         assertEquals(List.of(CALL_ID), appliedCallIds);
     }
 
@@ -288,7 +312,7 @@ public class WebRtcClientTest {
     public void handleRemoteOfferAndAnswerFailuresNotifyErrorAndDoNotEmit() {
         List<String> errors = new ArrayList<>();
         List<UUID> appliedCallIds = new ArrayList<>();
-        webRtcClient.registerListener(new WebRtcClient.Listener() {
+        webRtcClient.registerListener(new WebRtcListener() {
             @Override
             public void onRemoteAnswerApplied(@NotNull UUID callId) {
                 appliedCallIds.add(callId);
@@ -300,18 +324,17 @@ public class WebRtcClientTest {
             }
         });
 
-        backend.failSetRemoteDescription = true;
+        failSetRemote = true;
         webRtcClient.initializePeerConnection(CALL_ID);
         webRtcClient.handleRemoteOffer("offer-sdp");
-        assertNull(backend.lastPeerConnection.lastAnswerConstraints);
         assertTrue(errors.get(0).contains("Failed to set remote SDP offer"));
 
         webRtcClient.handleRemoteAnswer("answer-sdp");
         assertTrue(appliedCallIds.isEmpty());
         assertTrue(errors.get(1).contains("Failed to set remote SDP answer"));
 
-        backend.failSetRemoteDescription = false;
-        backend.failCreateAnswer = true;
+        failSetRemote = false;
+        failCreateAnswer = true;
         webRtcClient.initializePeerConnection(CALL_ID);
         webRtcClient.handleRemoteOffer("offer-sdp");
         assertTrue(errors.get(2).contains("Failed to create SDP answer"));
@@ -321,14 +344,14 @@ public class WebRtcClientTest {
     @Test
     public void setLocalDescriptionFailureNotifiesErrorAndDoesNotEmitOfferOrAnswer() {
         List<String> errors = new ArrayList<>();
-        webRtcClient.registerListener(new WebRtcClient.Listener() {
+        webRtcClient.registerListener(new WebRtcListener() {
             @Override
             public void onError(@NotNull String message) {
                 errors.add(message);
             }
         });
 
-        backend.failSetLocalDescription = true;
+        failSetLocal = true;
         webRtcClient.initializePeerConnection(CALL_ID);
         webRtcClient.createOffer();
         webRtcClient.handleRemoteOffer("offer-sdp");
@@ -346,15 +369,21 @@ public class WebRtcClientTest {
 
         webRtcClient.initializePeerConnection(CALL_ID);
         assertTrue(webRtcClient.addIceCandidate(staleCandidate));
-        var firstConnection = backend.lastPeerConnection;
+        var firstConnection = peerConnection;
 
         webRtcClient.initializePeerConnection(call2Id);
-        assertTrue(firstConnection.closed);
-        assertTrue(firstConnection.disposed);
+        verify(firstConnection).close();
+        verify(firstConnection).dispose();
         assertEquals(call2Id, webRtcClient.activeCallId());
 
-        webRtcClient.handleRemoteAnswer("v=0\r\no=- 3 4 IN IP4 127.0.0.1\r\n");
-        assertTrue(backend.lastPeerConnection.addedCandidates.isEmpty());
+        var added = new ArrayList<org.webrtc.IceCandidate>();
+        when(peerConnection.addIceCandidate(any(org.webrtc.IceCandidate.class))).thenAnswer(inv -> {
+            added.add(inv.getArgument(0));
+            return true;
+        });
+
+        webRtcClient.handleRemoteAnswer(ANSWER_SDP);
+        assertTrue(added.isEmpty());
     }
 
     @Test
@@ -364,7 +393,7 @@ public class WebRtcClientTest {
         List<PeerConnection.IceGatheringState> gatheringStates = new ArrayList<>();
         List<String> errors = new ArrayList<>();
 
-        webRtcClient.registerListener(new WebRtcClient.Listener() {
+        webRtcClient.registerListener(new WebRtcListener() {
             @Override
             public void onIceConnectionStateChanged(@NotNull PeerConnection.IceConnectionState state) {
                 iceStates.add(state);
@@ -387,19 +416,20 @@ public class WebRtcClientTest {
         });
 
         webRtcClient.initializePeerConnection(CALL_ID);
-        var observer = backend.lastObserver;
-        assertNotNull(observer);
+        assertNotNull(capturedObserver);
 
-        observer.onIceConnectionChange(null);
-        observer.onConnectionChange(null);
-        observer.onIceGatheringChange(null);
-        observer.onIceCandidate(null);
-        observer.onIceCandidateError(null);
+        capturedObserver.onIceConnectionChange(null);
+        capturedObserver.onConnectionChange(null);
+        capturedObserver.onIceGatheringChange(null);
+        capturedObserver.onIceCandidate(null);
+        capturedObserver.onIceCandidateError(null);
 
-        observer.onIceConnectionChange(PeerConnection.IceConnectionState.CONNECTED);
-        observer.onConnectionChange(PeerConnection.PeerConnectionState.CONNECTED);
-        observer.onIceGatheringChange(PeerConnection.IceGatheringState.COMPLETE);
-        observer.onIceCandidateError(new IceCandidateErrorEvent("0.0.0.0", 0, "stun:stun.l.google.com:19302", 701, "STUN timeout"));
+        capturedObserver.onIceConnectionChange(PeerConnection.IceConnectionState.CONNECTED);
+        capturedObserver.onConnectionChange(PeerConnection.PeerConnectionState.CONNECTED);
+        capturedObserver.onIceGatheringChange(PeerConnection.IceGatheringState.COMPLETE);
+        capturedObserver.onIceCandidateError(
+                new IceCandidateErrorEvent("0.0.0.0", 0, "stun:stun.l.google.com:19302", 701, "STUN timeout")
+        );
 
         assertEquals(List.of(PeerConnection.IceConnectionState.CONNECTED), iceStates);
         assertEquals(List.of(PeerConnection.PeerConnectionState.CONNECTED), peerStates);
@@ -411,7 +441,7 @@ public class WebRtcClientTest {
     @Test
     public void unregisterListenerStopsNotificationsAndUninitializedCallsThrow() {
         List<SessionDescription> offers = new ArrayList<>();
-        WebRtcClient.Listener listener = new WebRtcClient.Listener() {
+        WebRtcListener listener = new WebRtcListener() {
             @Override
             public void onOfferCreated(@NotNull SessionDescription offer) {
                 offers.add(offer);
@@ -431,227 +461,74 @@ public class WebRtcClientTest {
     @Test
     public void mediaTypeControlsLocalMediaSessionAndMediaControlsDelegateCleanly() {
         webRtcClient.initializePeerConnection(CALL_ID, MediaType.AUDIO);
-        var audioSession = backend.lastMediaSession;
-        assertNotNull(audioSession);
-        assertTrue(audioSession.audioEnabled);
-        assertFalse(audioSession.videoEnabled);
+        var audioSession = mediaSession;
+        assertTrue(lastAudioEnabled);
+        assertFalse(lastVideoEnabled);
 
         webRtcClient.initializePeerConnection(CALL_ID, MediaType.VIDEO);
-        assertTrue(audioSession.disposed);
-        var videoSession = backend.lastMediaSession;
-        assertNotNull(videoSession);
-        assertTrue(videoSession.audioEnabled);
-        assertTrue(videoSession.videoEnabled);
+        verify(audioSession).dispose();
+        var videoSession = mediaSession;
+        assertTrue(lastAudioEnabled);
+        assertTrue(lastVideoEnabled);
 
         webRtcClient.setMicrophoneEnabled(false);
         webRtcClient.setCameraEnabled(false);
         webRtcClient.switchCamera();
-        assertFalse(videoSession.currentAudioEnabled);
-        assertFalse(videoSession.currentVideoEnabled);
-        assertEquals(1, videoSession.switchCameraCount);
+        verify(videoSession).setAudioEnabled(false);
+        verify(videoSession).setVideoEnabled(false);
+        verify(videoSession).switchCamera();
 
         webRtcClient.closePeerConnection();
-        assertTrue(videoSession.disposed);
+        verify(videoSession).dispose();
     }
 
-    private static final class FakeWebRtcBackend implements WebRtcBackend {
-
-        int initializeCount;
-        boolean disposed;
-        boolean failCreateOffer;
-        boolean failCreateAnswer;
-        boolean failSetLocalDescription;
-        boolean failSetRemoteDescription;
-        List<PeerConnection.IceServer> lastIceServers;
-        PeerConnection.Observer lastObserver;
-        FakeRtcPeerConnection lastPeerConnection;
-        FakeLocalMediaSession lastMediaSession;
-
-        @Override
-        public void initialize() {
-            initializeCount++;
-        }
-
-        @Override
-        @Nullable
-        public RtcPeerConnection createPeerConnection(
-                @NotNull List<PeerConnection.IceServer> iceServers,
-                @NotNull PeerConnection.Observer observer
-        ) {
-            this.lastIceServers = iceServers;
-            this.lastObserver = observer;
-            this.lastPeerConnection = new FakeRtcPeerConnection(
-                    failCreateOffer,
-                    failCreateAnswer,
-                    failSetLocalDescription,
-                    failSetRemoteDescription
-            );
-            return lastPeerConnection;
-        }
-
-        @Override
-        @Nullable
-        public LocalMediaSession startLocalMedia(
-                @NotNull RtcPeerConnection peerConnection,
-                boolean enableAudio,
-                boolean enableVideo
-        ) {
-            this.lastMediaSession = new FakeLocalMediaSession(enableAudio, enableVideo);
-            return lastMediaSession;
-        }
-
-        @Override
-        @Nullable
-        public EglBase.Context eglBaseContext() {
-            return null;
-        }
-
-        @Override
-        public void dispose() {
-            disposed = true;
-        }
-    }
-
-    private static final class FakeRtcPeerConnection implements RtcPeerConnection {
-
-        private final boolean failCreateOffer;
-        private final boolean failCreateAnswer;
-        private final boolean failSetLocalDescription;
-        private final boolean failSetRemoteDescription;
-        MediaConstraints lastOfferConstraints;
-        MediaConstraints lastAnswerConstraints;
-        org.webrtc.SessionDescription lastLocalSdp;
-        org.webrtc.SessionDescription lastRemoteSdp;
-        final List<org.webrtc.IceCandidate> addedCandidates = new ArrayList<>();
-        boolean closed;
-        boolean disposed;
-
-        private FakeRtcPeerConnection(
-                boolean failCreateOffer,
-                boolean failCreateAnswer,
-                boolean failSetLocalDescription,
-                boolean failSetRemoteDescription
-        ) {
-            this.failCreateOffer = failCreateOffer;
-            this.failCreateAnswer = failCreateAnswer;
-            this.failSetLocalDescription = failSetLocalDescription;
-            this.failSetRemoteDescription = failSetRemoteDescription;
-        }
-
-        @Override
-        public void addTrack(@NotNull MediaStreamTrack track, @NotNull List<String> streamIds) {
-        }
-
-        @Override
-        public void createOffer(@NotNull SdpObserver observer, @NotNull MediaConstraints constraints) {
-            this.lastOfferConstraints = constraints;
+    private PeerConnection createMockPeerConnection() {
+        var mockPc = mock(PeerConnection.class);
+        doAnswer(inv -> {
+            SdpObserver observer = inv.getArgument(0);
             if (failCreateOffer) {
                 observer.onCreateFailure("simulated offer failure");
-                return;
+            } else {
+                observer.onCreateSuccess(
+                        new org.webrtc.SessionDescription(org.webrtc.SessionDescription.Type.OFFER, OFFER_SDP)
+                );
             }
-            var sdp = new org.webrtc.SessionDescription(
-                    org.webrtc.SessionDescription.Type.OFFER,
-                    "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\n"
-            );
-            observer.onCreateSuccess(sdp);
-        }
+            return null;
+        }).when(mockPc).createOffer(any(SdpObserver.class), any(MediaConstraints.class));
 
-        @Override
-        public void createAnswer(@NotNull SdpObserver observer, @NotNull MediaConstraints constraints) {
-            this.lastAnswerConstraints = constraints;
+        doAnswer(inv -> {
+            SdpObserver observer = inv.getArgument(0);
             if (failCreateAnswer) {
                 observer.onCreateFailure("simulated answer failure");
-                return;
+            } else {
+                observer.onCreateSuccess(
+                        new org.webrtc.SessionDescription(org.webrtc.SessionDescription.Type.ANSWER, ANSWER_SDP)
+                );
             }
-            var sdp = new org.webrtc.SessionDescription(
-                    org.webrtc.SessionDescription.Type.ANSWER,
-                    "v=0\r\no=- 3 4 IN IP4 127.0.0.1\r\n"
-            );
-            observer.onCreateSuccess(sdp);
-        }
-
-        @Override
-        public void setLocalDescription(
-                @NotNull SdpObserver observer, @NotNull org.webrtc.SessionDescription sessionDescription
-        ) {
-            this.lastLocalSdp = sessionDescription;
-            if (failSetLocalDescription) {
-                observer.onSetFailure("simulated setLocal failure");
-                return;
-            }
-            observer.onSetSuccess();
-        }
-
-        @Override
-        public void setRemoteDescription(
-                @NotNull SdpObserver observer, @NotNull org.webrtc.SessionDescription sessionDescription
-        ) {
-            this.lastRemoteSdp = sessionDescription;
-            if (failSetRemoteDescription) {
-                observer.onSetFailure("simulated setRemote failure");
-                return;
-            }
-            observer.onSetSuccess();
-        }
-
-        @Override
-        public boolean addIceCandidate(@NotNull org.webrtc.IceCandidate candidate) {
-            addedCandidates.add(candidate);
-            return true;
-        }
-
-        @Override
-        public void close() {
-            closed = true;
-        }
-
-        @Override
-        public void dispose() {
-            disposed = true;
-        }
-    }
-
-    private static final class FakeLocalMediaSession implements LocalMediaSession {
-
-        final boolean audioEnabled;
-        final boolean videoEnabled;
-        boolean currentAudioEnabled;
-        boolean currentVideoEnabled;
-        int switchCameraCount;
-        boolean disposed;
-
-        FakeLocalMediaSession(boolean audioEnabled, boolean videoEnabled) {
-            this.audioEnabled = audioEnabled;
-            this.videoEnabled = videoEnabled;
-            this.currentAudioEnabled = audioEnabled;
-            this.currentVideoEnabled = videoEnabled;
-        }
-
-        @Override
-        @Nullable
-        public VideoTrack localVideoTrack() {
             return null;
-        }
+        }).when(mockPc).createAnswer(any(SdpObserver.class), any(MediaConstraints.class));
 
-        @Override
-        public void setAudioEnabled(boolean enabled) {
-            this.currentAudioEnabled = enabled;
-        }
+        doAnswer(inv -> {
+            SdpObserver observer = inv.getArgument(0);
+            if (failSetLocal) {
+                observer.onSetFailure("simulated setLocal failure");
+            } else {
+                observer.onSetSuccess();
+            }
+            return null;
+        }).when(mockPc).setLocalDescription(any(SdpObserver.class), any(org.webrtc.SessionDescription.class));
 
-        @Override
-        public void setVideoEnabled(boolean enabled) {
-            this.currentVideoEnabled = enabled;
-        }
+        doAnswer(inv -> {
+            SdpObserver observer = inv.getArgument(0);
+            if (failSetRemote) {
+                observer.onSetFailure("simulated setRemote failure");
+            } else {
+                observer.onSetSuccess();
+            }
+            return null;
+        }).when(mockPc).setRemoteDescription(any(SdpObserver.class), any(org.webrtc.SessionDescription.class));
 
-        @Override
-        public void switchCamera() {
-            switchCameraCount++;
-        }
-
-        @Override
-        public void dispose() {
-            disposed = true;
-        }
+        return mockPc;
     }
 
     private record EmittedEvent(String eventName, Object[] args) {

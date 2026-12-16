@@ -5,6 +5,7 @@ import com.smokemeet.app.remote.socketio.SocketIoClient;
 import com.smokemeet.app.remote.socketio.SocketIoEvent;
 
 import org.jetbrains.annotations.NotNull;
+import org.webrtc.PeerConnection;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,20 +24,18 @@ final class IceNegotiator {
     @NonNull
     private final SocketIoClient socketClient;
     @NonNull
-    private final List<WebRtcClient.Listener> listeners;
+    private final List<WebRtcListener> listeners;
     private final List<org.webrtc.IceCandidate> pendingRemoteCandidates = new ArrayList<>();
     private boolean readyForRemoteCandidates;
 
     void onLocalIceCandidate(@NotNull UUID callId, @NotNull org.webrtc.IceCandidate candidate) {
         var dto = new IceCandidate(callId, candidate.sdp, candidate.sdpMid, candidate.sdpMLineIndex);
         socketClient.emit(SocketIoEvent.ICE_CANDIDATE, dto);
-        for (var listener : listeners) {
-            listener.onIceCandidateSent(dto);
-        }
+        listeners.forEach(listener -> listener.onIceCandidateSent(dto));
     }
 
     synchronized boolean addRemoteIceCandidate(
-            @NotNull RtcPeerConnection peerConnection,
+            @NotNull PeerConnection peerConnection,
             @NotNull IceCandidate candidate
     ) {
         var webrtcCandidate = new org.webrtc.IceCandidate(
@@ -49,11 +48,9 @@ final class IceNegotiator {
         return peerConnection.addIceCandidate(webrtcCandidate);
     }
 
-    synchronized void flushPendingCandidates(@NotNull RtcPeerConnection peerConnection) {
+    synchronized void flushPendingCandidates(@NotNull PeerConnection peerConnection) {
         readyForRemoteCandidates = true;
-        for (var candidate : pendingRemoteCandidates) {
-            peerConnection.addIceCandidate(candidate);
-        }
+        pendingRemoteCandidates.forEach(peerConnection::addIceCandidate);
         pendingRemoteCandidates.clear();
     }
 

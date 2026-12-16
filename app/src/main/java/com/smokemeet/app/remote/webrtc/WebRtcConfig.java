@@ -47,7 +47,7 @@ public final class WebRtcConfig {
     @NotNull
     public WebRtcConfig setIceServers(@NotNull List<PeerConnection.IceServer> iceServers) {
         Objects.requireNonNull(iceServers, "iceServers must not be null");
-        this.iceServers = Collections.unmodifiableList(new ArrayList<>(iceServers));
+        this.iceServers = List.copyOf(iceServers);
         return this;
     }
 

@@ -6,6 +6,7 @@ import com.smokemeet.app.remote.socketio.SocketIoEvent;
 
 import org.jetbrains.annotations.NotNull;
 import org.webrtc.MediaConstraints;
+import org.webrtc.PeerConnection;
 
 import java.util.List;
 import java.util.UUID;
@@ -25,10 +26,10 @@ final class SdpNegotiator {
     @NonNull
     private final IceNegotiator iceNegotiator;
     @NonNull
-    private final List<WebRtcClient.Listener> listeners;
+    private final List<WebRtcListener> listeners;
 
     void createOffer(
-            @NotNull RtcPeerConnection peerConnection,
+            @NotNull PeerConnection peerConnection,
             @NotNull UUID callId,
             @NotNull MediaConstraints constraints
     ) {
@@ -48,7 +49,7 @@ final class SdpNegotiator {
     }
 
     void handleRemoteOffer(
-            @NotNull RtcPeerConnection peerConnection,
+            @NotNull PeerConnection peerConnection,
             @NotNull UUID callId,
             @NotNull String offerSdp,
             @NotNull MediaConstraints constraints
@@ -71,7 +72,7 @@ final class SdpNegotiator {
     }
 
     void handleRemoteAnswer(
-            @NotNull RtcPeerConnection peerConnection,
+            @NotNull PeerConnection peerConnection,
             @NotNull UUID callId,
             @NotNull String answerSdp
     ) {
@@ -82,9 +83,7 @@ final class SdpNegotiator {
             @Override
             public void onSetSuccess() {
                 iceNegotiator.flushPendingCandidates(peerConnection);
-                for (var listener : listeners) {
-                    listener.onRemoteAnswerApplied(callId);
-                }
+                listeners.forEach(listener -> listener.onRemoteAnswerApplied(callId));
             }
 
             @Override
@@ -95,7 +94,7 @@ final class SdpNegotiator {
     }
 
     private void createAnswer(
-            @NotNull RtcPeerConnection peerConnection,
+            @NotNull PeerConnection peerConnection,
             @NotNull UUID callId,
             @NotNull MediaConstraints constraints
     ) {
@@ -115,7 +114,7 @@ final class SdpNegotiator {
     }
 
     private void setLocalDescriptionAndEmit(
-            @NotNull RtcPeerConnection peerConnection,
+            @NotNull PeerConnection peerConnection,
             @NotNull UUID callId,
             @NotNull org.webrtc.SessionDescription localSdp,
             @NotNull SocketIoEvent event,
@@ -127,13 +126,10 @@ final class SdpNegotiator {
             public void onSetSuccess() {
                 var dto = new SessionDescription(callId, localSdp.description);
                 socketClient.emit(event, dto);
-                for (var listener : listeners) {
-                    if (isOffer) {
-                        listener.onOfferCreated(dto);
-                    } else {
-                        listener.onAnswerCreated(dto);
-                    }
-                }
+                listeners.forEach(listener -> {
+                    if (isOffer) listener.onOfferCreated(dto);
+                    else listener.onAnswerCreated(dto);
+                });
             }
 
             @Override
@@ -144,8 +140,6 @@ final class SdpNegotiator {
     }
 
     private void notifyError(@NotNull String message) {
-        for (var listener : listeners) {
-            listener.onError(message);
-        }
+        listeners.forEach(listener -> listener.onError(message));
     }
 }

@@ -69,6 +69,7 @@ dependencies {
     annotationProcessor libs.hilt.compiler
 
     testImplementation libs.junit
+    testImplementation libs.mockito.core
     testCompileOnly libs.lombok
     testAnnotationProcessor libs.lombok
     androidTestImplementation libs.ext.junit
