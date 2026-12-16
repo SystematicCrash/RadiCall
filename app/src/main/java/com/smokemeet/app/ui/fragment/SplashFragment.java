@@ -24,8 +24,9 @@ import dagger.hilt.android.AndroidEntryPoint;
 public class SplashFragment extends Fragment {
 
     public static final String RESULT_KEY_COMPLETED = "splash_completed";
+    public static final String EXTRA_IS_REGISTERED = "is_registered";
 
-    private static final long ENTER_DURATION_MS = 320L;
+    private static final long ENTER_DURATION_MS = 3200L;
     private static final long FADE_UP_DELAY_MS = 80L;
 
     private FragmentSplashBinding binding;
@@ -50,7 +51,9 @@ public class SplashFragment extends Fragment {
         viewModel = new ViewModelProvider(this).get(SplashViewModel.class);
         viewModel.isReady().observe(getViewLifecycleOwner(), ready -> {
             if (Boolean.TRUE.equals(ready)) {
-                getParentFragmentManager().setFragmentResult(RESULT_KEY_COMPLETED, Bundle.EMPTY);
+                var result = new Bundle();
+                result.putBoolean(EXTRA_IS_REGISTERED, viewModel.isUserRegistered());
+                getParentFragmentManager().setFragmentResult(RESULT_KEY_COMPLETED, result);
             }
         });
         viewModel.startInitialization();

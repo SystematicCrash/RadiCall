@@ -61,5 +61,21 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `9c5fbd9` — `refactor(webrtc): adopt Lombok annotations, inline WebRtcMediaManager, and update SplashViewModel`
 
+---
+
+### Entry 5 — Direct `org.webrtc.PeerConnection` Usage, Mockito Tests & WebRTC TODO Cleanup
+
+> [!NOTE] **Developer Prompt**
+> Remove the custom `RtcPeerConnection` and `WebRtcBackend` wrappers by using `org.webrtc.PeerConnection` directly with Mockito in unit tests, and resolve all remaining `TODO` items (extract `WebRtcListener`, convert `SdpObserverAdapter` to an interface with `default` methods, decompose `LocalMediaSession.create`, and adopt `forEach`/streams and single-line `if` statements), then commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `org.mockito:mockito-core:5.14.2` (`testImplementation`) in `gradle/libs.versions.toml` and `app/build.gradle`, and rewrote `WebRtcClientTest` to mock `PeerConnectionFactory`, `PeerConnection`, and `LocalMediaSession`.
+> - Deleted `RtcPeerConnection`, `NativeRtcPeerConnection`, `WebRtcBackend`, `NativeWebRtcBackend`, and `NativeLocalMediaSession`, updating `WebRtcClient`, `SdpNegotiator`, `IceNegotiator`, and `LocalMediaSession` to use `org.webrtc.PeerConnection` directly.
+> - Extracted `WebRtcClient.Listener` to `WebRtcListener`, converted `SdpObserverAdapter` to an interface with `default` no-op methods, decomposed `LocalMediaSession.create` into `createAudio` and `createVideo`, and updated listener/candidate loops and short conditionals in `IceNegotiator`, `SdpNegotiator`, `PeerConnectionObserver`, and `LocalMediaSession` to use `forEach` and single-line `if` statements.
+> - Verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (41/41 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `ea19c0d` — `refactor(webrtc): use org.webrtc.PeerConnection directly with Mockito tests and resolve TODOs`
+
+
 
 

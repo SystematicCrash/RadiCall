@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.smokemeet.app.data.local.preferences.UserPreferences;
 import com.smokemeet.app.remote.webrtc.WebRtcClient;
 import com.smokemeet.app.ui.fragment.SplashFragment;
 
@@ -28,13 +29,23 @@ public class SplashViewModel extends ViewModel {
     static final long MIN_SPLASH_DURATION_MS = 1_400L;
 
     private final WebRtcClient webRtcClient;
+    private final UserPreferences userPreferences;
     private final MutableLiveData<Boolean> ready = new MutableLiveData<>(false);
     private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
     private boolean started;
 
     @Inject
-    public SplashViewModel(@NotNull WebRtcClient webRtcClient) {
+    public SplashViewModel(
+            @NotNull WebRtcClient webRtcClient, @NotNull UserPreferences userPreferences
+    ) {
         this.webRtcClient = Objects.requireNonNull(webRtcClient, "webRtcClient must not be null");
+        this.userPreferences = Objects.requireNonNull(
+                userPreferences, "userPreferences must not be null"
+        );
+    }
+
+    public boolean isUserRegistered() {
+        return userPreferences.isRegistered();
     }
 
     @NotNull
