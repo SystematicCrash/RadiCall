@@ -1,4 +1,4 @@
-# SmokeMeet
+# ChemiCall
 
 Online meeting Android application written in Java using the Android Views framework.
 
@@ -11,10 +11,10 @@ Online meeting Android application written in Java using the Android Views frame
 
 ## Project Structure
 
-- `app/src/main/java/com/smokemeet/app/MainActivity.java` — Main entry activity
+- `app/src/main/java/com/chemicall/app/MainActivity.java` — Main entry activity
 - `app/src/main/res/layout/activity_main.xml` — Main screen layout using Android Views
-- `app/src/test/java/com/smokemeet/app/` — Local JVM unit tests
-- `app/src/androidTest/java/com/smokemeet/app/` — Instrumented tests
+- `app/src/test/java/com/chemicall/app/` — Local JVM unit tests
+- `app/src/androidTest/java/com/chemicall/app/` — Instrumented tests
 
 ## Building & Testing
 

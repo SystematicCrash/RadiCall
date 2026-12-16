@@ -21,5 +21,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SmokeMeet"
+rootProject.name = "ChemiCall"
 include(":app")

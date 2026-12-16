@@ -1,2 +1,2 @@
-# SmokeMeet ProGuard rules
--keep class com.smokemeet.app.remote.dto.** { *; }
+# ChemiCall ProGuard rules
+-keep class com.chemicall.app.remote.dto.** { *; }

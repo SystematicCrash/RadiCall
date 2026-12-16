@@ -1,10 +1,10 @@
 <resources>
-    <string name="app_name">SmokeMeet</string>
+    <string name="app_name">ChemiCall</string>
     <string name="welcome_subtitle">Online meetings on Android (Java &amp; Views)</string>
     <string name="splash_tagline">Crystal-clear video meetings, anywhere.</string>
     <string name="splash_status">Preparing video &amp; audio…</string>
     <string name="splash_security_badge">End-to-end encrypted</string>
-    <string name="splash_logo_cd">SmokeMeet application logo</string>
+    <string name="splash_logo_cd">ChemiCall application logo</string>
 
     <string name="reg_heading">What should we call you?</string>
     <string name="reg_subtitle">Enter a display name so people in your meetings recognize you.</string>
@@ -13,7 +13,7 @@
     <string name="reg_display_name_helper">You can update this anytime before joining a call.</string>
     <string name="reg_display_name_error_empty">Please enter a display name.</string>
     <string name="reg_display_name_error_too_long">Display name must be 40 characters or less.</string>
-    <string name="reg_submit_button">Continue to SmokeMeet</string>
+    <string name="reg_submit_button">Continue to ChemiCall</string>
 
     <string name="home_welcome_format">Signed in as %1$s</string>
 </resources>

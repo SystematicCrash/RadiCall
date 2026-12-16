@@ -1,4 +1,4 @@
-# SmokeMeet Project Rules
+# ChemiCall Project Rules
 
 ## AI Development Log (`docs/ai-development-log/`)
 
