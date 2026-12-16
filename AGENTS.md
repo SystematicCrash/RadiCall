@@ -1,4 +1,4 @@
-# ChemiCall Project Rules
+# RadiCall Project Rules
 
 ## AI Development Log (`docs/ai-development-log/`)
 

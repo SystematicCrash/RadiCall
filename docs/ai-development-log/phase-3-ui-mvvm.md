@@ -76,6 +76,37 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `ea19c0d` — `refactor(webrtc): use org.webrtc.PeerConnection directly with Mockito tests and resolve TODOs`
 
+---
+
+### Entry 6 — Registration Flow & SharedPreferences Routing
+
+> [!NOTE] **Developer Prompt**
+> Check if the user is registered in `SharedPreferences` before replacing the splash screen with the next fragment, redirect to a registration fragment matching the provided HTML/Material 3 design if unregistered, and save the registered user in `SharedPreferences`.
+
+> [!TIP] **Agent Response**
+> - Added `UserPreferences` (`data.local.preferences`) as a `@Singleton` Hilt-managed `SharedPreferences` wrapper (`smokemeet_user_prefs`) storing `user_id` and `display_name`, with `isRegistered()`, `getUserId()`, `getDisplayName()`, `saveUser(UUID, String)`, and `clear()`.
+> - Created `RegistrationFragment`, `RegistrationViewModel`, and `fragment_registration.xml` matching the provided Material 3 design (brand header, display name validation up to 40 characters, full-width pill CTA, and encrypted footer), plus a placeholder `HomeFragment` (`fragment_home.xml`).
+> - Updated `SplashViewModel`, `SplashFragment`, and `MainActivity` to check `UserPreferences.isRegistered()` on splash completion and route to `HomeFragment` when registered or `RegistrationFragment` when unregistered.
+> - Added unit tests in `UserPreferencesTest` and verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (43/43 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `5cc29a2` — `feat(ui): add UserPreferences, RegistrationFragment, and splash registration routing`
+
+---
+
+### Entry 7 — Rename Project & Package from `SmokeMeet` to `ChemiCall`
+
+> [!NOTE] **Developer Prompt**
+> Completely replace `SmokeMeet` with `ChemiCall` across the codebase, package structure, resources, and configuration (leaving repository renaming to the developer), after committing the previous registration changes first.
+
+> [!TIP] **Agent Response**
+> - Committed the prior registration flow and `UserPreferences` changes as `5cc29a2` before starting the rename.
+> - Moved Java `main`, `test`, and `androidTest` sources from `com.smokemeet.app` to `com.chemicall.app`, renamed `SmokeMeetApplication` to `ChemiCallApplication` and `SmokeMeetDatabase` to `ChemiCallDatabase` (including `chemicall.db` and `app/schemas/`), and updated `UserPreferences` (`chemicall_user_prefs`), themes (`Theme.ChemiCall`), `strings.xml`, `AndroidManifest.xml`, `app/build.gradle`, `settings.gradle`, `app/proguard-rules.pro`, `README.md`, and `AGENTS.md`.
+> - Fixed a stray syntax typo in `RegistrationFragment.java` and verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (43/43 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `bafc8ed` — `refactor: rename project and package from SmokeMeet to ChemiCall`
+
+
+
 
 
 

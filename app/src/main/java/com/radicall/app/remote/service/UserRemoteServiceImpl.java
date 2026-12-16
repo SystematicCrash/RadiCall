@@ -1,0 +1,107 @@
+package com.radicall.app.remote.service;
+
+import com.radicall.app.remote.dto.signaling.SignalingAck;
+import com.radicall.app.remote.dto.users.RegisterRequest;
+import com.radicall.app.remote.dto.users.UsersUpdate;
+import com.radicall.app.remote.socketio.SocketIoClient;
+import com.radicall.app.remote.socketio.SocketIoEvent;
+import com.radicall.app.domain.users.User;
+import com.radicall.app.domain.users.UserRemoteService;
+import com.radicall.app.domain.users.UserRepository;
+
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import javax.inject.Inject;
+import javax.inject.Singleton;
+
+/**
+ * Socket.IO-backed {@link UserRemoteService} that persists server state through {@link UserRepository}.
+ */
+@Singleton
+public class UserRemoteServiceImpl implements UserRemoteService {
+
+    private final UserRepository userRepository;
+    private final SocketIoClient socketClient;
+    private final List<Listener> listeners = new CopyOnWriteArrayList<>();
+    private volatile UUID currentUserId;
+
+    @Inject
+    public UserRemoteServiceImpl(@NotNull UserRepository userRepository, @NotNull SocketIoClient socketClient) {
+        this.userRepository = Objects.requireNonNull(userRepository, "userRepository must not be null");
+        this.socketClient = Objects.requireNonNull(socketClient, "socketClient must not be null");
+        registerSocketListeners();
+    }
+
+    @Override
+    @Nullable
+    public User registerUser(@NotNull UUID userId, @NotNull String displayName) {
+        Objects.requireNonNull(userId, "userId must not be null");
+        var normalizedName = Objects.requireNonNull(
+                displayName, "displayName must not be null"
+        ).trim();
+        SignalingAck ack = socketClient.emitForAck(
+                SocketIoEvent.REGISTER, new RegisterRequest(userId, normalizedName)
+        );
+        if (!ack.ok()) {
+            return null;
+        }
+        currentUserId = userId;
+        var registeredUser = new User(userId, normalizedName, true);
+        userRepository.saveUser(registeredUser);
+        return registeredUser;
+    }
+
+    @Override
+    @Nullable
+    public UUID currentUserId() {
+        return currentUserId;
+    }
+
+    @Override
+    public boolean isConnected() {
+        return socketClient.isConnected();
+    }
+
+    @Override
+    public void registerListener(@NotNull Listener listener) {
+        Objects.requireNonNull(listener, "listener must not be null");
+        if (!listeners.contains(listener)) {
+            listeners.add(listener);
+        }
+    }
+
+    @Override
+    public void unregisterListener(@NotNull Listener listener) {
+        Objects.requireNonNull(listener, "listener must not be null");
+        listeners.remove(listener);
+    }
+
+    private void registerSocketListeners() {
+        socketClient.on(SocketIoEvent.USERS_UPDATE, args -> {
+            var update = UsersUpdate.fromJson(args);
+            if (update == null) {
+                return;
+            }
+            List<User> users = update.toDomain();
+            userRepository.markAllOffline();
+            userRepository.saveUsers(users);
+            for (var listener : listeners) {
+                listener.onUsersUpdated(users);
+            }
+        });
+
+        socketClient.on(SocketIoEvent.DISCONNECT, args -> {
+            currentUserId = null;
+            userRepository.markAllOffline();
+            for (var listener : listeners) {
+                listener.onDisconnected();
+            }
+        });
+    }
+}

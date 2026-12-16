@@ -1,2 +1,2 @@
-# ChemiCall ProGuard rules
--keep class com.chemicall.app.remote.dto.** { *; }
+# RadiCall ProGuard rules
+-keep class com.radicall.app.remote.dto.** { *; }

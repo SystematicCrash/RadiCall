@@ -1,8 +1,8 @@
 <resources>
-    <style name="Base.Theme.ChemiCall" parent="Theme.Material3.DayNight.NoActionBar" />
+    <style name="Base.Theme.RadiCall" parent="Theme.Material3.DayNight.NoActionBar" />
 
     <!-- Theme 1: Cyberpunk Violet (Light) -->
-    <style name="Theme.ChemiCall.CyberpunkViolet" parent="Base.Theme.ChemiCall">
+    <style name="Theme.RadiCall.CyberpunkViolet" parent="Base.Theme.RadiCall">
         <item name="android:colorBackground">@color/cyberpunk_light_background</item>
         <item name="colorOnBackground">@color/cyberpunk_light_on_surface</item>
         <item name="colorSurface">@color/cyberpunk_light_surface</item>
@@ -16,7 +16,7 @@
     </style>
 
     <!-- Theme 2: Crimson Obsidian (Light) -->
-    <style name="Theme.ChemiCall.CrimsonObsidian" parent="Base.Theme.ChemiCall">
+    <style name="Theme.RadiCall.CrimsonObsidian" parent="Base.Theme.RadiCall">
         <item name="android:colorBackground">@color/crimson_light_background</item>
         <item name="colorOnBackground">@color/crimson_light_on_surface</item>
         <item name="colorSurface">@color/crimson_light_surface</item>
@@ -30,7 +30,7 @@
     </style>
 
     <!-- Theme 3: Arctic Slate (Light) -->
-    <style name="Theme.ChemiCall.ArcticSlate" parent="Base.Theme.ChemiCall">
+    <style name="Theme.RadiCall.ArcticSlate" parent="Base.Theme.RadiCall">
         <item name="android:colorBackground">@color/arctic_light_background</item>
         <item name="colorOnBackground">@color/arctic_light_on_surface</item>
         <item name="colorSurface">@color/arctic_light_surface</item>
@@ -44,5 +44,5 @@
     </style>
 
     <!-- Default application theme -->
-    <style name="Theme.ChemiCall" parent="Theme.ChemiCall.CyberpunkViolet" />
+    <style name="Theme.RadiCall" parent="Theme.RadiCall.CyberpunkViolet" />
 </resources>

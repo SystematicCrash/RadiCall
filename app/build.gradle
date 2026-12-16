@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace 'com.chemicall.app'
+    namespace 'com.radicall.app'
     compileSdk 36
 
     defaultConfig {
-        applicationId "com.chemicall.app"
+        applicationId "com.radicall.app"
         minSdk 24
         targetSdk 36
         versionCode 1
@@ -38,7 +38,7 @@ android {
         unitTests.all {
             doFirst {
                 if (filter.commandLineIncludePatterns.isEmpty()) {
-                    filter.excludeTestsMatching 'com.chemicall.app.AllUnitTests'
+                    filter.excludeTestsMatching 'com.radicall.app.AllUnitTests'
                 }
             }
         }
