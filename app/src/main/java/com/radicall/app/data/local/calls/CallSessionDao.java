@@ -42,6 +42,10 @@ public interface CallSessionDao {
     @Query("SELECT * FROM call_sessions WHERE caller_id = :userId OR callee_id = :userId ORDER BY created_at_millis DESC")
     List<CallSessionEntity> findByParticipant(@NotNull UUID userId);
 
+    @NotNull
+    @Query("SELECT * FROM call_sessions WHERE created_at_millis >= :fromMillis AND created_at_millis <= :toMillis ORDER BY created_at_millis DESC")
+    List<CallSessionEntity> findByDateRange(long fromMillis, long toMillis);
+
     @Query("DELETE FROM call_sessions WHERE call_id = :callId")
     void deleteById(@NotNull UUID callId);
 

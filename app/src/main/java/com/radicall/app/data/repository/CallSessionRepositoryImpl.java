@@ -73,6 +73,17 @@ public class CallSessionRepositoryImpl implements CallSessionRepository {
     }
 
     @Override
+    @NotNull
+    public List<CallSession> getCallHistoryByDateRange(long fromMillis, long toMillis) {
+        if (fromMillis > toMillis) {
+            throw new IllegalArgumentException("fromMillis must be <= toMillis");
+        }
+        return callSessionEntityMapper.toDomainList(
+                callSessionDao.findByDateRange(fromMillis, toMillis)
+        );
+    }
+
+    @Override
     public void deleteCallSessionById(@NotNull UUID callId) {
         callSessionDao.deleteById(callId);
     }

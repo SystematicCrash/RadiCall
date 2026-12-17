@@ -47,6 +47,13 @@ public interface CallSessionRepository {
     List<CallSession> getCallSessionsByParticipant(@NotNull UUID userId);
 
     /**
+     * Returns locally stored call sessions created within the inclusive timestamp range
+     * {@code [fromMillis, toMillis]}, ordered from newest to oldest.
+     */
+    @NotNull
+    List<CallSession> getCallHistoryByDateRange(long fromMillis, long toMillis);
+
+    /**
      * Deletes a call session by ID from local storage.
      */
     void deleteCallSessionById(@NotNull UUID callId);

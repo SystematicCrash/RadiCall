@@ -2,6 +2,7 @@ package com.radicall.app.data.repository;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 
 import com.radicall.app.data.local.calls.CallSessionDao;
 import com.radicall.app.data.local.calls.CallSessionEntity;
@@ -80,6 +81,27 @@ public class CallSessionRepositoryImplTest {
         assertEquals(List.of(), repository.getCallHistory());
     }
 
+    @Test
+    public void dateRangeFilteringRespectsInclusiveBoundsAndValidation() {
+        var callAt1000 = CallSession.outgoing(CALL_1_ID, ALICE_ID, BOB_ID, MediaType.AUDIO, 1000L);
+        var callAt2000 = CallSession.incoming(CALL_2_ID, BOB_ID, ALICE_ID, MediaType.VIDEO, 2000L);
+        var callAt3000 = CallSession.outgoing(
+                UUID.fromString("00000000-0000-4000-8000-000000000013"),
+                ALICE_ID,
+                BOB_ID,
+                MediaType.AUDIO,
+                3000L
+        );
+
+        repository.saveCallSession(callAt1000);
+        repository.saveCallSession(callAt2000);
+        repository.saveCallSession(callAt3000);
+
+        assertEquals(List.of(callAt2000, callAt1000), repository.getCallHistoryByDateRange(1000L, 2000L));
+        assertEquals(List.of(callAt2000), repository.getCallHistoryByDateRange(1500L, 2500L));
+        assertThrows(IllegalArgumentException.class, () -> repository.getCallHistoryByDateRange(3000L, 1000L));
+    }
+
     private static final class FakeCallSessionDao implements CallSessionDao {
 
         private final Map<UUID, CallSessionEntity> store = new LinkedHashMap<>();
@@ -125,6 +147,15 @@ public class CallSessionRepositoryImplTest {
             return findAllHistory().stream()
                     .filter(entity -> userId.equals(entity.getCallerId())
                             || userId.equals(entity.getCalleeId()))
+                    .toList();
+        }
+
+        @Override
+        @NotNull
+        public List<CallSessionEntity> findByDateRange(long fromMillis, long toMillis) {
+            return findAllHistory().stream()
+                    .filter(entity -> entity.getCreatedAtMillis() >= fromMillis
+                            && entity.getCreatedAtMillis() <= toMillis)
                     .toList();
         }
 

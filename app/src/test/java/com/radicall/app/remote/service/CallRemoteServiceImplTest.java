@@ -521,6 +521,15 @@ public class CallRemoteServiceImplTest {
         }
 
         @Override
+        @NotNull
+        public List<CallSession> getCallHistoryByDateRange(long fromMillis, long toMillis) {
+            return getCallHistory().stream()
+                    .filter(session -> session.createdAtMillis() >= fromMillis
+                            && session.createdAtMillis() <= toMillis)
+                    .toList();
+        }
+
+        @Override
         public void deleteCallSessionById(@NotNull UUID callId) {
             store.remove(callId);
         }
