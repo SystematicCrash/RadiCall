@@ -14,6 +14,7 @@ import com.radicall.app.databinding.ActivityMainBinding;
 import com.radicall.app.ui.fragment.HomeFragment;
 import com.radicall.app.ui.fragment.ProfilePhotoFragment;
 import com.radicall.app.ui.fragment.RegistrationFragment;
+import com.radicall.app.ui.fragment.SignalingServerFragment;
 import com.radicall.app.ui.fragment.SplashFragment;
 
 import java.util.function.Consumer;
@@ -45,7 +46,8 @@ public class MainActivity extends AppCompatActivity {
         registerFragmentResultListener(
                 SplashFragment.RESULT_KEY_COMPLETED,
                 result -> onSplashCompleted(
-                        result.getBoolean(SplashFragment.EXTRA_IS_REGISTERED, false)
+                        result.getBoolean(SplashFragment.EXTRA_IS_REGISTERED, false),
+                        result.getBoolean(SplashFragment.EXTRA_HAS_SIGNALING_URL, false)
                 )
         );
         registerFragmentResultListener(
@@ -54,6 +56,10 @@ public class MainActivity extends AppCompatActivity {
         );
         registerFragmentResultListener(
                 ProfilePhotoFragment.RESULT_KEY_COMPLETED,
+                result -> navigateTo(new SignalingServerFragment(), true)
+        );
+        registerFragmentResultListener(
+                SignalingServerFragment.RESULT_KEY_CONFIGURED,
                 result -> navigateToRoot(new HomeFragment())
         );
 
@@ -76,8 +82,12 @@ public class MainActivity extends AppCompatActivity {
         );
     }
 
-    private void onSplashCompleted(boolean isRegistered) {
-        navigateTo(isRegistered ? new HomeFragment() : new RegistrationFragment(), false);
+    private void onSplashCompleted(boolean isRegistered, boolean hasSignalingUrl) {
+        if (!isRegistered) {
+            navigateTo(new RegistrationFragment(), false);
+            return;
+        }
+        navigateTo(hasSignalingUrl ? new HomeFragment() : new SignalingServerFragment(), false);
     }
 
     private void navigateToRoot(@NonNull Fragment destination) {

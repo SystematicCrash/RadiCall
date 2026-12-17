@@ -147,6 +147,21 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `5e9a178` — `feat(ui): add ProfilePhotoFragment, user image field, and resolve TODOs`
 
+---
+
+### Entry 11 — Home People Directory & Window Insets Fix
+
+> [!NOTE] **Developer Prompt**
+> Implement the `HomeFragment` People directory screen matching the provided Material 3 design, wire Socket.IO connection and `REGISTER` emission on launch/refresh, and fix the extra bottom padding below `BottomNavigationView` on real Android devices.
+
+> [!TIP] **Agent Response**
+> - Implemented `HomeFragment`, `HomeViewModel`, `UserDirectoryAdapter`, `AvatarUtils`, `fragment_home.xml`, `item_user.xml`, and `menu_home_nav.xml` with top app bar, live search filtering, online-first sorting, cached Room directory fallback, and `UserRemoteService.registerUser(...)` on session start/refresh.
+> - Fixed double bottom window insets on `BottomNavigationView` by returning `WindowInsetsCompat.CONSUMED` in `MainActivity.java`.
+> - Added `AvatarUtilsTest` and `HomeViewModelTest` and verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (46/46 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `08873ec` — `feat(ui): implement HomeFragment people directory and fix bottom bar insets`
+
+
 
 
 

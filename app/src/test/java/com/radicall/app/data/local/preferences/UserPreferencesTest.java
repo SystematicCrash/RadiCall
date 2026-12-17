@@ -63,11 +63,14 @@ public class UserPreferencesTest {
         assertNull(userPreferences.getUserImage());
 
         userPreferences.saveUserImage("img2");
+        userPreferences.saveSignalingUrl("https://signal.radicall.app:8443");
+        assertEquals("https://signal.radicall.app:8443", userPreferences.getSignalingUrl());
         userPreferences.clear();
         assertFalse(userPreferences.isRegistered());
         assertNull(userPreferences.getUserId());
         assertNull(userPreferences.getDisplayName());
         assertNull(userPreferences.getUserImage());
+        assertNull(userPreferences.getSignalingUrl());
     }
 
     @Test

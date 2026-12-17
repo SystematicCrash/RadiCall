@@ -48,6 +48,10 @@ public class SplashViewModel extends ViewModel {
         return userPreferences.isRegistered();
     }
 
+    public boolean hasSignalingUrl() {
+        return userPreferences.getSignalingUrl() != null;
+    }
+
     @NotNull
     public LiveData<Boolean> isReady() {
         return ready;

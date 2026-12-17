@@ -109,8 +109,10 @@ public class HomeViewModel extends ViewModel {
         return userPreferences.getUserImage();
     }
 
-    public void startSession(@NotNull String serverUrl) {
-        this.serverUrl = Objects.requireNonNull(serverUrl, "serverUrl must not be null");
+    public void startSession(@NotNull String fallbackServerUrl) {
+        Objects.requireNonNull(fallbackServerUrl, "fallbackServerUrl must not be null");
+        String configuredUrl = userPreferences.getSignalingUrl();
+        this.serverUrl = configuredUrl != null ? configuredUrl : fallbackServerUrl;
         executor.execute(() -> {
             updateAllUsers(userRepository.getAllUsers());
             connectAndRegister(this.serverUrl);

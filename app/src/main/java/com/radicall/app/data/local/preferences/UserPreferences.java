@@ -25,6 +25,7 @@ public class UserPreferences {
     static final String KEY_USER_ID = "user_id";
     static final String KEY_DISPLAY_NAME = "display_name";
     static final String KEY_USER_IMAGE = "user_image";
+    static final String KEY_SIGNALING_URL = "signaling_url";
 
     private final SharedPreferences preferences;
 
@@ -87,11 +88,25 @@ public class UserPreferences {
         editor.apply();
     }
 
+    @Nullable
+    public String getSignalingUrl() {
+        String url = preferences.getString(KEY_SIGNALING_URL, null);
+        return url != null && !url.isBlank() ? url : null;
+    }
+
+    public void saveSignalingUrl(@Nullable String url) {
+        var editor = preferences.edit();
+        if (url == null || url.isBlank()) editor.remove(KEY_SIGNALING_URL);
+        else editor.putString(KEY_SIGNALING_URL, url.trim());
+        editor.apply();
+    }
+
     public void clear() {
         preferences.edit()
                 .remove(KEY_USER_ID)
                 .remove(KEY_DISPLAY_NAME)
                 .remove(KEY_USER_IMAGE)
+                .remove(KEY_SIGNALING_URL)
                 .apply();
     }
 }
