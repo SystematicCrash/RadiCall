@@ -8,12 +8,12 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.radicall.app.data.local.preferences.UserPreferences;
+import com.radicall.app.ui.util.AvatarUtils;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.ByteArrayOutputStream;
-import java.util.Locale;
 import java.util.Objects;
 
 import javax.inject.Inject;
@@ -59,15 +59,7 @@ public class ProfilePhotoViewModel extends ViewModel {
 
     @NotNull
     public String getInitials() {
-        String name = getDisplayName().trim();
-        if (name.isEmpty()) return "?";
-        String[] parts = name.split("\\s+");
-        if (parts.length == 1) {
-            return parts[0].substring(0, 1).toUpperCase(Locale.ROOT);
-        }
-        String first = parts[0].substring(0, 1).toUpperCase(Locale.ROOT);
-        String last = parts[parts.length - 1].substring(0, 1).toUpperCase(Locale.ROOT);
-        return first + last;
+        return AvatarUtils.getInitials(getDisplayName());
     }
 
     public void setAvatarBitmap(@Nullable Bitmap bitmap) {

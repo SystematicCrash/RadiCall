@@ -132,6 +132,22 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `8317c63` — `refactor(ui): resolve TODOs in RegistrationFragment with method references`
 
+---
+
+### Entry 10 — Profile Photo Screen, User `image` Field & TODO Cleanup
+
+> [!NOTE] **Developer Prompt**
+> Implement the profile photo selection screen after registration, add the `image` field to `User`, `UserEntity`, `RegisterRequest`, `UserDto`, `UserRemoteService`, and `UserPreferences`, resolve remaining `TODO` items in `MainActivity` and `ProfilePhotoFragment`, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `@Nullable String image` to `User`, `UserEntity` (`RadiCallDatabase` bumped to `version = 2`), `RegisterRequest`, `UserDto`, `UserRemoteService`/`UserRemoteServiceImpl`, and `UserPreferences`.
+> - Created `ProfilePhotoFragment`, `ProfilePhotoViewModel`, `fragment_profile_photo.xml`, and vector icons supporting Gallery (`PickVisualMedia`), Camera (`TakePicturePreview` with runtime `CAMERA` permission check), Skip, and Back navigation (`RegistrationFragment` → `ProfilePhotoFragment` → `HomeFragment`).
+> - Resolved `TODO`s by extracting `registerFragmentResultListener` in `MainActivity` and replacing the deprecated `MediaStore.Images.Media.getBitmap` fallback in `ProfilePhotoFragment` with `BitmapFactory.decodeStream`.
+> - Updated unit tests (`RemoteDtosTest`, `LocalMappersAndConvertersTest`, `UserPreferencesTest`, `UserRepositoryImplTest`, `CallRemoteServiceImplTest`) and verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (43/43 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `5e9a178` — `feat(ui): add ProfilePhotoFragment, user image field, and resolve TODOs`
+
+
 
 
 

@@ -28,4 +28,21 @@
     <string name="profile_photo_load_failed">Could not load the selected image.</string>
 
     <string name="home_welcome_format">Signed in as %1$s</string>
+    <string name="home_refresh_cd">Refresh user list</string>
+    <string name="home_profile_cd">%1$s profile</string>
+    <string name="home_people_heading">People</string>
+    <string name="home_available_count_format">%1$d available</string>
+    <string name="home_search_hint">Search people to call</string>
+    <string name="home_status_available">Available now</string>
+    <string name="home_status_offline">Offline</string>
+    <string name="home_call_button">Call</string>
+    <string name="home_offline_button">Offline</string>
+    <string name="home_empty_title">No people available</string>
+    <string name="home_empty_subtitle">Tap refresh or wait for others to come online.</string>
+    <string name="home_nav_people">People</string>
+    <string name="home_nav_recents">Recents</string>
+    <string name="home_nav_settings">Settings</string>
+    <string name="home_tab_coming_soon">%1$s screen coming soon.</string>
+    <string name="home_calling_format">Calling %1$s…</string>
+    <string name="signaling_server_url" translatable="false">http://10.0.2.2:3000</string>
 </resources>
