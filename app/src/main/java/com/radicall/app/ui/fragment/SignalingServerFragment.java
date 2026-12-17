@@ -12,6 +12,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -111,20 +112,26 @@ public class SignalingServerFragment extends Fragment {
         binding.btnTestConnection.setEnabled(!isValidating);
 
         if (state.status() == SignalingServerViewModel.Status.ERROR) {
+            binding.tilSignalingUrl.setHelperText(null);
             binding.tilSignalingUrl.setError(state.errorMessage());
-            binding.tvValidationStatus.setVisibility(View.GONE);
+            binding.tvValidationStatus.setVisibility(View.INVISIBLE);
             return;
         }
 
         binding.tilSignalingUrl.setError(null);
+        binding.tilSignalingUrl.setHelperText(getString(R.string.signaling_url_helper));
         if (isValidating) {
+            binding.tvValidationStatus.setTextColor(binding.tvSubtitle.getCurrentTextColor());
             binding.tvValidationStatus.setText(R.string.signaling_testing_status);
             binding.tvValidationStatus.setVisibility(View.VISIBLE);
         } else if (state.status() == SignalingServerViewModel.Status.VERIFIED) {
+            binding.tvValidationStatus.setTextColor(
+                    ContextCompat.getColor(requireContext(), R.color.status_success)
+            );
             binding.tvValidationStatus.setText(R.string.signaling_verified_status);
             binding.tvValidationStatus.setVisibility(View.VISIBLE);
         } else {
-            binding.tvValidationStatus.setVisibility(View.GONE);
+            binding.tvValidationStatus.setVisibility(View.INVISIBLE);
         }
 
         if (state.completed()) {

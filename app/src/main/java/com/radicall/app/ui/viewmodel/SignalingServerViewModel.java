@@ -95,6 +95,11 @@ public class SignalingServerViewModel extends ViewModel {
     }
 
     private void validate(@Nullable String rawUrl, boolean persistAndComplete) {
+        if (SignalingServerValidator.normalizeUrl(rawUrl) == null) {
+            var invalidResult = validator.validateServer(rawUrl);
+            uiState.setValue(new UiState(Status.ERROR, invalidResult.errorMessage(), false));
+            return;
+        }
         uiState.setValue(new UiState(Status.VALIDATING, null, false));
         executor.execute(() -> {
             var result = validator.validateServer(rawUrl);

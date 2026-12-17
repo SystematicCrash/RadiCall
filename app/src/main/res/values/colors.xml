@@ -44,4 +44,6 @@
     <color name="arctic_light_secondary_container">#DCE8F2</color>
     <color name="arctic_light_primary">#1F7A78</color>
     <color name="arctic_light_on_surface">#0B132B</color>
+
+    <color name="status_success">#15803D</color>
 </resources>

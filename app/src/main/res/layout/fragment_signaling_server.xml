@@ -140,10 +140,12 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:textColor="?attr/colorTertiary"
+            android:minLines="1"
+            android:textColor="@color/status_success"
             android:textSize="13sp"
-            android:visibility="gone"
-            tools:text="Compatible RadiCall signaling server verified." />
+            android:visibility="invisible"
+            tools:text="Compatible RadiCall signaling server verified."
+            tools:visibility="visible" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnConnect"

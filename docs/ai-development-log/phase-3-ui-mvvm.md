@@ -161,6 +161,22 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `08873ec` — `feat(ui): implement HomeFragment people directory and fix bottom bar insets`
 
+---
+
+### Entry 12 — Signaling Server Configuration & OpenAPI Compatibility Validation
+
+> [!NOTE] **Developer Prompt**
+> Commit the previous changes and add a signaling server URL configuration screen after `ProfilePhotoFragment` that guides the user to enter a compatible RadiCall signaling server URL and validates the server's `/health` and `/openapi.json` documentation against the RadiCall signaling protocol.
+
+> [!TIP] **Agent Response**
+> - Implemented `SignalingServerValidator` (`remote.validation`) to normalize `http`/`https`/`ws`/`wss` URLs, check `GET /health` (`status == "OK"`), and validate `GET /openapi.json` against the RadiCall signaling OpenAPI contract (required paths, 15 component schemas, `/socket.io` endpoint, and all 14 Socket.IO events).
+> - Extended `UserPreferences` with `getSignalingUrl()` / `saveSignalingUrl(String)` and updated `HomeViewModel` to connect to the saved signaling URL.
+> - Created `SignalingServerFragment`, `SignalingServerViewModel`, and `fragment_signaling_server.xml` with **Test connection** and **Connect & continue** actions, and wired `ProfilePhotoFragment` → `SignalingServerFragment` → `HomeFragment` in `MainActivity` (plus returning-user fallback in `SplashViewModel`/`SplashFragment`).
+> - Added `SignalingServerValidatorTest` and updated `UserPreferencesTest`, verifying `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (50/50 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `d8a6903` — `feat(ui): add SignalingServerFragment with OpenAPI compatibility validation`
+
+
 
 
 

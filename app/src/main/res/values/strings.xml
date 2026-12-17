@@ -9,7 +9,7 @@
     <string name="reg_heading">What should we call you?</string>
     <string name="reg_subtitle">Enter a display name so people in your meetings recognize you.</string>
     <string name="reg_display_name_label">Display name</string>
-    <string name="reg_display_name_hint">e.g. Sadra Izady</string>
+    <string name="reg_display_name_hint">e.g. sajee_Launcher</string>
     <string name="reg_display_name_helper">You can update this anytime before joining a call.</string>
     <string name="reg_display_name_error_empty">Please enter a display name.</string>
     <string name="reg_display_name_error_too_long">Display name must be 40 characters or less.</string>
