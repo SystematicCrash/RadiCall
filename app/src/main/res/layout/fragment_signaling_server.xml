@@ -164,7 +164,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:backgroundTint="?attr/colorSecondaryContainer"
-            android:minHeight="44dp"
+            android:minHeight="48dp"
             android:text="@string/signaling_test_button"
             android:textColor="?attr/colorOnSecondaryContainer"
             android:textSize="14sp"
