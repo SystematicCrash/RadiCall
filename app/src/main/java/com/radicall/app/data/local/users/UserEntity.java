@@ -5,6 +5,7 @@ import androidx.room.Entity;
 import androidx.room.PrimaryKey;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
@@ -34,4 +35,8 @@ public class UserEntity {
 
     @ColumnInfo(name = "online")
     private boolean online;
+
+    @Nullable
+    @ColumnInfo(name = "image")
+    private String image;
 }

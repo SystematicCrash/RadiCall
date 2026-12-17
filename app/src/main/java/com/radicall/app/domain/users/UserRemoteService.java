@@ -33,7 +33,16 @@ public interface UserRemoteService {
      * Registers the local user's presence with the signaling server and caches them locally.
      */
     @Nullable
-    User registerUser(@NotNull UUID userId, @NotNull String displayName);
+    default User registerUser(@NotNull UUID userId, @NotNull String displayName) {
+        return registerUser(userId, displayName, null);
+    }
+
+    /**
+     * Registers the local user's presence (with optional profile image) with the signaling server
+     * and caches them locally.
+     */
+    @Nullable
+    User registerUser(@NotNull UUID userId, @NotNull String displayName, @Nullable String image);
 
     /**
      * Returns the currently registered local user ID, or {@code null} if not registered.

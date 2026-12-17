@@ -36,7 +36,7 @@ public final class DatabaseModule {
     public static RadiCallDatabase provideDatabase(@ApplicationContext @NotNull Context context) {
         return Room.databaseBuilder(
                 context, RadiCallDatabase.class, RadiCallDatabase.DATABASE_NAME
-        ).build();
+        ).fallbackToDestructiveMigration().build();
     }
 
     @Provides

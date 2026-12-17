@@ -24,6 +24,7 @@ public class UserPreferences {
     static final String PREFS_NAME = "radicall_user_prefs";
     static final String KEY_USER_ID = "user_id";
     static final String KEY_DISPLAY_NAME = "display_name";
+    static final String KEY_USER_IMAGE = "user_image";
 
     private final SharedPreferences preferences;
 
@@ -73,10 +74,24 @@ public class UserPreferences {
                 .apply();
     }
 
+    @Nullable
+    public String getUserImage() {
+        String image = preferences.getString(KEY_USER_IMAGE, null);
+        return image != null && !image.isBlank() ? image : null;
+    }
+
+    public void saveUserImage(@Nullable String image) {
+        var editor = preferences.edit();
+        if (image == null || image.isBlank()) editor.remove(KEY_USER_IMAGE);
+        else editor.putString(KEY_USER_IMAGE, image);
+        editor.apply();
+    }
+
     public void clear() {
         preferences.edit()
                 .remove(KEY_USER_ID)
                 .remove(KEY_DISPLAY_NAME)
+                .remove(KEY_USER_IMAGE)
                 .apply();
     }
 }

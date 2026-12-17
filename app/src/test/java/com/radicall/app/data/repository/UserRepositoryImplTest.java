@@ -72,7 +72,8 @@ public class UserRepositoryImplTest {
             store.put(user.getUserId(), new UserEntity(
                     user.getUserId(),
                     user.getDisplayName(),
-                    user.isOnline()
+                    user.isOnline(),
+                    user.getImage()
             ));
         }
 

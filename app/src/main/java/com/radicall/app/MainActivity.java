@@ -8,11 +8,15 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
 
 import com.radicall.app.databinding.ActivityMainBinding;
 import com.radicall.app.ui.fragment.HomeFragment;
+import com.radicall.app.ui.fragment.ProfilePhotoFragment;
 import com.radicall.app.ui.fragment.RegistrationFragment;
 import com.radicall.app.ui.fragment.SplashFragment;
+
+import java.util.function.Consumer;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -38,17 +42,19 @@ public class MainActivity extends AppCompatActivity {
             return windowInsets;
         });
 
-        getSupportFragmentManager().setFragmentResultListener(
+        registerFragmentResultListener(
                 SplashFragment.RESULT_KEY_COMPLETED,
-                this,
-                (requestKey, result) -> onSplashCompleted(
+                result -> onSplashCompleted(
                         result.getBoolean(SplashFragment.EXTRA_IS_REGISTERED, false)
                 )
         );
-        getSupportFragmentManager().setFragmentResultListener(
+        registerFragmentResultListener(
                 RegistrationFragment.RESULT_KEY_REGISTERED,
-                this,
-                (requestKey, result) -> navigateTo(new HomeFragment())
+                result -> navigateTo(new ProfilePhotoFragment(), true)
+        );
+        registerFragmentResultListener(
+                ProfilePhotoFragment.RESULT_KEY_COMPLETED,
+                result -> navigateToRoot(new HomeFragment())
         );
 
         if (savedInstanceState == null) {
@@ -59,12 +65,28 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void onSplashCompleted(boolean isRegistered) {
-        navigateTo(isRegistered ? new HomeFragment() : new RegistrationFragment());
+    private void registerFragmentResultListener(
+            @NonNull String requestKey,
+            @NonNull Consumer<Bundle> onResult
+    ) {
+        getSupportFragmentManager().setFragmentResultListener(
+                requestKey,
+                this,
+                (key, result) -> onResult.accept(result)
+        );
     }
 
-    private void navigateTo(@NonNull Fragment destination) {
-        getSupportFragmentManager()
+    private void onSplashCompleted(boolean isRegistered) {
+        navigateTo(isRegistered ? new HomeFragment() : new RegistrationFragment(), false);
+    }
+
+    private void navigateToRoot(@NonNull Fragment destination) {
+        getSupportFragmentManager().popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+        navigateTo(destination, false);
+    }
+
+    private void navigateTo(@NonNull Fragment destination, boolean addToBackStack) {
+        var transaction = getSupportFragmentManager()
                 .beginTransaction()
                 .setReorderingAllowed(true)
                 .setCustomAnimations(
@@ -73,7 +95,8 @@ public class MainActivity extends AppCompatActivity {
                         R.anim.fragment_pop_enter,
                         R.anim.fragment_pop_exit
                 )
-                .replace(R.id.fragmentContainer, destination)
-                .commit();
+                .replace(R.id.fragmentContainer, destination);
+        if (addToBackStack) transaction.addToBackStack(null);
+        transaction.commit();
     }
 }

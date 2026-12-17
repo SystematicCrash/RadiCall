@@ -53,14 +53,21 @@ public class UserPreferencesTest {
         assertNull(userPreferences.getDisplayName());
 
         userPreferences.saveUser(USER_ID, "  Alex Rivera  ");
+        userPreferences.saveUserImage("base64img");
         assertTrue(userPreferences.isRegistered());
         assertEquals(USER_ID, userPreferences.getUserId());
         assertEquals("Alex Rivera", userPreferences.getDisplayName());
+        assertEquals("base64img", userPreferences.getUserImage());
 
+        userPreferences.saveUserImage(null);
+        assertNull(userPreferences.getUserImage());
+
+        userPreferences.saveUserImage("img2");
         userPreferences.clear();
         assertFalse(userPreferences.isRegistered());
         assertNull(userPreferences.getUserId());
         assertNull(userPreferences.getDisplayName());
+        assertNull(userPreferences.getUserImage());
     }
 
     @Test

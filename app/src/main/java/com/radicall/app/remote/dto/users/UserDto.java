@@ -36,12 +36,19 @@ public final class UserDto extends SocketPayload<UserDto> {
     private final boolean online;
 
     @Nullable
+    private final String image;
+
+    public UserDto(@NotNull UUID userId, @NotNull String displayName, boolean online) {
+        this(userId, displayName, online, null);
+    }
+
+    @Nullable
     public static UserDto fromJson(@Nullable Object... args) {
         return SocketPayload.fromJson(UserDto.class, args);
     }
 
     @NotNull
     public User toDomain() {
-        return new User(userId, displayName, online);
+        return new User(userId, displayName, online, image);
     }
 }

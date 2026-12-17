@@ -41,15 +41,16 @@ public class RemoteDtosTest {
 
     @Test
     public void userDtosMapToDomainAndExposeFields() {
-        var register = new RegisterRequest(ALICE_ID, "Alice");
-        var userDto = new UserDto(ALICE_ID, "Alice", true);
+        var register = new RegisterRequest(ALICE_ID, "Alice", "base64img");
+        var userDto = new UserDto(ALICE_ID, "Alice", true, "base64img");
         var update = new UsersUpdate(List.of(userDto));
 
         assertEquals(ALICE_ID, register.userId());
         assertEquals("Alice", register.displayName());
+        assertEquals("base64img", register.image());
         assertEquals(50, RegisterRequest.MAX_DISPLAY_NAME_LENGTH);
         assertEquals(userDto, update.users().get(0));
-        assertEquals(List.of(new User(ALICE_ID, "Alice", true)), update.toDomain());
+        assertEquals(List.of(new User(ALICE_ID, "Alice", true, "base64img")), update.toDomain());
     }
 
     @Test

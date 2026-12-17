@@ -35,6 +35,13 @@ public final class RegisterRequest extends SocketPayload<RegisterRequest> {
     private final String displayName;
 
     @Nullable
+    private final String image;
+
+    public RegisterRequest(@NotNull UUID userId, @NotNull String displayName) {
+        this(userId, displayName, null);
+    }
+
+    @Nullable
     public static RegisterRequest fromJson(@Nullable Object... args) {
         return SocketPayload.fromJson(RegisterRequest.class, args);
     }

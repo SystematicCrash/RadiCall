@@ -399,8 +399,8 @@ public class CallRemoteServiceImplTest {
 
         @Override
         @Nullable
-        public User registerUser(@NotNull UUID userId, @NotNull String displayName) {
-            return new User(userId, displayName, true);
+        public User registerUser(@NotNull UUID userId, @NotNull String displayName, @Nullable String image) {
+            return new User(userId, displayName, true, image);
         }
 
         @Override

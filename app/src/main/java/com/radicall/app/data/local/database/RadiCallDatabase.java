@@ -14,7 +14,7 @@ import com.radicall.app.data.local.users.UserEntity;
  */
 @Database(
         entities = {UserEntity.class, CallSessionEntity.class},
-        version = 1,
+        version = 2,
         exportSchema = true
 )
 @TypeConverters(RoomTypeConverters.class)

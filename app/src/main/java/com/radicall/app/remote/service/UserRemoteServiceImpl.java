@@ -40,19 +40,18 @@ public class UserRemoteServiceImpl implements UserRemoteService {
 
     @Override
     @Nullable
-    public User registerUser(@NotNull UUID userId, @NotNull String displayName) {
+    public User registerUser(@NotNull UUID userId, @NotNull String displayName, @Nullable String image) {
         Objects.requireNonNull(userId, "userId must not be null");
         var normalizedName = Objects.requireNonNull(
                 displayName, "displayName must not be null"
         ).trim();
+        var normalizedImage = image != null && !image.isBlank() ? image : null;
         SignalingAck ack = socketClient.emitForAck(
-                SocketIoEvent.REGISTER, new RegisterRequest(userId, normalizedName)
+                SocketIoEvent.REGISTER, new RegisterRequest(userId, normalizedName, normalizedImage)
         );
-        if (!ack.ok()) {
-            return null;
-        }
+        if (!ack.ok()) return null;
         currentUserId = userId;
-        var registeredUser = new User(userId, normalizedName, true);
+        var registeredUser = new User(userId, normalizedName, true, normalizedImage);
         userRepository.saveUser(registeredUser);
         return registeredUser;
     }

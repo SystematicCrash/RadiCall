@@ -105,6 +105,34 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `bafc8ed` — `refactor: rename project and package from SmokeMeet to ChemiCall`
 
+---
+
+### Entry 8 — Fragment Transitions, Rename to `RadiCall` & Branding Assets
+
+> [!NOTE] **Developer Prompt**
+> Add smooth fragment transition animations between `SplashFragment` and the next screen, rename the project and codebase from `ChemiCall` to `RadiCall`, update the splash banner and launcher icons with the provided assets, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added custom Material-style fragment transition animations (`fragment_enter.xml`, `fragment_exit.xml`, `fragment_pop_enter.xml`, `fragment_pop_exit.xml`) and updated `MainActivity.navigateTo` to use `setReorderingAllowed(true)` and `setCustomAnimations(...)`.
+> - Renamed packages and sources from `com.chemicall.app` to `com.radicall.app`, `ChemiCallApplication` to `RadiCallApplication`, `ChemiCallDatabase` to `RadiCallDatabase` (`radicall.db` and `app/schemas/`), `UserPreferences` (`radicall_user_prefs`), themes (`Theme.RadiCall`), `strings.xml`, `AndroidManifest.xml`, `app/build.gradle`, `settings.gradle`, `app/proguard-rules.pro`, `README.md`, and `AGENTS.md`.
+> - Updated `ic_splash_logo.png`, `ic_launcher_background.xml` (`#090E22`), `ic_launcher_foreground.png`, and `mipmap-*` `ic_launcher.png` / `ic_launcher_round.png` from the uploaded banner and icon assets, and verified `./gradlew clean testDebugUnitTest lintDebug assembleDebug` passed (43/43 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `cd5d55b` — `refactor: rename project to RadiCall, update branding assets, and add fragment transitions`
+
+---
+
+### Entry 9 — `RegistrationFragment` TODO Cleanup
+
+> [!NOTE] **Developer Prompt**
+> Resolve remaining `TODO` items in the codebase and commit them separately.
+
+> [!TIP] **Agent Response**
+> - Extracted `onContinueClicked`, `onDisplayNameEditorAction`, and `renderValidationError` in `RegistrationFragment.java`, replacing inline lambdas with method references (`this::onContinueClicked`, `this::onDisplayNameEditorAction`, `this::renderValidationError`).
+> - Verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (43/43 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `8317c63` — `refactor(ui): resolve TODOs in RegistrationFragment with method references`
+
+
 
 
 

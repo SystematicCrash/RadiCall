@@ -31,12 +31,13 @@ public class LocalMappersAndConvertersTest {
 
     @Test
     public void userEntityMapperRoundTripsDomainAndEntity() {
-        var domain = new User(ALICE_ID, "Alice", true);
+        var domain = new User(ALICE_ID, "Alice", true, "base64img");
         var entity = UserEntityMapper.INSTANCE.toEntity(domain);
 
         assertEquals(ALICE_ID, entity.getUserId());
         assertEquals("Alice", entity.getDisplayName());
         assertEquals(true, entity.isOnline());
+        assertEquals("base64img", entity.getImage());
         assertEquals(domain, UserEntityMapper.INSTANCE.toDomain(entity));
 
         var entities = UserEntityMapper.INSTANCE.toEntityList(List.of(domain));
