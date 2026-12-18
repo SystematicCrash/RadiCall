@@ -116,6 +116,7 @@
             app:boxStrokeWidth="1dp"
             app:errorEnabled="true"
             app:helperText="@string/signaling_url_helper"
+            app:helperTextEnabled="true"
             app:helperTextTextColor="?attr/colorOnSurfaceVariant"
             app:hintEnabled="false"
             app:startIconDrawable="@drawable/ic_dns"
@@ -140,10 +141,12 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:minLines="1"
+            android:alpha="0"
+            android:minLines="2"
             android:textColor="@color/status_success"
             android:textSize="13sp"
             android:visibility="invisible"
+            tools:alpha="1"
             tools:text="Compatible RadiCall signaling server verified."
             tools:visibility="visible" />
 
