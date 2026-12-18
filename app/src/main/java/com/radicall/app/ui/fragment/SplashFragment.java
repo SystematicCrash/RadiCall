@@ -10,7 +10,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
 
+import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentSplashBinding;
 import com.radicall.app.ui.viewmodel.SplashViewModel;
 
@@ -22,10 +24,6 @@ import dagger.hilt.android.AndroidEntryPoint;
  */
 @AndroidEntryPoint
 public class SplashFragment extends Fragment {
-
-    public static final String RESULT_KEY_COMPLETED = "splash_completed";
-    public static final String EXTRA_IS_REGISTERED = "is_registered";
-    public static final String EXTRA_HAS_SIGNALING_URL = "has_signaling_url";
 
     private static final long ENTER_DURATION_MS = 3200L;
     private static final long FADE_UP_DELAY_MS = 80L;
@@ -52,10 +50,15 @@ public class SplashFragment extends Fragment {
         viewModel = new ViewModelProvider(this).get(SplashViewModel.class);
         viewModel.isReady().observe(getViewLifecycleOwner(), ready -> {
             if (Boolean.TRUE.equals(ready)) {
-                var result = new Bundle();
-                result.putBoolean(EXTRA_IS_REGISTERED, viewModel.isUserRegistered());
-                result.putBoolean(EXTRA_HAS_SIGNALING_URL, viewModel.hasSignalingUrl());
-                getParentFragmentManager().setFragmentResult(RESULT_KEY_COMPLETED, result);
+                int actionId;
+                if (!viewModel.isUserRegistered()) {
+                    actionId = R.id.action_splash_to_registration;
+                } else if (viewModel.hasSignalingUrl()) {
+                    actionId = R.id.action_splash_to_home;
+                } else {
+                    actionId = R.id.action_splash_to_signaling_server;
+                }
+                NavHostFragment.findNavController(this).navigate(actionId);
             }
         });
         viewModel.startInitialization();

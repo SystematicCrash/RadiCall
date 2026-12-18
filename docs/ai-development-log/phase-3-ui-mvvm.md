@@ -176,6 +176,35 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `d8a6903` — `feat(ui): add SignalingServerFragment with OpenAPI compatibility validation`
 
+---
+
+### Entry 13 — Signaling Server UI Polish & Empty-Input Guard
+
+> [!NOTE] **Developer Prompt**
+> Fix the layout jump caused by `helperText` conflicting with error messages on `SignalingServerFragment`, render `signaling_verified_status` in green, avoid showing `signaling_testing_status` when the input is empty, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Cleared `tilSignalingUrl.setHelperText(null)` while showing an error in `SignalingServerFragment` and changed `tvValidationStatus` to `View.INVISIBLE` when idle/error to eliminate vertical layout shifts.
+> - Added `status_success` in `values/colors.xml` (`#15803D`) and `values-night/colors.xml` (`#4ADE80`) and applied it to `tvValidationStatus` on `Status.VERIFIED`.
+> - Updated `SignalingServerViewModel.validate` to reject empty/invalid URLs synchronously before entering `Status.VALIDATING`, and verified `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (50/50 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `134c4d4` — `fix(ui): prevent layout jump, style verified status green, and skip validating empty URLs`
+
+---
+
+### Entry 14 — Call History Date-Range Filtering
+
+> [!NOTE] **Developer Prompt**
+> Add date-range filtering support to call history persistence and repository layers.
+
+> [!TIP] **Agent Response**
+> - Added `findByDateRange(long fromMillis, long toMillis)` in `CallSessionDao` and `getCallHistoryByDateRange(long fromMillis, long toMillis)` in `CallSessionRepository` / `CallSessionRepositoryImpl` with `fromMillis <= toMillis` validation.
+> - Added `dateRangeFilteringRespectsInclusiveBoundsAndValidation` in `CallSessionRepositoryImplTest` and updated `CallRemoteServiceImplTest`, verifying `./gradlew testDebugUnitTest lintDebug assembleDebug` passed (51/51 JVM unit tests, 0 failures, 0 ignored; lint and debug APK build passed).
+
+**Resulting Commit:** `3a8d0f5` — `feat(calls): add date-range filtering to CallSessionDao and CallSessionRepository`
+
+
+
 
 
 

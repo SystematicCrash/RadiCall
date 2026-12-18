@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentSignalingServerBinding;
@@ -27,8 +28,6 @@ import dagger.hilt.android.AndroidEntryPoint;
  */
 @AndroidEntryPoint
 public class SignalingServerFragment extends Fragment {
-
-    public static final String RESULT_KEY_CONFIGURED = "signaling_server_configured";
 
     private FragmentSignalingServerBinding binding;
     private SignalingServerViewModel viewModel;
@@ -81,7 +80,10 @@ public class SignalingServerFragment extends Fragment {
     }
 
     private void onBackClicked(@NonNull View view) {
-        getParentFragmentManager().popBackStack();
+        var navController = NavHostFragment.findNavController(this);
+        if (!navController.popBackStack()) {
+            navController.navigate(R.id.action_signaling_server_to_profile_photo);
+        }
     }
 
     private void onConnectClicked(@NonNull View view) {
@@ -107,13 +109,13 @@ public class SignalingServerFragment extends Fragment {
     }
 
     private void renderUiState(@NonNull SignalingServerViewModel.UiState state) {
-        boolean isValidating = state.status() == SignalingServerViewModel.Status.VALIDATING;
+        boolean isValidating = state instanceof SignalingServerViewModel.UiState.Validating;
         binding.btnConnect.setEnabled(!isValidating);
         binding.btnTestConnection.setEnabled(!isValidating);
 
-        if (state.status() == SignalingServerViewModel.Status.ERROR) {
+        if (state instanceof SignalingServerViewModel.UiState.Error error) {
             binding.tilSignalingUrl.setHelperText(null);
-            binding.tilSignalingUrl.setError(state.errorMessage());
+            binding.tilSignalingUrl.setError(error.message());
             binding.tvValidationStatus.setVisibility(View.INVISIBLE);
             return;
         }
@@ -124,18 +126,19 @@ public class SignalingServerFragment extends Fragment {
             binding.tvValidationStatus.setTextColor(binding.tvSubtitle.getCurrentTextColor());
             binding.tvValidationStatus.setText(R.string.signaling_testing_status);
             binding.tvValidationStatus.setVisibility(View.VISIBLE);
-        } else if (state.status() == SignalingServerViewModel.Status.VERIFIED) {
+            binding.tilSignalingUrl.setHelperText(null);
+        } else if (state instanceof SignalingServerViewModel.UiState.Verified verified) {
             binding.tvValidationStatus.setTextColor(
                     ContextCompat.getColor(requireContext(), R.color.status_success)
             );
             binding.tvValidationStatus.setText(R.string.signaling_verified_status);
             binding.tvValidationStatus.setVisibility(View.VISIBLE);
+            if (verified.completed()) {
+                viewModel.consumeCompletedEvent();
+                NavHostFragment.findNavController(this).navigate(R.id.action_signaling_server_to_home);
+            }
         } else {
             binding.tvValidationStatus.setVisibility(View.INVISIBLE);
-        }
-
-        if (state.completed()) {
-            getParentFragmentManager().setFragmentResult(RESULT_KEY_CONFIGURED, Bundle.EMPTY);
         }
     }
 }

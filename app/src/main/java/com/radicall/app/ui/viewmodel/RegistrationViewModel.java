@@ -69,6 +69,15 @@ public class RegistrationViewModel extends ViewModel {
         registered.setValue(true);
     }
 
+    @Nullable
+    public String getSavedDisplayName() {
+        return userPreferences.getDisplayName();
+    }
+
+    public void consumeRegistrationEvent() {
+        if (Boolean.TRUE.equals(registered.getValue())) registered.setValue(false);
+    }
+
     public void clearValidationError() {
         if (validationError.getValue() != null) validationError.setValue(null);
     }

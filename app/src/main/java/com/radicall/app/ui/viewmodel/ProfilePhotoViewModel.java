@@ -77,6 +77,10 @@ public class ProfilePhotoViewModel extends ViewModel {
         completed.setValue(true);
     }
 
+    public void consumeCompletedEvent() {
+        if (Boolean.TRUE.equals(completed.getValue())) completed.setValue(false);
+    }
+
     @NotNull
     private static String encodeBitmapToBase64(@NotNull Bitmap source) {
         Bitmap scaled = scaleDown(source);

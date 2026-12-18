@@ -14,6 +14,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentRegistrationBinding;
@@ -26,8 +27,6 @@ import dagger.hilt.android.AndroidEntryPoint;
  */
 @AndroidEntryPoint
 public class RegistrationFragment extends Fragment {
-
-    public static final String RESULT_KEY_REGISTERED = "user_registered";
 
     private FragmentRegistrationBinding binding;
     private RegistrationViewModel viewModel;
@@ -47,6 +46,13 @@ public class RegistrationFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(RegistrationViewModel.class);
+        if (savedInstanceState == null) {
+            String savedName = viewModel.getSavedDisplayName();
+            if (savedName != null && binding.etDisplayName.getText() != null
+                    && binding.etDisplayName.getText().length() == 0) {
+                binding.etDisplayName.setText(savedName);
+            }
+        }
 
         binding.btnContinue.setOnClickListener(this::onContinueClicked);
         binding.etDisplayName.setOnEditorActionListener(this::onDisplayNameEditorAction);
@@ -69,7 +75,8 @@ public class RegistrationFragment extends Fragment {
 
         viewModel.isRegistered().observe(getViewLifecycleOwner(), done -> {
             if (Boolean.TRUE.equals(done)) {
-                getParentFragmentManager().setFragmentResult(RESULT_KEY_REGISTERED, Bundle.EMPTY);
+                viewModel.consumeRegistrationEvent();
+                NavHostFragment.findNavController(this).navigate(R.id.action_registration_to_profile_photo);
             }
         });
     }

@@ -21,6 +21,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentProfilePhotoBinding;
@@ -36,8 +37,6 @@ import dagger.hilt.android.AndroidEntryPoint;
  */
 @AndroidEntryPoint
 public class ProfilePhotoFragment extends Fragment {
-
-    public static final String RESULT_KEY_COMPLETED = "profile_photo_completed";
 
     private FragmentProfilePhotoBinding binding;
     private ProfilePhotoViewModel viewModel;
@@ -97,7 +96,10 @@ public class ProfilePhotoFragment extends Fragment {
     }
 
     private void onBackClicked(@NonNull View view) {
-        getParentFragmentManager().popBackStack();
+        var navController = NavHostFragment.findNavController(this);
+        if (!navController.popBackStack()) {
+            navController.navigate(R.id.action_profile_photo_to_registration);
+        }
     }
 
     private void onSkipClicked(@NonNull View view) {
@@ -163,7 +165,8 @@ public class ProfilePhotoFragment extends Fragment {
 
     private void onCompletedChanged(@Nullable Boolean completed) {
         if (Boolean.TRUE.equals(completed)) {
-            getParentFragmentManager().setFragmentResult(RESULT_KEY_COMPLETED, Bundle.EMPTY);
+            viewModel.consumeCompletedEvent();
+            NavHostFragment.findNavController(this).navigate(R.id.action_profile_photo_to_signaling_server);
         }
     }
 

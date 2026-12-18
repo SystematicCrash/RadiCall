@@ -14,6 +14,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentHomeBinding;
@@ -113,6 +114,10 @@ public class HomeFragment extends Fragment {
     private boolean onNavItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
         if (id == R.id.nav_people) return true;
+        if (id == R.id.nav_recents) {
+            NavHostFragment.findNavController(this).navigate(R.id.action_home_to_recents);
+            return true;
+        }
         Toast.makeText(
                 requireContext(),
                 getString(R.string.home_tab_coming_soon, item.getTitle()),

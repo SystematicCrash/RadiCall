@@ -25,25 +25,24 @@ import dagger.hilt.android.lifecycle.HiltViewModel;
 @HiltViewModel
 public class SignalingServerViewModel extends ViewModel {
 
-    public enum Status {
-        IDLE,
-        VALIDATING,
-        VERIFIED,
-        ERROR
-    }
+    public sealed interface UiState permits UiState.Idle, UiState.Validating, UiState.Verified, UiState.Error {
+        record Idle() implements UiState {
+        }
 
-    public record UiState(
-            @NotNull Status status,
-            @Nullable String errorMessage,
-            boolean completed
-    ) {
+        record Validating() implements UiState {
+        }
+
+        record Verified(boolean completed) implements UiState {
+        }
+
+        record Error(@Nullable String message) implements UiState {
+        }
     }
 
     private final UserPreferences userPreferences;
     private final SignalingServerValidator validator;
     private final ExecutorService executor;
-    private final MutableLiveData<UiState> uiState =
-            new MutableLiveData<>(new UiState(Status.IDLE, null, false));
+    private final MutableLiveData<UiState> uiState = new MutableLiveData<>(new UiState.Idle());
 
     @Inject
     public SignalingServerViewModel(
@@ -83,8 +82,15 @@ public class SignalingServerViewModel extends ViewModel {
 
     public void clearError() {
         UiState current = uiState.getValue();
-        if (current != null && (current.status() == Status.ERROR || current.status() == Status.VERIFIED)) {
-            uiState.setValue(new UiState(Status.IDLE, null, false));
+        if (current instanceof UiState.Error || current instanceof UiState.Verified) {
+            uiState.setValue(new UiState.Idle());
+        }
+    }
+
+    public void consumeCompletedEvent() {
+        UiState current = uiState.getValue();
+        if (current instanceof UiState.Verified verified && verified.completed()) {
+            uiState.setValue(new UiState.Verified(false));
         }
     }
 
@@ -97,21 +103,21 @@ public class SignalingServerViewModel extends ViewModel {
     private void validate(@Nullable String rawUrl, boolean persistAndComplete) {
         if (SignalingServerValidator.normalizeUrl(rawUrl) == null) {
             var invalidResult = validator.validateServer(rawUrl);
-            uiState.setValue(new UiState(Status.ERROR, invalidResult.errorMessage(), false));
+            uiState.setValue(new UiState.Error(invalidResult.errorMessage()));
             return;
         }
-        uiState.setValue(new UiState(Status.VALIDATING, null, false));
+        uiState.setValue(new UiState.Validating());
         executor.execute(() -> {
             var result = validator.validateServer(rawUrl);
             if (!result.compatible() || result.normalizedUrl() == null) {
-                uiState.postValue(new UiState(Status.ERROR, result.errorMessage(), false));
+                uiState.postValue(new UiState.Error(result.errorMessage()));
                 return;
             }
             if (persistAndComplete) {
                 userPreferences.saveSignalingUrl(result.normalizedUrl());
-                uiState.postValue(new UiState(Status.VERIFIED, null, true));
+                uiState.postValue(new UiState.Verified(true));
             } else {
-                uiState.postValue(new UiState(Status.VERIFIED, null, false));
+                uiState.postValue(new UiState.Verified(false));
             }
         });
     }

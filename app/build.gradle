@@ -61,6 +61,8 @@ dependencies {
     implementation libs.socket.io.client
     implementation libs.jackson.databind
     implementation libs.stream.webrtc.android
+    implementation libs.navigation.fragment
+    implementation libs.navigation.ui
     compileOnly libs.lombok
     annotationProcessor libs.lombok
     annotationProcessor libs.lombok.mapstruct.binding

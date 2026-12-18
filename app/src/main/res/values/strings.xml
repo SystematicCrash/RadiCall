@@ -56,5 +56,22 @@
     <string name="home_nav_settings">Settings</string>
     <string name="home_tab_coming_soon">%1$s screen coming soon.</string>
     <string name="home_calling_format">Calling %1$s…</string>
+
+    <string name="recents_heading">Recents</string>
+    <string name="recents_refresh_cd">Refresh call history</string>
+    <string name="recents_filter_all">All</string>
+    <string name="recents_filter_today">Today</string>
+    <string name="recents_filter_week">This week</string>
+    <string name="recents_filter_month">This month</string>
+    <string name="recents_count_single">1 call</string>
+    <string name="recents_count_plural">%1$d calls</string>
+    <string name="recents_status_missed">Missed</string>
+    <string name="recents_status_canceled">Canceled</string>
+    <string name="recents_status_ringing">Ringing</string>
+    <string name="recents_status_active">In call</string>
+    <string name="recents_call_back_cd">Video call %1$s</string>
+    <string name="recents_empty_title">No calls yet</string>
+    <string name="recents_empty_subtitle">Your recent calls for this period will appear here.</string>
+
     <string name="signaling_server_url" translatable="false">http://10.0.2.2:3000</string>
 </resources>
