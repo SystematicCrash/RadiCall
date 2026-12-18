@@ -3,6 +3,11 @@ package com.radicall.app.ui.util;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.util.Base64;
+import android.view.View;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import com.radicall.app.R;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -38,6 +43,30 @@ public final class AvatarUtils {
             return BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
         } catch (IllegalArgumentException ignored) {
             return null;
+        }
+    }
+
+    /**
+     * Binds a user's display name initials and optional Base64 avatar into a profile button.
+     */
+    public static void bindSelfProfile(
+            @NotNull View container,
+            @NotNull ImageView avatarView,
+            @NotNull TextView initialsView,
+            @NotNull String displayName,
+            @Nullable String base64Image
+    ) {
+        container.setContentDescription(container.getContext().getString(R.string.home_profile_cd, displayName));
+        initialsView.setText(getInitials(displayName));
+
+        var avatar = decodeBase64(base64Image);
+        if (avatar != null) {
+            avatarView.setImageBitmap(avatar);
+            avatarView.setVisibility(View.VISIBLE);
+            initialsView.setVisibility(View.GONE);
+        } else {
+            avatarView.setVisibility(View.GONE);
+            initialsView.setVisibility(View.VISIBLE);
         }
     }
 }

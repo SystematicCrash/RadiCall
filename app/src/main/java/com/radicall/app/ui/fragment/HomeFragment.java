@@ -1,11 +1,9 @@
 package com.radicall.app.ui.fragment;
 
-import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
@@ -14,7 +12,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentHomeBinding;
@@ -55,7 +52,13 @@ public class HomeFragment extends Fragment {
         adapter = new UserDirectoryAdapter(this::onCallUserClicked);
         binding.rvUsers.setAdapter(adapter);
 
-        bindSelfProfile();
+        AvatarUtils.bindSelfProfile(
+                binding.btnSelfProfile,
+                binding.ivSelfAvatar,
+                binding.tvSelfInitials,
+                viewModel.getSelfDisplayName(),
+                viewModel.getSelfImage()
+        );
         binding.btnRefresh.setOnClickListener(this::onRefreshClicked);
         binding.etSearch.addTextChangedListener(new TextWatcher() {
             @Override
@@ -71,7 +74,6 @@ public class HomeFragment extends Fragment {
             public void afterTextChanged(Editable s) {
             }
         });
-        binding.bottomNavigation.setOnItemSelectedListener(this::onNavItemSelected);
 
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
         viewModel.startSession(getString(R.string.signaling_server_url));
@@ -81,22 +83,6 @@ public class HomeFragment extends Fragment {
     public void onDestroyView() {
         super.onDestroyView();
         binding = null;
-    }
-
-    private void bindSelfProfile() {
-        String displayName = viewModel.getSelfDisplayName();
-        binding.btnSelfProfile.setContentDescription(getString(R.string.home_profile_cd, displayName));
-        binding.tvSelfInitials.setText(AvatarUtils.getInitials(displayName));
-
-        Bitmap avatar = AvatarUtils.decodeBase64(viewModel.getSelfImage());
-        if (avatar != null) {
-            binding.ivSelfAvatar.setImageBitmap(avatar);
-            binding.ivSelfAvatar.setVisibility(View.VISIBLE);
-            binding.tvSelfInitials.setVisibility(View.GONE);
-        } else {
-            binding.ivSelfAvatar.setVisibility(View.GONE);
-            binding.tvSelfInitials.setVisibility(View.VISIBLE);
-        }
     }
 
     private void onRefreshClicked(@NonNull View view) {
@@ -109,21 +95,6 @@ public class HomeFragment extends Fragment {
                 getString(R.string.home_calling_format, user.displayName()),
                 Toast.LENGTH_SHORT
         ).show();
-    }
-
-    private boolean onNavItemSelected(@NonNull MenuItem item) {
-        int id = item.getItemId();
-        if (id == R.id.nav_people) return true;
-        if (id == R.id.nav_recents) {
-            NavHostFragment.findNavController(this).navigate(R.id.action_home_to_recents);
-            return true;
-        }
-        Toast.makeText(
-                requireContext(),
-                getString(R.string.home_tab_coming_soon, item.getTitle()),
-                Toast.LENGTH_SHORT
-        ).show();
-        return false;
     }
 
     private void renderUiState(@NonNull HomeViewModel.UiState state) {

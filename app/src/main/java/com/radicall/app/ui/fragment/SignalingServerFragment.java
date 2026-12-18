@@ -135,7 +135,7 @@ public class SignalingServerFragment extends Fragment {
             binding.tvValidationStatus.setVisibility(View.VISIBLE);
             if (verified.completed()) {
                 viewModel.consumeCompletedEvent();
-                NavHostFragment.findNavController(this).navigate(R.id.action_signaling_server_to_home);
+                NavHostFragment.findNavController(this).navigate(R.id.action_signaling_server_to_main_tabs);
             }
         } else {
             binding.tvValidationStatus.setVisibility(View.INVISIBLE);

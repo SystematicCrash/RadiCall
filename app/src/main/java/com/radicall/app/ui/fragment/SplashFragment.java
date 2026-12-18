@@ -53,10 +53,10 @@ public class SplashFragment extends Fragment {
                 int actionId;
                 if (!viewModel.isUserRegistered()) {
                     actionId = R.id.action_splash_to_registration;
-                } else if (viewModel.hasSignalingUrl()) {
-                    actionId = R.id.action_splash_to_home;
-                } else {
+                } else if (!viewModel.hasSignalingUrl()) {
                     actionId = R.id.action_splash_to_signaling_server;
+                } else {
+                    actionId = R.id.action_splash_to_main_tabs;
                 }
                 NavHostFragment.findNavController(this).navigate(actionId);
             }

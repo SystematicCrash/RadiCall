@@ -13,6 +13,7 @@ import androidx.navigation.fragment.FragmentNavigator;
 
 import com.radicall.app.R;
 import com.radicall.app.ui.fragment.HomeFragment;
+import com.radicall.app.ui.fragment.MainTabsFragment;
 import com.radicall.app.ui.fragment.ProfilePhotoFragment;
 import com.radicall.app.ui.fragment.RecentsFragment;
 import com.radicall.app.ui.fragment.RegistrationFragment;
@@ -20,7 +21,7 @@ import com.radicall.app.ui.fragment.SignalingServerFragment;
 import com.radicall.app.ui.fragment.SplashFragment;
 
 /**
- * Programmatic Jetpack Navigation graph defining all fragment destinations,
+ * Programmatic Jetpack Navigation graphs defining all fragment destinations,
  * connections, back-stack policies, and transition animations.
  */
 public final class AppNavGraph {
@@ -29,8 +30,7 @@ public final class AppNavGraph {
     }
 
     /**
-     * Builds the application's root {@link NavGraph} using the supplied {@link NavController}'s
-     * navigator provider.
+     * Builds the application's root {@link NavGraph} for {@link com.radicall.app.MainActivity}.
      */
     @NonNull
     public static NavGraph create(@NonNull NavController navController) {
@@ -51,29 +51,48 @@ public final class AppNavGraph {
         var signalingServer = createDestination(
                 fragmentNavigator, R.id.dest_signaling_server, SignalingServerFragment.class
         );
-        var home = createDestination(fragmentNavigator, R.id.dest_home, HomeFragment.class);
-        var recents = createDestination(fragmentNavigator, R.id.dest_recents, RecentsFragment.class);
+        var mainTabs = createDestination(
+                fragmentNavigator, R.id.dest_main_tabs, MainTabsFragment.class
+        );
 
-        connect(splash, R.id.action_splash_to_registration, R.id.dest_registration, R.id.dest_splash, true, false);
-        connect(splash, R.id.action_splash_to_signaling_server, R.id.dest_signaling_server, R.id.dest_splash, true, false);
-        connect(splash, R.id.action_splash_to_home, R.id.dest_home, R.id.dest_splash, true, false);
+        connect(splash, R.id.action_splash_to_registration, R.id.dest_registration, R.id.dest_splash, true);
+        connect(splash, R.id.action_splash_to_signaling_server, R.id.dest_signaling_server, R.id.dest_splash, true);
+        connect(splash, R.id.action_splash_to_main_tabs, R.id.dest_main_tabs, R.id.dest_splash, true);
 
         connect(registration, R.id.action_registration_to_profile_photo, R.id.dest_profile_photo);
         connect(profilePhoto, R.id.action_profile_photo_to_signaling_server, R.id.dest_signaling_server);
-        connect(profilePhoto, R.id.action_profile_photo_to_registration, R.id.dest_registration, R.id.dest_profile_photo, true, false);
-        connect(signalingServer, R.id.action_signaling_server_to_home, R.id.dest_home, R.id.nav_graph, true, false);
-        connect(signalingServer, R.id.action_signaling_server_to_profile_photo, R.id.dest_profile_photo, R.id.dest_signaling_server, true, false);
-
-        connect(home, R.id.action_home_to_recents, R.id.dest_recents, R.id.dest_home, true, true);
-        connect(recents, R.id.action_recents_to_home, R.id.dest_home, R.id.dest_recents, true, true);
+        connect(profilePhoto, R.id.action_profile_photo_to_registration, R.id.dest_registration, R.id.dest_profile_photo, true);
+        connect(signalingServer, R.id.action_signaling_server_to_main_tabs, R.id.dest_main_tabs, R.id.nav_graph, true);
+        connect(signalingServer, R.id.action_signaling_server_to_profile_photo, R.id.dest_profile_photo, R.id.dest_signaling_server, true);
 
         graph.addDestination(splash);
         graph.addDestination(registration);
         graph.addDestination(profilePhoto);
         graph.addDestination(signalingServer);
+        graph.addDestination(mainTabs);
+        graph.setStartDestination(R.id.dest_splash);
+
+        return graph;
+    }
+
+    /**
+     * Builds the nested {@link NavGraph} for the bottom-navigation tabs inside {@link MainTabsFragment}.
+     */
+    @NonNull
+    public static NavGraph createTabsGraph(@NonNull NavController navController) {
+        var provider = navController.getNavigatorProvider();
+        var fragmentNavigator = provider.getNavigator(FragmentNavigator.class);
+        var graphNavigator = provider.getNavigator(NavGraphNavigator.class);
+
+        var graph = new NavGraph(graphNavigator);
+        graph.setId(R.id.tabs_nav_graph);
+
+        var home = createDestination(fragmentNavigator, R.id.dest_home, HomeFragment.class);
+        var recents = createDestination(fragmentNavigator, R.id.dest_recents, RecentsFragment.class);
+
         graph.addDestination(home);
         graph.addDestination(recents);
-        graph.setStartDestination(R.id.dest_splash);
+        graph.setStartDestination(R.id.dest_home);
 
         return graph;
     }
@@ -95,7 +114,7 @@ public final class AppNavGraph {
             @IdRes int actionId,
             @IdRes int destinationId
     ) {
-        connect(source, actionId, destinationId, 0, false, false);
+        connect(source, actionId, destinationId, 0, false);
     }
 
     private static void connect(
@@ -103,22 +122,16 @@ public final class AppNavGraph {
             @IdRes int actionId,
             @IdRes int destinationId,
             @IdRes int popUpToId,
-            boolean inclusive,
-            boolean singleTop
+            boolean inclusive
     ) {
-        var optionsBuilder = defaultAnimationsBuilder().setLaunchSingleTop(singleTop);
-        if (popUpToId != 0) {
-            optionsBuilder.setPopUpTo(popUpToId, inclusive);
-        }
-        source.putAction(actionId, new NavAction(destinationId, optionsBuilder.build()));
-    }
-
-    @NonNull
-    private static NavOptions.Builder defaultAnimationsBuilder() {
-        return new NavOptions.Builder()
+        var optionsBuilder = new NavOptions.Builder()
                 .setEnterAnim(R.anim.fragment_enter)
                 .setExitAnim(R.anim.fragment_exit)
                 .setPopEnterAnim(R.anim.fragment_pop_enter)
                 .setPopExitAnim(R.anim.fragment_pop_exit);
+        if (popUpToId != 0) {
+            optionsBuilder.setPopUpTo(popUpToId, inclusive);
+        }
+        source.putAction(actionId, new NavAction(destinationId, optionsBuilder.build()));
     }
 }

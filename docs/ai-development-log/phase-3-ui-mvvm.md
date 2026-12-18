@@ -203,6 +203,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `3a8d0f5` — `feat(calls): add date-range filtering to CallSessionDao and CallSessionRepository`
 
+---
+
+### Entry 15 — Programmatic Jetpack Navigation
+
+> [!NOTE] **Developer Prompt**
+> I realized that using fragment transactions for navigation is error-prone and boilerplate, and it is a better idea to use Jetpack Navigation for fragments. Add the required dependencies for Jetpack Navigation, define the navigation graph programmatically, and define nodes and their connections correctly to ensure smooth navigation with the desired transition animations. Commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added Jetpack Navigation dependencies (`navigation-fragment` and `navigation-ui` `2.10.2`) in `gradle/libs.versions.toml` and `app/build.gradle`.
+> - Defined stable destination and action IDs in `app/src/main/res/values/ids.xml`, switched `activity_main.xml` to host `NavHostFragment` (`app:defaultNavHost="true"`), and created `AppNavGraph` to programmatically build the `NavGraph` with `fragment_enter`, `fragment_exit`, `fragment_pop_enter`, and `fragment_pop_exit` animations and back-stack/single-top rules.
+> - Updated `MainActivity` and all six fragments (`SplashFragment`, `RegistrationFragment`, `ProfilePhotoFragment`, `SignalingServerFragment`, `HomeFragment`, `RecentsFragment`) to navigate via `NavController`, removing manual fragment transactions and result listeners, and verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `bff2157` — `feat(ui): add Recents screen and migrate to programmatic Jetpack Navigation`
+
 
 
 
