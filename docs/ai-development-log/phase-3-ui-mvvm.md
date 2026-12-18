@@ -217,6 +217,21 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `bff2157` — `feat(ui): add Recents screen and migrate to programmatic Jetpack Navigation`
 
+---
+
+### Entry 16 — Shared Bottom Navigation Shell & Avatar Helper
+
+> [!NOTE] **Developer Prompt**
+> Extract the `BottomNavigationView` into a separate fragment so it acts as a single source of truth and is easier to manage, resolve the `TODO` comment about duplicated self-profile binding between `HomeFragment` and `RecentsFragment`, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `MainTabsFragment` and `fragment_main_tabs.xml` hosting a nested `NavHostFragment` and a single shared `BottomNavigationView`, synced with `OnDestinationChangedListener`.
+> - Updated `AppNavGraph` and `ids.xml` to route onboarding (`SplashFragment` and `SignalingServerFragment`) to `dest_main_tabs` and define `AppNavGraph.createTabsGraph(...)` for `dest_home` and `dest_recents`.
+> - Removed the duplicated `BottomNavigationView`, divider, and tab-selection logic from `HomeFragment`, `fragment_home.xml`, `RecentsFragment`, and `fragment_recents.xml`.
+> - Extracted `AvatarUtils.bindSelfProfile(...)` and replaced the duplicated `bindSelfProfile()` methods (and `TODO`) in `HomeFragment` and `RecentsFragment`, verifying `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `242925a` — `refactor(ui): extract MainTabsFragment shell and shared AvatarUtils.bindSelfProfile`
+
 
 
 

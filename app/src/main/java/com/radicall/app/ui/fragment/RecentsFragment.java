@@ -19,9 +19,9 @@ import com.google.android.material.button.MaterialButton;
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentRecentsBinding;
 import com.radicall.app.ui.adapter.RecentsAdapter;
-import com.radicall.app.ui.util.AvatarUtils;
 import com.radicall.app.ui.viewmodel.RecentsViewModel;
 import com.radicall.app.ui.viewmodel.RecentsViewModel.TimeFilter;
+import com.radicall.app.ui.viewmodel.TopBarViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -50,24 +50,23 @@ public class RecentsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(RecentsViewModel.class);
+        var topBarViewModel = new ViewModelProvider(requireActivity()).get(TopBarViewModel.class);
 
         adapter = new RecentsAdapter(this::onCallBackClicked);
         binding.rvRecents.setAdapter(adapter);
 
-        AvatarUtils.bindSelfProfile(
-                binding.btnSelfProfile,
-                binding.ivSelfAvatar,
-                binding.tvSelfInitials,
-                viewModel.getSelfDisplayName(),
-                viewModel.getSelfImage()
-        );
-        binding.btnRefresh.setOnClickListener(this::onRefreshClicked);
         binding.chipAll.setOnClickListener(v -> viewModel.setFilter(TimeFilter.ALL));
         binding.chipToday.setOnClickListener(v -> viewModel.setFilter(TimeFilter.TODAY));
         binding.chipWeek.setOnClickListener(v -> viewModel.setFilter(TimeFilter.THIS_WEEK));
         binding.chipMonth.setOnClickListener(v -> viewModel.setFilter(TimeFilter.THIS_MONTH));
 
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
+        topBarViewModel.refreshRequested().observe(getViewLifecycleOwner(), requested -> {
+            if (Boolean.TRUE.equals(requested)) {
+                topBarViewModel.consumeRefreshEvent();
+                viewModel.refresh();
+            }
+        });
         viewModel.refresh();
     }
 
@@ -75,10 +74,6 @@ public class RecentsFragment extends Fragment {
     public void onDestroyView() {
         super.onDestroyView();
         binding = null;
-    }
-
-    private void onRefreshClicked(@NonNull View view) {
-        viewModel.refresh();
     }
 
     private void onCallBackClicked(@NonNull RecentsViewModel.CallHistoryItem item) {

@@ -17,8 +17,8 @@ import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentHomeBinding;
 import com.radicall.app.domain.users.User;
 import com.radicall.app.ui.adapter.UserDirectoryAdapter;
-import com.radicall.app.ui.util.AvatarUtils;
 import com.radicall.app.ui.viewmodel.HomeViewModel;
+import com.radicall.app.ui.viewmodel.TopBarViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -48,18 +48,11 @@ public class HomeFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(HomeViewModel.class);
+        var topBarViewModel = new ViewModelProvider(requireActivity()).get(TopBarViewModel.class);
 
         adapter = new UserDirectoryAdapter(this::onCallUserClicked);
         binding.rvUsers.setAdapter(adapter);
 
-        AvatarUtils.bindSelfProfile(
-                binding.btnSelfProfile,
-                binding.ivSelfAvatar,
-                binding.tvSelfInitials,
-                viewModel.getSelfDisplayName(),
-                viewModel.getSelfImage()
-        );
-        binding.btnRefresh.setOnClickListener(this::onRefreshClicked);
         binding.etSearch.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -76,6 +69,12 @@ public class HomeFragment extends Fragment {
         });
 
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
+        topBarViewModel.refreshRequested().observe(getViewLifecycleOwner(), requested -> {
+            if (Boolean.TRUE.equals(requested)) {
+                topBarViewModel.consumeRefreshEvent();
+                viewModel.refresh();
+            }
+        });
         viewModel.startSession(getString(R.string.signaling_server_url));
     }
 
@@ -83,10 +82,6 @@ public class HomeFragment extends Fragment {
     public void onDestroyView() {
         super.onDestroyView();
         binding = null;
-    }
-
-    private void onRefreshClicked(@NonNull View view) {
-        viewModel.refresh();
     }
 
     private void onCallUserClicked(@NonNull User user) {
