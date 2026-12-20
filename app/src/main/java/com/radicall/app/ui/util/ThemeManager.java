@@ -1,7 +1,6 @@
 package com.radicall.app.ui.util;
 
 import android.app.Activity;
-import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.BitmapDrawable;
@@ -46,7 +45,7 @@ public final class ThemeManager {
     /**
      * Applies the DayNight mode corresponding to {@code mode} ({@code light}, {@code dark}, or {@code system}).
      */
-    public static void applyAppearanceMode(@NonNull Context context, @NonNull String mode) {
+    public static void applyAppearanceMode(@NonNull String mode) {
         int appCompatMode = switch (mode) {
             case UserPreferences.MODE_LIGHT -> AppCompatDelegate.MODE_NIGHT_NO;
             case UserPreferences.MODE_DARK -> AppCompatDelegate.MODE_NIGHT_YES;

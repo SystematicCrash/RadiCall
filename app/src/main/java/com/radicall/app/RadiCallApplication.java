@@ -17,6 +17,6 @@ public class RadiCallApplication extends Application {
     public void onCreate() {
         super.onCreate();
         var preferences = new UserPreferences(this);
-        ThemeManager.applyAppearanceMode(this, preferences.getAppearanceMode());
+        ThemeManager.applyAppearanceMode(preferences.getAppearanceMode());
     }
 }

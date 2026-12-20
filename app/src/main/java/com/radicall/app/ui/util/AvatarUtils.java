@@ -1,7 +1,11 @@
 package com.radicall.app.ui.util;
 
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.ImageDecoder;
+import android.net.Uri;
+import android.os.Build;
 import android.util.Base64;
 import android.view.View;
 import android.widget.ImageView;
@@ -13,6 +17,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.Locale;
 
 /**
@@ -71,6 +76,24 @@ public final class AvatarUtils {
         } else {
             avatarView.setVisibility(View.GONE);
             initialsView.setVisibility(View.VISIBLE);
+        }
+    }
+
+    /**
+     * Decodes a gallery {@link Uri} into a {@link Bitmap} using {@link ImageDecoder} on API 28+
+     * and {@link BitmapFactory} on older devices.
+     */
+    @NotNull
+    public static Bitmap decodeUri(@NotNull Context context, @NotNull Uri uri) throws IOException {
+        var resolver = context.getContentResolver();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            return ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri));
+        }
+        try (var stream = resolver.openInputStream(uri)) {
+            if (stream == null) throw new IOException("Unable to open image stream");
+            Bitmap bitmap = BitmapFactory.decodeStream(stream);
+            if (bitmap == null) throw new IOException("Unable to decode image stream");
+            return bitmap;
         }
     }
 

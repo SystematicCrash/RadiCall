@@ -260,6 +260,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `de604fd` — `fix(ui): eliminate layout jump and animate validation status on SignalingServerFragment`
 
+---
+
+### Entry 19 — Settings Screen, Live Theme Switching & Signaling Validation
+
+> [!NOTE] **Developer Prompt**
+> Implement the Settings screen matching the provided design, with immediate theme and appearance mode switching, smooth in-place color crossfade without hiding the screen, a pill-shaped signaling status badge, and a verification status view with the same helper text and animations as the signaling server screen, then commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added theme palette (`cyberpunk`, `crimson`, `arctic`) and appearance mode (`light`, `dark`, `system`) persistence in `UserPreferences`, explicit `.Light` and `.Dark` theme styles in `values/themes.xml`, and `ThemeManager` with window-snapshot crossfade (`prepareThemeTransition` / `playPendingTransition`) wired into `RadiCallApplication` and `MainActivity`.
+> - Added `SettingsFragment`, `fragment_settings.xml`, and `SettingsViewModel` with profile photo/name editing (synced via `TopBarViewModel.profileVersion()`), immediate theme/mode switching, pill-shaped `bg_pill_container` status badge, and `SignalingServerValidator` verification with `ViewUtils.setStatusVisible(...)` and `TransitionManager` animations.
+> - Extracted `AvatarUtils.encodeBitmapToBase64(...)` and `ViewUtils.setStatusVisible(...)` to share across `ProfilePhotoViewModel`, `SignalingServerFragment`, and `SettingsFragment`, registered `dest_settings` in `AppNavGraph` and `MainTabsFragment` (fixing tab back-transition via `popUpTo(R.id.tabs_nav_graph, true)`), and verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `2574cc5` — `feat(ui): implement SettingsFragment with live theme switching and signaling validation`
+
 
 
 

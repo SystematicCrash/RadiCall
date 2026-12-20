@@ -1,14 +1,8 @@
 package com.radicall.app.ui.fragment;
 
-import android.Manifest;
-import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Color;
-import android.graphics.ImageDecoder;
-import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -19,9 +13,6 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.PickVisualMediaRequest;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
@@ -36,13 +27,12 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.radicall.app.R;
 import com.radicall.app.data.local.preferences.UserPreferences;
 import com.radicall.app.databinding.FragmentSettingsBinding;
+import com.radicall.app.ui.util.AvatarPicker;
 import com.radicall.app.ui.util.AvatarUtils;
 import com.radicall.app.ui.util.ThemeManager;
 import com.radicall.app.ui.util.ViewUtils;
 import com.radicall.app.ui.viewmodel.SettingsViewModel;
 import com.radicall.app.ui.viewmodel.TopBarViewModel;
-
-import java.io.IOException;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -56,25 +46,7 @@ public class SettingsFragment extends Fragment {
     private FragmentSettingsBinding binding;
     private SettingsViewModel viewModel;
     private TopBarViewModel topBarViewModel;
-
-    // TODO Duplicated between ProfilePhotoFragment and this Fragment
-    private final ActivityResultLauncher<PickVisualMediaRequest> pickMediaLauncher =
-            registerForActivityResult(
-                    new ActivityResultContracts.PickVisualMedia(),
-                    this::onGalleryImagePicked
-            );
-
-    private final ActivityResultLauncher<Void> takePhotoLauncher =
-            registerForActivityResult(
-                    new ActivityResultContracts.TakePicturePreview(),
-                    this::onCameraPhotoCaptured
-            );
-
-    private final ActivityResultLauncher<String> cameraPermissionLauncher =
-            registerForActivityResult(
-                    new ActivityResultContracts.RequestPermission(),
-                    this::onCameraPermissionResult
-            );
+    private final AvatarPicker avatarPicker = new AvatarPicker(this, this::onNewAvatarBitmap);
 
     @Nullable
     @Override
@@ -200,7 +172,7 @@ public class SettingsFragment extends Fragment {
         viewModel.saveAppearanceMode(mode);
         renderAppearanceSelection(mode);
         ThemeManager.prepareThemeTransition(requireActivity());
-        ThemeManager.applyAppearanceMode(requireContext(), mode);
+        ThemeManager.applyAppearanceMode(mode);
         if (binding != null) {
             binding.getRoot().postDelayed(ThemeManager::clearPendingTransition, 300L);
         }
@@ -343,65 +315,15 @@ public class SettingsFragment extends Fragment {
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.settings_photo_picker_title)
                 .setItems(options, (dialog, which) -> {
-                    if (which == 0) {
-                        pickMediaLauncher.launch(new PickVisualMediaRequest.Builder()
-                                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
-                                .build());
-                    } else if (ContextCompat.checkSelfPermission(
-                            requireContext(), Manifest.permission.CAMERA
-                    ) == PackageManager.PERMISSION_GRANTED) {
-                        takePhotoLauncher.launch(null);
-                    } else {
-                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
-                    }
+                    if (which == 0) avatarPicker.pickFromGallery();
+                    else avatarPicker.captureWithCamera();
                 })
                 .show();
-    }
-
-    private void onCameraPermissionResult(boolean granted) {
-        if (granted) {
-            takePhotoLauncher.launch(null);
-        } else {
-            Toast.makeText(
-                    requireContext(),
-                    R.string.profile_photo_camera_permission_denied,
-                    Toast.LENGTH_SHORT
-            ).show();
-        }
-    }
-
-    private void onGalleryImagePicked(@Nullable Uri uri) {
-        if (uri == null) return;
-        try {
-            Bitmap bitmap = decodeUri(uri);
-            onNewAvatarBitmap(bitmap);
-        } catch (IOException e) {
-            Toast.makeText(requireContext(), R.string.profile_photo_load_failed, Toast.LENGTH_SHORT)
-                    .show();
-        }
-    }
-
-    private void onCameraPhotoCaptured(@Nullable Bitmap bitmap) {
-        if (bitmap != null) onNewAvatarBitmap(bitmap);
     }
 
     private void onNewAvatarBitmap(@NonNull Bitmap bitmap) {
         viewModel.saveAvatar(bitmap);
         renderAvatar(viewModel.getDisplayName(), viewModel.getUserImage());
         topBarViewModel.notifyProfileUpdated();
-    }
-
-    @NonNull
-    private Bitmap decodeUri(@NonNull Uri uri) throws IOException {
-        var resolver = requireContext().getContentResolver();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            return ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri));
-        }
-        try (var stream = resolver.openInputStream(uri)) {
-            if (stream == null) throw new IOException("Unable to open image stream");
-            Bitmap bitmap = BitmapFactory.decodeStream(stream);
-            if (bitmap == null) throw new IOException("Unable to decode image stream");
-            return bitmap;
-        }
     }
 }
