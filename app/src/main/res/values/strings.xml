@@ -73,5 +73,28 @@
     <string name="recents_empty_title">No calls yet</string>
     <string name="recents_empty_subtitle">Your recent calls for this period will appear here.</string>
 
+    <string name="settings_heading">Settings</string>
+    <string name="settings_section_profile">Profile</string>
+    <string name="settings_profile_photo_label">Profile photo</string>
+    <string name="settings_change_photo">Change</string>
+    <string name="settings_display_name_label">Display name</string>
+    <string name="settings_display_name_hint">Enter display name</string>
+    <string name="settings_section_theme">Preferred theme</string>
+    <string name="settings_theme_cyberpunk">Cyberpunk Violet</string>
+    <string name="settings_theme_crimson">Crimson Obsidian</string>
+    <string name="settings_theme_arctic">Arctic Slate</string>
+    <string name="settings_mode_light">Light</string>
+    <string name="settings_mode_dark">Dark</string>
+    <string name="settings_mode_system">System</string>
+    <string name="settings_section_signaling">WebRTC signaling</string>
+    <string name="settings_signaling_connected">Connected</string>
+    <string name="settings_signaling_not_configured">Not set</string>
+    <string name="settings_signaling_url_label">Signaling server address</string>
+    <string name="settings_save_button">Save settings</string>
+    <string name="settings_saved_toast">Settings saved</string>
+    <string name="settings_photo_picker_title">Update profile photo</string>
+    <string name="settings_photo_gallery">Choose from gallery</string>
+    <string name="settings_photo_camera">Take a photo</string>
+
     <string name="signaling_server_url" translatable="false">http://10.0.2.2:3000</string>
 </resources>

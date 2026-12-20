@@ -5,7 +5,6 @@ import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
 
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
@@ -84,12 +83,11 @@ public class MainTabsFragment extends Fragment {
             navigateToTab(R.id.dest_recents);
             return true;
         }
+        if (id == R.id.nav_settings) {
+            navigateToTab(R.id.dest_settings);
+            return true;
+        }
 
-        Toast.makeText(
-                requireContext(),
-                getString(R.string.home_tab_coming_soon, item.getTitle()),
-                Toast.LENGTH_SHORT
-        ).show();
         return false;
     }
 
@@ -103,16 +101,22 @@ public class MainTabsFragment extends Fragment {
                 .setExitAnim(R.anim.fragment_exit)
                 .setPopEnterAnim(R.anim.fragment_pop_enter)
                 .setPopExitAnim(R.anim.fragment_pop_exit)
-                .setPopUpTo(R.id.dest_home, false)
+                .setPopUpTo(R.id.tabs_nav_graph, true)
                 .build();
         tabsNavController.navigate(destinationId, null, options);
     }
 
     private void syncBottomNavSelection(@NonNull NavDestination destination) {
         if (binding == null) return;
-        int menuItemId = destination.getId() == R.id.dest_recents
-                ? R.id.nav_recents
-                : R.id.nav_people;
+        int destId = destination.getId();
+        int menuItemId;
+        if (destId == R.id.dest_recents) {
+            menuItemId = R.id.nav_recents;
+        } else if (destId == R.id.dest_settings) {
+            menuItemId = R.id.nav_settings;
+        } else {
+            menuItemId = R.id.nav_people;
+        }
         if (binding.bottomNavigation.getSelectedItemId() == menuItemId) return;
 
         isSyncingSelection = true;

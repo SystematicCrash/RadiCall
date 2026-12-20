@@ -232,6 +232,34 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `242925a` — `refactor(ui): extract MainTabsFragment shell and shared AvatarUtils.bindSelfProfile`
 
+---
+
+### Entry 17 — Shared Top App Bar Fragment
+
+> [!NOTE] **Developer Prompt**
+> Extract the top bar into a separate fragment containing the profile image, application name, logo, and refresh button that are shared across the main tabs, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `TopBarFragment`, `fragment_top_bar.xml`, and `TopBarViewModel` (`@HiltViewModel`) to render the app logo, title, refresh button, and self-profile avatar via `AvatarUtils.bindSelfProfile(...)` and emit consumed refresh events.
+> - Hosted `TopBarFragment` above `tabsNavHost` in `fragment_main_tabs.xml` so the top bar stays pinned across tab switches.
+> - Removed the duplicated `topAppBar` XML and binding code from `HomeFragment`, `fragment_home.xml`, `RecentsFragment`, and `fragment_recents.xml`, wiring both tabs to observe `TopBarViewModel.refreshRequested()`, and verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `3f65df5` — `refactor(ui): extract shared TopBarFragment and TopBarViewModel across main tabs`
+
+---
+
+### Entry 18 — Signaling Screen Smooth Transitions & Layout Stability
+
+> [!NOTE] **Developer Prompt**
+> Investigate why `TextInputLayout` helper text and `tvValidationStatus` switches on the signaling server screen cause layout jumps, fix the root causes, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Enabled `app:helperTextEnabled="true"` on `tilSignalingUrl` and removed `setHelperText(null)` toggling in `SignalingServerFragment` so `TextInputLayout` manages helper vs. error text without collapsing during `Validating`.
+> - Reserved `android:minLines="2"` on `tvValidationStatus` in `fragment_signaling_server.xml` and added `TransitionManager.beginDelayedTransition(...)` plus `setValidationStatusVisible(...)` fade-in/fade-out animations in `SignalingServerFragment`.
+> - Verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `de604fd` — `fix(ui): eliminate layout jump and animate validation status on SignalingServerFragment`
+
 
 
 

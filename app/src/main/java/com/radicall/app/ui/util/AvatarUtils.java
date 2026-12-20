@@ -12,12 +12,16 @@ import com.radicall.app.R;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.ByteArrayOutputStream;
 import java.util.Locale;
 
 /**
  * Shared UI helpers for deriving user initials and decoding Base64 avatar images.
  */
 public final class AvatarUtils {
+
+    private static final int MAX_AVATAR_DIMENSION_PX = 256;
+    private static final int JPEG_QUALITY = 80;
 
     private AvatarUtils() {
     }
@@ -68,5 +72,28 @@ public final class AvatarUtils {
             avatarView.setVisibility(View.GONE);
             initialsView.setVisibility(View.VISIBLE);
         }
+    }
+
+    /**
+     * Scales down and JPEG-encodes a bitmap into a Base64 string for local persistence.
+     */
+    @NotNull
+    public static String encodeBitmapToBase64(@NotNull Bitmap source) {
+        Bitmap scaled = scaleDown(source);
+        var outputStream = new ByteArrayOutputStream();
+        scaled.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, outputStream);
+        return Base64.encodeToString(outputStream.toByteArray(), Base64.NO_WRAP);
+    }
+
+    @NotNull
+    private static Bitmap scaleDown(@NotNull Bitmap source) {
+        int width = source.getWidth();
+        int height = source.getHeight();
+        int maxSide = Math.max(width, height);
+        if (maxSide <= MAX_AVATAR_DIMENSION_PX) return source;
+        float ratio = (float) MAX_AVATAR_DIMENSION_PX / maxSide;
+        int targetWidth = Math.max(1, Math.round(width * ratio));
+        int targetHeight = Math.max(1, Math.round(height * ratio));
+        return Bitmap.createScaledBitmap(source, targetWidth, targetHeight, true);
     }
 }

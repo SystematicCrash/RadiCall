@@ -26,6 +26,16 @@ public class UserPreferences {
     static final String KEY_DISPLAY_NAME = "display_name";
     static final String KEY_USER_IMAGE = "user_image";
     static final String KEY_SIGNALING_URL = "signaling_url";
+    static final String KEY_THEME_PALETTE = "theme_palette";
+    static final String KEY_APPEARANCE_MODE = "appearance_mode";
+
+    public static final String THEME_CYBERPUNK = "cyberpunk";
+    public static final String THEME_CRIMSON = "crimson";
+    public static final String THEME_ARCTIC = "arctic";
+
+    public static final String MODE_LIGHT = "light";
+    public static final String MODE_DARK = "dark";
+    public static final String MODE_SYSTEM = "system";
 
     private final SharedPreferences preferences;
 
@@ -101,12 +111,45 @@ public class UserPreferences {
         editor.apply();
     }
 
+    public void saveDisplayName(@NotNull String displayName) {
+        Objects.requireNonNull(displayName, "displayName must not be null");
+        String trimmed = displayName.trim();
+        if (trimmed.isEmpty()) {
+            throw new IllegalArgumentException("displayName must not be blank");
+        }
+        preferences.edit().putString(KEY_DISPLAY_NAME, trimmed).apply();
+    }
+
+    @NotNull
+    public String getThemePalette() {
+        String palette = preferences.getString(KEY_THEME_PALETTE, THEME_CYBERPUNK);
+        return palette != null ? palette : THEME_CYBERPUNK;
+    }
+
+    public void saveThemePalette(@NotNull String palette) {
+        Objects.requireNonNull(palette, "palette must not be null");
+        preferences.edit().putString(KEY_THEME_PALETTE, palette).apply();
+    }
+
+    @NotNull
+    public String getAppearanceMode() {
+        String mode = preferences.getString(KEY_APPEARANCE_MODE, MODE_SYSTEM);
+        return mode != null ? mode : MODE_SYSTEM;
+    }
+
+    public void saveAppearanceMode(@NotNull String mode) {
+        Objects.requireNonNull(mode, "mode must not be null");
+        preferences.edit().putString(KEY_APPEARANCE_MODE, mode).apply();
+    }
+
     public void clear() {
         preferences.edit()
                 .remove(KEY_USER_ID)
                 .remove(KEY_DISPLAY_NAME)
                 .remove(KEY_USER_IMAGE)
                 .remove(KEY_SIGNALING_URL)
+                .remove(KEY_THEME_PALETTE)
+                .remove(KEY_APPEARANCE_MODE)
                 .apply();
     }
 }

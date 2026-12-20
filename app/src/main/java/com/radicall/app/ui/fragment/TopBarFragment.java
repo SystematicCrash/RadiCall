@@ -41,6 +41,13 @@ public class TopBarFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(requireActivity()).get(TopBarViewModel.class);
 
+        bindProfile();
+        viewModel.profileVersion().observe(getViewLifecycleOwner(), version -> bindProfile());
+        binding.btnRefresh.setOnClickListener(v -> viewModel.requestRefresh());
+    }
+
+    private void bindProfile() {
+        if (binding == null) return;
         AvatarUtils.bindSelfProfile(
                 binding.btnSelfProfile,
                 binding.ivSelfAvatar,
@@ -48,7 +55,6 @@ public class TopBarFragment extends Fragment {
                 viewModel.getSelfDisplayName(),
                 viewModel.getSelfImage()
         );
-        binding.btnRefresh.setOnClickListener(v -> viewModel.requestRefresh());
     }
 
     @Override

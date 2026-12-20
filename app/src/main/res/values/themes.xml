@@ -1,5 +1,7 @@
 <resources>
-    <style name="Base.Theme.RadiCall" parent="Theme.Material3.DayNight.NoActionBar" />
+    <style name="Base.Theme.RadiCall" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 
     <!-- Theme 1: Cyberpunk Violet (Light) -->
     <style name="Theme.RadiCall.CyberpunkViolet" parent="Base.Theme.RadiCall">
@@ -45,4 +47,92 @@
 
     <!-- Default application theme -->
     <style name="Theme.RadiCall" parent="Theme.RadiCall.CyberpunkViolet" />
+
+    <!-- Explicit Light Themes -->
+    <style name="Base.Theme.RadiCall.Light" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
+    <style name="Theme.RadiCall.CyberpunkViolet.Light" parent="Base.Theme.RadiCall.Light">
+        <item name="android:colorBackground">@color/cyberpunk_light_background</item>
+        <item name="colorOnBackground">@color/cyberpunk_light_on_surface</item>
+        <item name="colorSurface">@color/cyberpunk_light_surface</item>
+        <item name="colorOnSurface">@color/cyberpunk_light_on_surface</item>
+        <item name="colorSurfaceContainer">@color/cyberpunk_light_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/cyberpunk_light_secondary_container</item>
+        <item name="colorSecondaryContainer">@color/cyberpunk_light_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/cyberpunk_light_on_surface</item>
+        <item name="colorPrimary">@color/cyberpunk_light_primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+    </style>
+
+    <style name="Theme.RadiCall.CrimsonObsidian.Light" parent="Base.Theme.RadiCall.Light">
+        <item name="android:colorBackground">@color/crimson_light_background</item>
+        <item name="colorOnBackground">@color/crimson_light_on_surface</item>
+        <item name="colorSurface">@color/crimson_light_surface</item>
+        <item name="colorOnSurface">@color/crimson_light_on_surface</item>
+        <item name="colorSurfaceContainer">@color/crimson_light_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/crimson_light_secondary_container</item>
+        <item name="colorSecondaryContainer">@color/crimson_light_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/crimson_light_on_surface</item>
+        <item name="colorPrimary">@color/crimson_light_primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+    </style>
+
+    <style name="Theme.RadiCall.ArcticSlate.Light" parent="Base.Theme.RadiCall.Light">
+        <item name="android:colorBackground">@color/arctic_light_background</item>
+        <item name="colorOnBackground">@color/arctic_light_on_surface</item>
+        <item name="colorSurface">@color/arctic_light_surface</item>
+        <item name="colorOnSurface">@color/arctic_light_on_surface</item>
+        <item name="colorSurfaceContainer">@color/arctic_light_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/arctic_light_secondary_container</item>
+        <item name="colorSecondaryContainer">@color/arctic_light_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/arctic_light_on_surface</item>
+        <item name="colorPrimary">@color/arctic_light_primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+    </style>
+
+    <!-- Explicit Dark Themes -->
+    <style name="Base.Theme.RadiCall.Dark" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
+    <style name="Theme.RadiCall.CyberpunkViolet.Dark" parent="Base.Theme.RadiCall.Dark">
+        <item name="android:colorBackground">@color/cyberpunk_dark_background</item>
+        <item name="colorOnBackground">@color/cyberpunk_dark_on_surface</item>
+        <item name="colorSurface">@color/cyberpunk_dark_surface</item>
+        <item name="colorOnSurface">@color/cyberpunk_dark_on_surface</item>
+        <item name="colorSurfaceContainer">@color/cyberpunk_dark_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/cyberpunk_dark_secondary_container</item>
+        <item name="colorSecondaryContainer">@color/cyberpunk_dark_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/cyberpunk_dark_on_surface</item>
+        <item name="colorPrimary">@color/cyberpunk_dark_primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+    </style>
+
+    <style name="Theme.RadiCall.CrimsonObsidian.Dark" parent="Base.Theme.RadiCall.Dark">
+        <item name="android:colorBackground">@color/crimson_dark_background</item>
+        <item name="colorOnBackground">@color/crimson_dark_on_surface</item>
+        <item name="colorSurface">@color/crimson_dark_surface</item>
+        <item name="colorOnSurface">@color/crimson_dark_on_surface</item>
+        <item name="colorSurfaceContainer">@color/crimson_dark_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/crimson_dark_secondary_container</item>
+        <item name="colorSecondaryContainer">@color/crimson_dark_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/crimson_dark_on_surface</item>
+        <item name="colorPrimary">@color/crimson_dark_primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+    </style>
+
+    <style name="Theme.RadiCall.ArcticSlate.Dark" parent="Base.Theme.RadiCall.Dark">
+        <item name="android:colorBackground">@color/arctic_dark_background</item>
+        <item name="colorOnBackground">@color/arctic_dark_on_surface</item>
+        <item name="colorSurface">@color/arctic_dark_surface</item>
+        <item name="colorOnSurface">@color/arctic_dark_on_surface</item>
+        <item name="colorSurfaceContainer">@color/arctic_dark_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/arctic_dark_secondary_container</item>
+        <item name="colorSecondaryContainer">@color/arctic_dark_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/arctic_dark_on_surface</item>
+        <item name="colorPrimary">@color/arctic_dark_primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+    </style>
 </resources>

@@ -13,6 +13,7 @@
     <!-- Tab Destinations -->
     <item name="dest_home" type="id" />
     <item name="dest_recents" type="id" />
+    <item name="dest_settings" type="id" />
 
     <!-- Root Actions -->
     <item name="action_splash_to_registration" type="id" />

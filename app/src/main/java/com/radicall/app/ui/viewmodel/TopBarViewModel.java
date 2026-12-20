@@ -24,6 +24,7 @@ public class TopBarViewModel extends ViewModel {
 
     private final UserPreferences userPreferences;
     private final MutableLiveData<Boolean> refreshRequested = new MutableLiveData<>(false);
+    private final MutableLiveData<Integer> profileVersion = new MutableLiveData<>(0);
 
     @Inject
     public TopBarViewModel(@NotNull UserPreferences userPreferences) {
@@ -54,5 +55,15 @@ public class TopBarViewModel extends ViewModel {
 
     public void consumeRefreshEvent() {
         refreshRequested.setValue(false);
+    }
+
+    @NotNull
+    public LiveData<Integer> profileVersion() {
+        return profileVersion;
+    }
+
+    public void notifyProfileUpdated() {
+        Integer current = profileVersion.getValue();
+        profileVersion.setValue((current != null ? current : 0) + 1);
     }
 }

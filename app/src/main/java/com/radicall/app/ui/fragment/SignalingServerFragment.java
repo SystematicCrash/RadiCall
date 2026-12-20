@@ -20,6 +20,7 @@ import androidx.transition.TransitionManager;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentSignalingServerBinding;
+import com.radicall.app.ui.util.ViewUtils;
 import com.radicall.app.ui.viewmodel.SignalingServerViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -118,7 +119,7 @@ public class SignalingServerFragment extends Fragment {
 
         if (state instanceof SignalingServerViewModel.UiState.Error error) {
             binding.tilSignalingUrl.setError(error.message());
-            setValidationStatusVisible(false);
+            ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
             return;
         }
 
@@ -126,39 +127,19 @@ public class SignalingServerFragment extends Fragment {
         if (isValidating) {
             binding.tvValidationStatus.setTextColor(binding.tvSubtitle.getCurrentTextColor());
             binding.tvValidationStatus.setText(R.string.signaling_testing_status);
-            setValidationStatusVisible(true);
+            ViewUtils.setStatusVisible(binding.tvValidationStatus, true);
         } else if (state instanceof SignalingServerViewModel.UiState.Verified verified) {
             binding.tvValidationStatus.setTextColor(
                     ContextCompat.getColor(requireContext(), R.color.status_success)
             );
             binding.tvValidationStatus.setText(R.string.signaling_verified_status);
-            setValidationStatusVisible(true);
+            ViewUtils.setStatusVisible(binding.tvValidationStatus, true);
             if (verified.completed()) {
                 viewModel.consumeCompletedEvent();
                 NavHostFragment.findNavController(this).navigate(R.id.action_signaling_server_to_main_tabs);
             }
         } else {
-            setValidationStatusVisible(false);
-        }
-    }
-
-    private void setValidationStatusVisible(boolean visible) {
-        var statusView = binding.tvValidationStatus;
-        statusView.animate().cancel();
-        if (visible) {
-            if (statusView.getVisibility() != View.VISIBLE) {
-                statusView.setAlpha(0f);
-                statusView.setVisibility(View.VISIBLE);
-            }
-            statusView.animate().alpha(1f).setDuration(200L).start();
-        } else if (statusView.getVisibility() == View.VISIBLE) {
-            statusView.animate()
-                    .alpha(0f)
-                    .setDuration(150L)
-                    .withEndAction(() -> {
-                        if (binding != null) statusView.setVisibility(View.INVISIBLE);
-                    })
-                    .start();
+            ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
         }
     }
 }

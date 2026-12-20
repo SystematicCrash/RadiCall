@@ -8,8 +8,10 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.navigation.fragment.NavHostFragment;
 
+import com.radicall.app.data.local.preferences.UserPreferences;
 import com.radicall.app.databinding.ActivityMainBinding;
 import com.radicall.app.ui.navigation.AppNavGraph;
+import com.radicall.app.ui.util.ThemeManager;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -23,11 +25,14 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeManager.applySavedTheme(this, new UserPreferences(this));
         super.onCreate(savedInstanceState);
+        getWindow().setWindowAnimations(0);
         EdgeToEdge.enable(this);
 
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        ThemeManager.playPendingTransition(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.fragmentContainer, (view, windowInsets) -> {
             var systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());

@@ -17,6 +17,7 @@ import com.radicall.app.ui.fragment.MainTabsFragment;
 import com.radicall.app.ui.fragment.ProfilePhotoFragment;
 import com.radicall.app.ui.fragment.RecentsFragment;
 import com.radicall.app.ui.fragment.RegistrationFragment;
+import com.radicall.app.ui.fragment.SettingsFragment;
 import com.radicall.app.ui.fragment.SignalingServerFragment;
 import com.radicall.app.ui.fragment.SplashFragment;
 
@@ -89,9 +90,11 @@ public final class AppNavGraph {
 
         var home = createDestination(fragmentNavigator, R.id.dest_home, HomeFragment.class);
         var recents = createDestination(fragmentNavigator, R.id.dest_recents, RecentsFragment.class);
+        var settings = createDestination(fragmentNavigator, R.id.dest_settings, SettingsFragment.class);
 
         graph.addDestination(home);
         graph.addDestination(recents);
+        graph.addDestination(settings);
         graph.setStartDestination(R.id.dest_home);
 
         return graph;
