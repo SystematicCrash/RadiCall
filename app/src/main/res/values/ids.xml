@@ -9,6 +9,7 @@
     <item name="dest_profile_photo" type="id" />
     <item name="dest_signaling_server" type="id" />
     <item name="dest_main_tabs" type="id" />
+    <item name="dest_outgoing_call" type="id" />
 
     <!-- Tab Destinations -->
     <item name="dest_home" type="id" />
@@ -24,4 +25,5 @@
     <item name="action_profile_photo_to_registration" type="id" />
     <item name="action_signaling_server_to_main_tabs" type="id" />
     <item name="action_signaling_server_to_profile_photo" type="id" />
+    <item name="action_main_tabs_to_outgoing_call" type="id" />
 </resources>

@@ -96,5 +96,21 @@
     <string name="settings_photo_gallery">Choose from gallery</string>
     <string name="settings_photo_camera">Take a photo</string>
 
+    <string name="call_minimize_cd">Minimize call</string>
+    <string name="call_e2e_encrypted">End-to-end encrypted</string>
+    <string name="call_switch_camera_cd">Switch camera</string>
+    <string name="call_status_calling">Calling… · P2P HD Video</string>
+    <string name="call_status_ringing">Ringing… · P2P HD Video</string>
+    <string name="call_status_active_format">%1$s · P2P HD Video</string>
+    <string name="call_status_ended">Call ended</string>
+    <string name="call_you_label">You</string>
+    <string name="call_control_mute">Mute</string>
+    <string name="call_control_muted">Muted</string>
+    <string name="call_control_video">Video</string>
+    <string name="call_control_cam_off">Cam off</string>
+    <string name="call_control_speaker">Speaker</string>
+    <string name="call_control_earpiece">Earpiece</string>
+    <string name="call_control_end">End</string>
+
     <string name="signaling_server_url" translatable="false">http://10.0.2.2:3000</string>
 </resources>

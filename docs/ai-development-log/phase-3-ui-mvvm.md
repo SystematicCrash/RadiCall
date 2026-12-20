@@ -274,6 +274,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `2574cc5` — `feat(ui): implement SettingsFragment with live theme switching and signaling validation`
 
+---
+
+### Entry 20 — Avatar Picker & `ThemeManager` TODO Cleanup
+
+> [!NOTE] **Developer Prompt**
+> Resolve all remaining `TODO` items and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Removed the unused `Context` parameter from `ThemeManager.applyAppearanceMode(String mode)` and updated its callers in `RadiCallApplication` and `SettingsFragment`.
+> - Moved `decodeUri(Context, Uri)` into `AvatarUtils` and extracted shared gallery/camera `ActivityResultLauncher` registration and camera permission handling into `AvatarPicker`.
+> - Updated `ProfilePhotoFragment` and `SettingsFragment` to use `AvatarPicker`, and verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `5ae8447` — `refactor(ui): extract AvatarPicker and AvatarUtils.decodeUri, clean up ThemeManager TODOs`
+
 
 
 

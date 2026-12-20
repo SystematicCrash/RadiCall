@@ -6,7 +6,6 @@ import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
 
 import androidx.annotation.AttrRes;
 import androidx.annotation.ColorInt;
@@ -14,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.Navigation;
 
 import com.google.android.material.button.MaterialButton;
 import com.radicall.app.R;
@@ -77,11 +77,11 @@ public class RecentsFragment extends Fragment {
     }
 
     private void onCallBackClicked(@NonNull RecentsViewModel.CallHistoryItem item) {
-        Toast.makeText(
-                requireContext(),
-                getString(R.string.home_calling_format, item.peerName()),
-                Toast.LENGTH_SHORT
-        ).show();
+        var args = OutgoingCallFragment.createArgs(
+                item.peerId(), item.peerName(), item.peerImage()
+        );
+        Navigation.findNavController(requireActivity(), R.id.fragmentContainer)
+                .navigate(R.id.action_main_tabs_to_outgoing_call, args);
     }
 
     private void renderUiState(@NonNull RecentsViewModel.UiState state) {
