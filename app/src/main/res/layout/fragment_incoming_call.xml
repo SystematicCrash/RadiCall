@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/black"
+    tools:context=".ui.fragment.IncomingCallFragment">
+
+    <!-- Motional Moving-Colors Background Layer -->
+    <FrameLayout
+        android:id="@+id/motionBackground"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clipChildren="false"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <View
+            android:id="@+id/orbViolet"
+            android:layout_width="380dp"
+            android:layout_height="380dp"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="-96dp"
+            android:layout_marginTop="-96dp"
+            android:background="@drawable/bg_orb_violet" />
+
+        <View
+            android:id="@+id/orbMagenta"
+            android:layout_width="380dp"
+            android:layout_height="380dp"
+            android:layout_gravity="center_vertical|end"
+            android:layout_marginEnd="-96dp"
+            android:background="@drawable/bg_orb_magenta" />
+
+        <View
+            android:id="@+id/orbCyan"
+            android:layout_width="380dp"
+            android:layout_height="380dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="-96dp"
+            android:alpha="0.55"
+            android:background="@drawable/bg_orb_cyan" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#59000000" />
+    </FrameLayout>
+
+    <!-- Top Incoming Status Header -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/incomingStatusBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="32dp"
+        app:cardBackgroundColor="#D9150050"
+        app:cardCornerRadius="999dp"
+        app:cardElevation="0dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:strokeColor="#5A4045"
+        app:strokeWidth="1dp">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="6dp">
+
+            <ImageView
+                android:id="@+id/ivCallBadgeIcon"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_videocam"
+                app:tint="#FB2576" />
+
+            <TextView
+                android:id="@+id/tvCallBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/incoming_call_badge_video"
+                android:textColor="#F8FAFC"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Center Caller Stage -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        app:layout_constraintBottom_toTopOf="@id/incomingActionsFooter"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/incomingStatusBadge">
+
+        <FrameLayout
+            android:layout_width="180dp"
+            android:layout_height="180dp">
+
+            <View
+                android:id="@+id/ringPulse1"
+                android:layout_width="160dp"
+                android:layout_height="160dp"
+                android:layout_gravity="center"
+                android:alpha="0.65"
+                android:background="@drawable/bg_call_ring_primary" />
+
+            <View
+                android:id="@+id/ringPulse2"
+                android:layout_width="160dp"
+                android:layout_height="160dp"
+                android:layout_gravity="center"
+                android:alpha="0"
+                android:background="@drawable/bg_call_ring_secondary" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="128dp"
+                android:layout_height="128dp"
+                android:layout_gravity="center"
+                app:cardBackgroundColor="#3F0071"
+                app:cardCornerRadius="64dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#FB2576"
+                app:strokeWidth="2dp">
+
+                <TextView
+                    android:id="@+id/tvCallerInitials"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:textColor="#F8FAFC"
+                    android:textSize="32sp"
+                    android:textStyle="bold"
+                    tools:text="MC" />
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/ivCallerAvatar"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/profile_photo_avatar_cd"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.RadiCall.Circle" />
+            </com.google.android.material.card.MaterialCardView>
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/tvCallerName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:textColor="#F8FAFC"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            tools:text="Maya Chen" />
+
+        <TextView
+            android:id="@+id/tvCallStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="@string/incoming_call_status_ringing"
+            android:textColor="#E2BDC3"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <!-- Bottom Incoming Call Actions -->
+    <LinearLayout
+        android:id="@+id/incomingActionsFooter"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingBottom="32dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <!-- Secondary Audio-Only Option -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAudioOnly"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:backgroundTint="#D9150050"
+            android:minHeight="40dp"
+            android:paddingHorizontal="18dp"
+            android:text="@string/incoming_call_answer_audio"
+            android:textColor="#F8FAFC"
+            android:textSize="14sp"
+            app:cornerRadius="24dp"
+            app:icon="@drawable/ic_call"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp"
+            app:iconSize="18dp"
+            app:iconTint="#F8FAFC"
+            app:strokeColor="#5A4045"
+            app:strokeWidth="1dp" />
+
+        <!-- Primary Decline / Accept Dock -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDecline"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:backgroundTint="#BA1A1A"
+                android:minHeight="56dp"
+                android:text="@string/incoming_call_decline"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                app:cornerRadius="28dp"
+                app:icon="@drawable/ic_call_end"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconSize="22dp"
+                app:iconTint="@color/white" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAccept"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:backgroundTint="#00773B"
+                android:minHeight="56dp"
+                android:text="@string/incoming_call_accept"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                app:cornerRadius="28dp"
+                app:icon="@drawable/ic_videocam"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconSize="22dp"
+                app:iconTint="@color/white" />
+        </LinearLayout>
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

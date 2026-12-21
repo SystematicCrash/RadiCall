@@ -1,9 +1,6 @@
 package com.radicall.app.ui.fragment;
 
 import android.animation.Animator;
-import android.animation.AnimatorSet;
-import android.animation.ObjectAnimator;
-import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Color;
 import android.media.AudioManager;
@@ -11,14 +8,12 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.AccelerateDecelerateInterpolator;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
@@ -27,6 +22,7 @@ import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentOutgoingCallBinding;
 import com.radicall.app.domain.calls.MediaType;
 import com.radicall.app.ui.util.AvatarUtils;
+import com.radicall.app.ui.util.CallAnimations;
 import com.radicall.app.ui.viewmodel.OutgoingCallViewModel;
 import com.radicall.app.ui.viewmodel.OutgoingCallViewModel.CallStage;
 
@@ -47,6 +43,8 @@ public class OutgoingCallFragment extends Fragment {
     public static final String ARG_PEER_ID = "peer_id";
     public static final String ARG_PEER_NAME = "peer_name";
     public static final String ARG_PEER_IMAGE = "peer_image";
+    public static final String ARG_CALL_ID = "call_id";
+    public static final String ARG_CAMERA_ENABLED = "camera_enabled";
 
     private static final int COLOR_ACTIVE_BG = Color.parseColor("#FB2576");
     private static final int COLOR_ACTIVE_FG = Color.parseColor("#14052E");
@@ -70,6 +68,20 @@ public class OutgoingCallFragment extends Fragment {
         return args;
     }
 
+    @NonNull
+    public static Bundle createActiveArgs(
+            @NonNull UUID callId,
+            @NonNull UUID peerId,
+            @NonNull String peerName,
+            @Nullable String peerImage,
+            boolean cameraEnabled
+    ) {
+        var args = createArgs(peerId, peerName, peerImage);
+        args.putString(ARG_CALL_ID, callId.toString());
+        args.putBoolean(ARG_CAMERA_ENABLED, cameraEnabled);
+        return args;
+    }
+
     @Nullable
     @Override
     public View onCreateView(
@@ -88,13 +100,21 @@ public class OutgoingCallFragment extends Fragment {
 
         bindPeerAndSelfInfo();
         setupClickListeners();
-        startMotionalBackground();
-        startVoiceRingAnimations();
+        CallAnimations.startMotionalBackground(
+                binding.orbViolet, binding.orbMagenta, binding.orbCyan, runningAnimators
+        );
+        CallAnimations.startPulseRings(
+                binding.ringPulse1, binding.ringPulse2, 2600L, 1300L, 1.26f, 0.55f, runningAnimators
+        );
 
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
 
-        var peerId = parsePeerId();
-        if (peerId != null) {
+        var activeCallId = parseUuidArg(ARG_CALL_ID);
+        var peerId = parseUuidArg(ARG_PEER_ID);
+        if (activeCallId != null) {
+            boolean cameraEnabled = getArguments() == null || getArguments().getBoolean(ARG_CAMERA_ENABLED, true);
+            viewModel.attachActiveCall(activeCallId, cameraEnabled);
+        } else if (peerId != null) {
             viewModel.startOutgoingCall(peerId, MediaType.VIDEO);
         } else {
             NavHostFragment.findNavController(this).popBackStack();
@@ -103,19 +123,16 @@ public class OutgoingCallFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
-        for (var animator : runningAnimators) {
-            animator.cancel();
-        }
-        runningAnimators.clear();
+        CallAnimations.cancelAll(runningAnimators);
         super.onDestroyView();
         binding = null;
     }
 
     @Nullable
-    private UUID parsePeerId() {
+    private UUID parseUuidArg(@NonNull String key) {
         var args = getArguments();
         if (args == null) return null;
-        String raw = args.getString(ARG_PEER_ID);
+        String raw = args.getString(key);
         if (raw == null || raw.isBlank()) return null;
         try {
             return UUID.fromString(raw);
@@ -227,68 +244,6 @@ public class OutgoingCallFragment extends Fragment {
         if (audioManager != null) {
             audioManager.setSpeakerphoneOn(speakerOn);
         }
-    }
-
-    private void startMotionalBackground() {
-        float density = getResources().getDisplayMetrics().density;
-        animateOrb(binding.orbViolet, 55f * density, 40f * density, 1.08f, 0.94f, 14000L, false);
-        animateOrb(binding.orbMagenta, -55f * density, 45f * density, 1.0f, 1.16f, 11000L, false);
-        animateOrb(binding.orbCyan, 38f * density, -50f * density, 0.95f, 1.12f, 16000L, true);
-    }
-
-    private void animateOrb(
-            @NonNull View orb,
-            float deltaX,
-            float deltaY,
-            float scaleFrom,
-            float scaleTo,
-            long durationMs,
-            boolean pulseAlpha
-    ) {
-        orb.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-        var tx = ObjectAnimator.ofFloat(orb, View.TRANSLATION_X, -deltaX * 0.5f, deltaX);
-        var ty = ObjectAnimator.ofFloat(orb, View.TRANSLATION_Y, -deltaY * 0.5f, deltaY);
-        var sx = ObjectAnimator.ofFloat(orb, View.SCALE_X, scaleFrom, scaleTo);
-        var sy = ObjectAnimator.ofFloat(orb, View.SCALE_Y, scaleFrom, scaleTo);
-
-        var animators = new ArrayList<Animator>(List.of(tx, ty, sx, sy));
-        if (pulseAlpha) {
-            animators.add(ObjectAnimator.ofFloat(orb, View.ALPHA, 0.55f, 0.78f));
-        }
-        for (var anim : animators) {
-            var objAnim = (ObjectAnimator) anim;
-            objAnim.setRepeatCount(ValueAnimator.INFINITE);
-            objAnim.setRepeatMode(ValueAnimator.REVERSE);
-        }
-
-        var set = new AnimatorSet();
-        set.playTogether(animators);
-        set.setDuration(durationMs);
-        set.setInterpolator(new AccelerateDecelerateInterpolator());
-        set.start();
-        runningAnimators.add(set);
-    }
-
-    private void startVoiceRingAnimations() {
-        startRingPulse(binding.ringPulse1, 0L);
-        startRingPulse(binding.ringPulse2, 1300L);
-    }
-
-    private void startRingPulse(@NonNull View ring, long startDelayMs) {
-        var sx = ObjectAnimator.ofFloat(ring, View.SCALE_X, 0.96f, 1.26f);
-        var sy = ObjectAnimator.ofFloat(ring, View.SCALE_Y, 0.96f, 1.26f);
-        var alpha = ObjectAnimator.ofFloat(ring, View.ALPHA, 0.55f, 0f);
-        for (var anim : List.of(sx, sy, alpha)) {
-            anim.setRepeatCount(ValueAnimator.INFINITE);
-            anim.setRepeatMode(ValueAnimator.RESTART);
-        }
-        var set = new AnimatorSet();
-        set.playTogether(sx, sy, alpha);
-        set.setDuration(2600L);
-        set.setStartDelay(startDelayMs);
-        set.setInterpolator(new FastOutSlowInInterpolator());
-        set.start();
-        runningAnimators.add(set);
     }
 
     @NonNull

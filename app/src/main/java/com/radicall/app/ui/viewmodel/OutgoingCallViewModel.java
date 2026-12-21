@@ -117,6 +117,16 @@ public class OutgoingCallViewModel extends ViewModel implements CallRemoteServic
         return userPreferences.getUserImage();
     }
 
+    public void attachActiveCall(@NotNull UUID callId, boolean cameraEnabled) {
+        Objects.requireNonNull(callId, "callId must not be null");
+        if (started) return;
+        started = true;
+        activeCallId = callId;
+        webRtcClient.setCameraEnabled(cameraEnabled);
+        uiState.setValue(new UiState(new CallStage.Active(0L), false, cameraEnabled, true));
+        startDurationTimer();
+    }
+
     public void startOutgoingCall(@NotNull UUID calleeId, @NotNull MediaType mediaType) {
         Objects.requireNonNull(calleeId, "calleeId must not be null");
         Objects.requireNonNull(mediaType, "mediaType must not be null");

@@ -13,6 +13,7 @@ import androidx.navigation.fragment.FragmentNavigator;
 
 import com.radicall.app.R;
 import com.radicall.app.ui.fragment.HomeFragment;
+import com.radicall.app.ui.fragment.IncomingCallFragment;
 import com.radicall.app.ui.fragment.MainTabsFragment;
 import com.radicall.app.ui.fragment.OutgoingCallFragment;
 import com.radicall.app.ui.fragment.ProfilePhotoFragment;
@@ -59,6 +60,9 @@ public final class AppNavGraph {
         var outgoingCall = createDestination(
                 fragmentNavigator, R.id.dest_outgoing_call, OutgoingCallFragment.class
         );
+        var incomingCall = createDestination(
+                fragmentNavigator, R.id.dest_incoming_call, IncomingCallFragment.class
+        );
 
         connect(splash, R.id.action_splash_to_registration, R.id.dest_registration, R.id.dest_splash, true);
         connect(splash, R.id.action_splash_to_signaling_server, R.id.dest_signaling_server, R.id.dest_splash, true);
@@ -70,6 +74,8 @@ public final class AppNavGraph {
         connect(signalingServer, R.id.action_signaling_server_to_main_tabs, R.id.dest_main_tabs, R.id.nav_graph, true);
         connect(signalingServer, R.id.action_signaling_server_to_profile_photo, R.id.dest_profile_photo, R.id.dest_signaling_server, true);
         connect(mainTabs, R.id.action_main_tabs_to_outgoing_call, R.id.dest_outgoing_call);
+        connect(incomingCall, R.id.action_incoming_call_to_outgoing_call, R.id.dest_outgoing_call, R.id.dest_incoming_call, true);
+        connect(graph, R.id.action_global_incoming_call, R.id.dest_incoming_call);
 
         graph.addDestination(splash);
         graph.addDestination(registration);
@@ -77,6 +83,7 @@ public final class AppNavGraph {
         graph.addDestination(signalingServer);
         graph.addDestination(mainTabs);
         graph.addDestination(outgoingCall);
+        graph.addDestination(incomingCall);
         graph.setStartDestination(R.id.dest_splash);
 
         return graph;

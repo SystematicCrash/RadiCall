@@ -316,6 +316,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `f563625` — `fix(remote): auto re-register on socket reconnect and omit image from RegisterRequest`
 
+---
+
+### Entry 23 — Initial-Connect Registration Race Fix & `OutgoingCallViewModel` TODO Cleanup
+
+> [!NOTE] **Developer Prompt**
+> Fix the issue where only one of two registered users could see the other, resolve remaining `TODO` items, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Identified that `socketIoClient.connect(url)` is asynchronous, causing immediate `registerUser(...)` calls in `HomeViewModel.connectAndRegister(...)` to throw `IllegalStateException` before `lastRegisteredUser` was stored. Added `registerWhenConnected(...)` in `UserRemoteService` / `UserRemoteServiceImpl` and updated `HomeViewModel` to queue registration before connecting so `SocketIoEvent.CONNECT` reliably registers both clients.
+> - Added `registerWhenConnectedQueuesProfileAndRegistersOnInitialConnect` in `UserRemoteServiceImplTest`.
+> - Resolved the `TODO` in `OutgoingCallViewModel` by removing redundant `webRtcClient.closePeerConnection()` calls already handled by `CallRemoteServiceImpl`, and verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `09d516d` — `fix(ui): queue registration until socket connects and resolve OutgoingCallViewModel TODO`
+
 
 
 
