@@ -19,6 +19,7 @@ import com.google.android.material.button.MaterialButton;
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentRecentsBinding;
 import com.radicall.app.ui.adapter.RecentsAdapter;
+import com.radicall.app.ui.util.SmoothItemAnimator;
 import com.radicall.app.ui.viewmodel.RecentsViewModel;
 import com.radicall.app.ui.viewmodel.RecentsViewModel.TimeFilter;
 import com.radicall.app.ui.viewmodel.TopBarViewModel;
@@ -31,9 +32,18 @@ import dagger.hilt.android.AndroidEntryPoint;
 @AndroidEntryPoint
 public class RecentsFragment extends Fragment {
 
+    private static final long EMPTY_STATE_DELAY_MS = 240L;
+
     private FragmentRecentsBinding binding;
     private RecentsViewModel viewModel;
     private RecentsAdapter adapter;
+    private final Runnable showEmptyStateRunnable = () -> {
+        if (binding == null) return;
+        binding.rvRecents.setVisibility(View.GONE);
+        binding.emptyState.setAlpha(0f);
+        binding.emptyState.setVisibility(View.VISIBLE);
+        binding.emptyState.animate().alpha(1f).setDuration(180L).start();
+    };
 
     @Nullable
     @Override
@@ -54,6 +64,7 @@ public class RecentsFragment extends Fragment {
 
         adapter = new RecentsAdapter(this::onCallBackClicked);
         binding.rvRecents.setAdapter(adapter);
+        binding.rvRecents.setItemAnimator(new SmoothItemAnimator());
 
         binding.chipAll.setOnClickListener(v -> viewModel.setFilter(TimeFilter.ALL));
         binding.chipToday.setOnClickListener(v -> viewModel.setFilter(TimeFilter.TODAY));
@@ -73,6 +84,9 @@ public class RecentsFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (binding != null) {
+            binding.rvRecents.removeCallbacks(showEmptyStateRunnable);
+        }
         super.onDestroyView();
         binding = null;
     }
@@ -91,10 +105,18 @@ public class RecentsFragment extends Fragment {
         binding.tvCallCount.setText(count == 1
                 ? getString(R.string.recents_count_single)
                 : getString(R.string.recents_count_plural, count));
-        adapter.submitList(state.items());
         boolean isEmpty = state.items().isEmpty();
-        binding.emptyState.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
-        binding.rvRecents.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+        binding.rvRecents.removeCallbacks(showEmptyStateRunnable);
+        binding.emptyState.animate().cancel();
+        if (isEmpty && binding.rvRecents.getVisibility() == View.VISIBLE && adapter.getItemCount() > 0) {
+            adapter.submitList(state.items());
+            binding.rvRecents.postDelayed(showEmptyStateRunnable, EMPTY_STATE_DELAY_MS);
+        } else {
+            adapter.submitList(state.items());
+            binding.emptyState.setAlpha(1f);
+            binding.emptyState.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+            binding.rvRecents.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+        }
         binding.btnClearHistory.setEnabled(!isEmpty);
         binding.btnClearHistory.setAlpha(isEmpty ? 0.4f : 1f);
     }

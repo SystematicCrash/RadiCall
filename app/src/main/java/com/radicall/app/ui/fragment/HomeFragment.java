@@ -17,6 +17,7 @@ import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentHomeBinding;
 import com.radicall.app.domain.users.User;
 import com.radicall.app.ui.adapter.UserDirectoryAdapter;
+import com.radicall.app.ui.util.SmoothItemAnimator;
 import com.radicall.app.ui.viewmodel.HomeViewModel;
 import com.radicall.app.ui.viewmodel.TopBarViewModel;
 
@@ -29,9 +30,18 @@ import dagger.hilt.android.AndroidEntryPoint;
 @AndroidEntryPoint
 public class HomeFragment extends Fragment {
 
+    private static final long EMPTY_STATE_DELAY_MS = 240L;
+
     private FragmentHomeBinding binding;
     private HomeViewModel viewModel;
     private UserDirectoryAdapter adapter;
+    private final Runnable showEmptyStateRunnable = () -> {
+        if (binding == null) return;
+        binding.rvUsers.setVisibility(View.GONE);
+        binding.emptyState.setAlpha(0f);
+        binding.emptyState.setVisibility(View.VISIBLE);
+        binding.emptyState.animate().alpha(1f).setDuration(180L).start();
+    };
 
     @Nullable
     @Override
@@ -52,6 +62,7 @@ public class HomeFragment extends Fragment {
 
         adapter = new UserDirectoryAdapter(this::onCallUserClicked);
         binding.rvUsers.setAdapter(adapter);
+        binding.rvUsers.setItemAnimator(new SmoothItemAnimator());
 
         binding.etSearch.addTextChangedListener(new TextWatcher() {
             @Override
@@ -80,6 +91,9 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (binding != null) {
+            binding.rvUsers.removeCallbacks(showEmptyStateRunnable);
+        }
         super.onDestroyView();
         binding = null;
     }
@@ -96,9 +110,17 @@ public class HomeFragment extends Fragment {
         binding.tvAvailableCount.setText(
                 getString(R.string.home_available_count_format, state.availableCount())
         );
-        adapter.submitList(state.users());
         boolean isEmpty = state.users().isEmpty();
-        binding.emptyState.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
-        binding.rvUsers.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+        binding.rvUsers.removeCallbacks(showEmptyStateRunnable);
+        binding.emptyState.animate().cancel();
+        if (isEmpty && binding.rvUsers.getVisibility() == View.VISIBLE && adapter.getItemCount() > 0) {
+            adapter.submitList(state.users());
+            binding.rvUsers.postDelayed(showEmptyStateRunnable, EMPTY_STATE_DELAY_MS);
+        } else {
+            adapter.submitList(state.users());
+            binding.emptyState.setAlpha(1f);
+            binding.emptyState.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+            binding.rvUsers.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+        }
     }
 }

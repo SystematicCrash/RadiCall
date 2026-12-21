@@ -357,6 +357,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `9e92fdc` — `improve(ui): speed up motional call background animations`
 
+---
+
+### Entry 26 — Recents Clear History Button
+
+> [!NOTE] **Developer Prompt**
+> Add a Clear history button to the Recents screen matching the provided design, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `ic_delete_sweep.xml`, `recents_clear_history` / `recents_clear_history_cd` strings, and the outlined pill `btnClearHistory` button next to `tvCallCount` in `fragment_recents.xml`.
+> - Added `clearHistory()` in `RecentsViewModel` calling `callSessionRepository.clearCallHistory()`.
+> - Wired `btnClearHistory` clicks and empty-state disabled/dimmed (`alpha = 0.4f`) styling in `RecentsFragment`, and verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `e2c4173` — `feat(ui): add Clear history button to Recents screen`
+
 
 
 
