@@ -161,6 +161,7 @@ public class RecentsAdapter extends ListAdapter<CallHistoryItem, RecentsAdapter.
 
             binding.btnCallBack.setCardBackgroundColor(resolveColor(context, bgAttr));
             binding.ivCallBack.setImageTintList(ColorStateList.valueOf(resolveColor(context, tintAttr)));
+            binding.btnCallBack.setAlpha(item.peerOnline() ? 1f : 0.4f);
             binding.btnCallBack.setContentDescription(
                     context.getString(R.string.recents_call_back_cd, item.peerName())
             );

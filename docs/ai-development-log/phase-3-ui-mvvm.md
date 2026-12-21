@@ -399,6 +399,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `179ac2f` — `feat(ui): add CallTonePlayer for incoming ringtone and outgoing ringback tones`
 
+---
+
+### Entry 29 — Themed `ServerSnackbar` & Single-Shot Error Notifications
+
+> [!NOTE] **Developer Prompt**
+> Show a custom themed snackbar (matching the active color palette and light/dark mode, anchored above the bottom navigation bar) when server connection fails after registration or call attempts. Show it only once for automatic background reconnect retries, but show it again on manual refresh/retry taps, then commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `ServerSnackbar`, `view_server_snackbar.xml`, `ic_cloud_off.xml`, and `ic_close.xml` using the palettes' overridden theme attributes (`colorSurface`, `colorOnSurface`, `colorOnSurfaceVariant`, `colorPrimary`, `colorErrorContainer`, `colorOnErrorContainer`) and `snackbar.setAnchorView(R.id.bottomNavigation)`.
+> - Wired `connectionError()` / `consumeConnectionError()` into `HomeViewModel` / `HomeFragment` (with server URL subtitle and **Retry** action) and `OutgoingCallViewModel` / `OutgoingCallFragment` (anchored to `R.id.fragmentContainer`).
+> - Guarded `HomeViewModel` with `AtomicBoolean connectionErrorShown` so background `CONNECT_ERROR` retries notify once per offline incident, resetting on `SocketIoEvent.CONNECT` and manual `refresh()`, and verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `d137c96` — `feat(ui): add themed ServerSnackbar for connection and call failures`
+
 
 
 

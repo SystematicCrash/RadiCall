@@ -74,6 +74,7 @@
     <string name="recents_empty_subtitle">Your recent calls for this period will appear here.</string>
     <string name="recents_clear_history">Clear history</string>
     <string name="recents_clear_history_cd">Clear call history</string>
+    <string name="recents_peer_offline_format">%1$s is offline</string>
 
     <string name="settings_heading">Settings</string>
     <string name="settings_section_profile">Profile</string>

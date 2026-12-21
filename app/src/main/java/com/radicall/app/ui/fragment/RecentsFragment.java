@@ -19,6 +19,7 @@ import com.google.android.material.button.MaterialButton;
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentRecentsBinding;
 import com.radicall.app.ui.adapter.RecentsAdapter;
+import com.radicall.app.ui.util.ServerSnackbar;
 import com.radicall.app.ui.util.SmoothItemAnimator;
 import com.radicall.app.ui.viewmodel.RecentsViewModel;
 import com.radicall.app.ui.viewmodel.RecentsViewModel.TimeFilter;
@@ -92,6 +93,16 @@ public class RecentsFragment extends Fragment {
     }
 
     private void onCallBackClicked(@NonNull RecentsViewModel.CallHistoryItem item) {
+        if (!item.peerOnline()) {
+            ServerSnackbar.show(
+                    binding.getRoot(),
+                    requireActivity().findViewById(R.id.bottomNavigation),
+                    getString(R.string.recents_peer_offline_format, item.peerName()),
+                    null,
+                    null
+            );
+            return;
+        }
         var args = OutgoingCallFragment.createArgs(
                 item.peerId(), item.peerName(), item.peerImage()
         );

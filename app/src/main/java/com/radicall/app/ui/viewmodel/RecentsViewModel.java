@@ -10,6 +10,7 @@ import com.radicall.app.domain.calls.CallOutcome;
 import com.radicall.app.domain.calls.CallSession;
 import com.radicall.app.domain.calls.CallSessionRepository;
 import com.radicall.app.domain.users.User;
+import com.radicall.app.domain.users.UserRemoteService;
 import com.radicall.app.domain.users.UserRepository;
 
 import org.jetbrains.annotations.NotNull;
@@ -48,7 +49,8 @@ public class RecentsViewModel extends ViewModel {
             @NotNull UUID peerId,
             @NotNull String peerName,
             @Nullable String peerImage,
-            boolean missed
+            boolean missed,
+            boolean peerOnline
     ) {
     }
 
@@ -61,9 +63,22 @@ public class RecentsViewModel extends ViewModel {
     private final CallSessionRepository callSessionRepository;
     private final UserRepository userRepository;
     private final UserPreferences userPreferences;
+    private final UserRemoteService userRemoteService;
     private final ExecutorService executor;
     private final MutableLiveData<UiState> uiState =
             new MutableLiveData<>(new UiState(TimeFilter.ALL, List.of()));
+
+    private final UserRemoteService.Listener userListener = new UserRemoteService.Listener() {
+        @Override
+        public void onUsersUpdated(@NotNull List<User> users) {
+            refresh();
+        }
+
+        @Override
+        public void onDisconnected() {
+            refresh();
+        }
+    };
 
     private volatile TimeFilter currentFilter = TimeFilter.ALL;
 
@@ -71,12 +86,14 @@ public class RecentsViewModel extends ViewModel {
     public RecentsViewModel(
             @NotNull CallSessionRepository callSessionRepository,
             @NotNull UserRepository userRepository,
-            @NotNull UserPreferences userPreferences
+            @NotNull UserPreferences userPreferences,
+            @NotNull UserRemoteService userRemoteService
     ) {
         this(
                 callSessionRepository,
                 userRepository,
                 userPreferences,
+                userRemoteService,
                 Executors.newSingleThreadExecutor()
         );
     }
@@ -85,6 +102,7 @@ public class RecentsViewModel extends ViewModel {
             @NotNull CallSessionRepository callSessionRepository,
             @NotNull UserRepository userRepository,
             @NotNull UserPreferences userPreferences,
+            @NotNull UserRemoteService userRemoteService,
             @NotNull ExecutorService executor
     ) {
         this.callSessionRepository = Objects.requireNonNull(
@@ -96,7 +114,11 @@ public class RecentsViewModel extends ViewModel {
         this.userPreferences = Objects.requireNonNull(
                 userPreferences, "userPreferences must not be null"
         );
+        this.userRemoteService = Objects.requireNonNull(
+                userRemoteService, "userRemoteService must not be null"
+        );
         this.executor = Objects.requireNonNull(executor, "executor must not be null");
+        this.userRemoteService.registerListener(userListener);
     }
 
     @NotNull
@@ -143,7 +165,9 @@ public class RecentsViewModel extends ViewModel {
 
     @Override
     protected void onCleared() {
+        userRemoteService.unregisterListener(userListener);
         executor.shutdown();
+        // TODO this super method has empty body, you don't need to call it on each view model
         super.onCleared();
     }
 
@@ -185,12 +209,13 @@ public class RecentsViewModel extends ViewModel {
                 ? peer.displayName()
                 : peerId.toString().substring(0, 8);
         String peerImage = peer != null ? peer.image() : null;
+        boolean peerOnline = peer != null && peer.online();
         boolean missed = isMissed(session);
-        return new CallHistoryItem(session, peerId, peerName, peerImage, missed);
+        return new CallHistoryItem(session, peerId, peerName, peerImage, missed, peerOnline);
     }
 
     private static boolean isMissed(@NotNull CallSession session) {
-        if (session.direction() != CallDirection.INCOMING || session.acceptedAtMillis() != null) {
+        if (session.direction() == CallDirection.OUTGOING || session.acceptedAtMillis() != null) {
             return false;
         }
         CallOutcome outcome = session.outcome();
