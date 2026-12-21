@@ -59,6 +59,7 @@ public class RecentsFragment extends Fragment {
         binding.chipToday.setOnClickListener(v -> viewModel.setFilter(TimeFilter.TODAY));
         binding.chipWeek.setOnClickListener(v -> viewModel.setFilter(TimeFilter.THIS_WEEK));
         binding.chipMonth.setOnClickListener(v -> viewModel.setFilter(TimeFilter.THIS_MONTH));
+        binding.btnClearHistory.setOnClickListener(v -> viewModel.clearHistory());
 
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
         topBarViewModel.refreshRequested().observe(getViewLifecycleOwner(), requested -> {
@@ -94,6 +95,8 @@ public class RecentsFragment extends Fragment {
         boolean isEmpty = state.items().isEmpty();
         binding.emptyState.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
         binding.rvRecents.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+        binding.btnClearHistory.setEnabled(!isEmpty);
+        binding.btnClearHistory.setAlpha(isEmpty ? 0.4f : 1f);
     }
 
     private void updateFilterChips(@NonNull TimeFilter active) {

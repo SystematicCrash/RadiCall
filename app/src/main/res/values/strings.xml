@@ -72,6 +72,8 @@
     <string name="recents_call_back_cd">Video call %1$s</string>
     <string name="recents_empty_title">No calls yet</string>
     <string name="recents_empty_subtitle">Your recent calls for this period will appear here.</string>
+    <string name="recents_clear_history">Clear history</string>
+    <string name="recents_clear_history_cd">Clear call history</string>
 
     <string name="settings_heading">Settings</string>
     <string name="settings_section_profile">Profile</string>

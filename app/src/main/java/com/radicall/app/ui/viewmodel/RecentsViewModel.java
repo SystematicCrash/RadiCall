@@ -134,6 +134,13 @@ public class RecentsViewModel extends ViewModel {
         });
     }
 
+    public void clearHistory() {
+        executor.execute(() -> {
+            callSessionRepository.clearCallHistory();
+            uiState.postValue(new UiState(currentFilter, List.of()));
+        });
+    }
+
     @Override
     protected void onCleared() {
         executor.shutdown();

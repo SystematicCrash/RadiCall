@@ -344,6 +344,19 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `35c785c` — `feat(ui): implement IncomingCallFragment with CallAnimations and global routing`
 
+---
+
+### Entry 25 — Faster Motional Call Background Animations
+
+> [!NOTE] **Developer Prompt**
+> Make the outgoing and incoming call screens' background animations a little faster to be more visually noticeable, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Increased drift range and shortened cycle durations in `CallAnimations.startMotionalBackground(...)` (`orbViolet`: `14s` → `6s`, `orbMagenta`: `11s` → `4.8s`, `orbCyan`: `16s` → `7s`) for both `OutgoingCallFragment` and `IncomingCallFragment`.
+> - Verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `9e92fdc` — `improve(ui): speed up motional call background animations`
+
 
 
 
