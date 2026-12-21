@@ -371,6 +371,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `e2c4173` — `feat(ui): add Clear history button to Recents screen`
 
+---
+
+### Entry 27 — Smooth `RecyclerView` Item Animations & Empty-State Transitions
+
+> [!NOTE] **Developer Prompt**
+> Add smooth animations for adding and removing items in the `Recents` and `People` `RecyclerView`s, fix the remove animation being cut off when clearing/emptying both lists, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `SmoothItemAnimator` extending `DefaultItemAnimator` with fade, vertical slide (`16dp`), and scale (`0.96 → 1.0`) transitions (`280ms` add, `220ms` remove, `260ms` move) and attached it to `rvUsers` in `HomeFragment` and `rvRecents` in `RecentsFragment`.
+> - Fixed both `RecentsFragment` and `HomeFragment` hiding their `RecyclerView` immediately on the same frame as `submitList(empty)`, delaying `View.GONE` by `240ms` so remove animations complete before fading in `emptyState` (`180ms`), with pending callbacks cancelled in `onDestroyView()`.
+> - Verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `637011d` — `feat(ui): add SmoothItemAnimator and delayed empty-state fade on Home and Recents`
+
 
 
 
