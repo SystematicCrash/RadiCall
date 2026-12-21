@@ -180,8 +180,6 @@ public class OutgoingCallViewModel extends ViewModel implements CallRemoteServic
                 if (wasActive) callRemoteService.endCall(callId);
                 else callRemoteService.cancelCall(callId);
             }
-            // TODO this is called by RemoteCallServiceImpl directly on call ending, you have not to call it in this viewModel
-            webRtcClient.closePeerConnection();
         });
     }
 
@@ -198,7 +196,6 @@ public class OutgoingCallViewModel extends ViewModel implements CallRemoteServic
         if (activeCallId != null && !activeCallId.equals(callId)) return;
         stopDurationTimer();
         updateStage(new CallStage.Ended());
-        executor.execute(webRtcClient::closePeerConnection);
     }
 
     @Override

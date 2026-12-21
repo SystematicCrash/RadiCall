@@ -45,6 +45,16 @@ public interface UserRemoteService {
     User registerUser(@NotNull UUID userId, @NotNull String displayName, @Nullable String image);
 
     /**
+     * Registers immediately if connected, or queues the profile to register as soon as the
+     * socket connection is established.
+     */
+    default void registerWhenConnected(
+            @NotNull UUID userId, @NotNull String displayName, @Nullable String image
+    ) {
+        if (isConnected()) registerUser(userId, displayName, image);
+    }
+
+    /**
      * Returns the currently registered local user ID, or {@code null} if not registered.
      */
     @Nullable

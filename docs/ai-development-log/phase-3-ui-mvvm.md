@@ -302,6 +302,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `01d7875` — `feat(ui): implement OutgoingCallFragment with motional background and call controls`
 
+---
+
+### Entry 22 — Reconnect User Directory Sync & `register` Payload Fix
+
+> [!NOTE] **Developer Prompt**
+> Ensure the local user directory stays synced with the `signaling-websocket-io` server when registrations or broadcasts are missed while offline, and fix the `INVALID_PAYLOAD` error on `registerUser` by omitting the unsupported `image` field from the server payload, then commit the changes.
+
+> [!TIP] **Agent Response**
+> - Updated `UserRemoteServiceImpl` to cache the last registered user profile and automatically re-emit `register` on `SocketIoEvent.CONNECT` when reconnecting (`currentUserId == null`), triggering the server's `users_update` broadcast to resync Room.
+> - Annotated `RegisterRequest.image` with `@JsonInclude(JsonInclude.Include.NON_NULL)` and updated `UserRemoteServiceImpl.registerUser(...)` to send `new RegisterRequest(userId, normalizedName)` without `image` (matching the server's `z.strictObject` schema) while preserving the local avatar in `UserRepository`.
+> - Added `reconnectReRegistersLastProfileAndTriggersDirectorySync` in `UserRemoteServiceImplTest` and verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `f563625` — `fix(remote): auto re-register on socket reconnect and omit image from RegisterRequest`
+
 
 
 

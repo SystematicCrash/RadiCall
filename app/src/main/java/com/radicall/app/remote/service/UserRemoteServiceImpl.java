@@ -74,6 +74,21 @@ public class UserRemoteServiceImpl implements UserRemoteService {
     }
 
     @Override
+    public void registerWhenConnected(
+            @NotNull UUID userId, @NotNull String displayName, @Nullable String image
+    ) {
+        Objects.requireNonNull(userId, "userId must not be null");
+        var normalizedName = Objects.requireNonNull(
+                displayName, "displayName must not be null"
+        ).trim();
+        var normalizedImage = image != null && !image.isBlank() ? image : null;
+        lastRegisteredUser = new User(userId, normalizedName, true, normalizedImage);
+        if (isConnected()) {
+            registerUser(userId, normalizedName, normalizedImage);
+        }
+    }
+
+    @Override
     @Nullable
     public UUID currentUserId() {
         return currentUserId;

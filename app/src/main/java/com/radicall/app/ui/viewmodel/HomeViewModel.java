@@ -143,8 +143,8 @@ public class HomeViewModel extends ViewModel {
         String displayName = userPreferences.getDisplayName();
         if (userId == null || displayName == null) return;
         try {
+            userRemoteService.registerWhenConnected(userId, displayName, userPreferences.getUserImage());
             if (!socketIoClient.isConnected()) socketIoClient.connect(url);
-            userRemoteService.registerUser(userId, displayName, userPreferences.getUserImage());
         } catch (RuntimeException ignored) {
             // Keep cached directory visible when signaling server is unreachable.
         }

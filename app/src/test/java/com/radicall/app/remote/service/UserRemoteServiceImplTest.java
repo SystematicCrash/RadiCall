@@ -149,6 +149,21 @@ public class UserRemoteServiceImplTest {
         assertEquals("register", fakeSocket.emittedEvents.get(1).eventName);
     }
 
+    @Test
+    public void registerWhenConnectedQueuesProfileAndRegistersOnInitialConnect() {
+        var service = new UserRemoteServiceImpl(userRepository, socketClient, Runnable::run);
+        service.registerWhenConnected(ALICE_ID, "Alice", null);
+        assertNull(service.currentUserId());
+
+        socketClient.connect("http://192.168.1.10:3000");
+        fakeSocket.ackResponder = (eventName, args) -> new Object[]{SignalingAck.success().toJson()};
+        fakeSocket.dispatchIncoming(SocketIoEvent.CONNECT);
+
+        assertEquals(ALICE_ID, service.currentUserId());
+        assertEquals(1, fakeSocket.emittedEvents.size());
+        assertEquals("register", fakeSocket.emittedEvents.get(0).eventName);
+    }
+
     private record EmittedEvent(String eventName, Object[] args) {
     }
 
