@@ -61,7 +61,6 @@ public class UserRemoteServiceImpl implements UserRemoteService {
                 displayName, "displayName must not be null"
         ).trim();
         var normalizedImage = image != null && !image.isBlank() ? image : null;
-        // Current signaling server uses z.strictObject and rejects the image field.
         SignalingAck ack = socketClient.emitForAck(
                 SocketIoEvent.REGISTER, new RegisterRequest(userId, normalizedName)
         );

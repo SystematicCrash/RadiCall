@@ -63,6 +63,7 @@ dependencies {
     implementation libs.stream.webrtc.android
     implementation libs.navigation.fragment
     implementation libs.navigation.ui
+    implementation libs.swiperefreshlayout
     compileOnly libs.lombok
     annotationProcessor libs.lombok
     annotationProcessor libs.lombok.mapstruct.binding

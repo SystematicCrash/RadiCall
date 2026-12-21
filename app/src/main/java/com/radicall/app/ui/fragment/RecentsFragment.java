@@ -16,6 +16,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentRecentsBinding;
 import com.radicall.app.ui.adapter.RecentsAdapter;
@@ -23,7 +24,6 @@ import com.radicall.app.ui.util.ServerSnackbar;
 import com.radicall.app.ui.util.SmoothItemAnimator;
 import com.radicall.app.ui.viewmodel.RecentsViewModel;
 import com.radicall.app.ui.viewmodel.RecentsViewModel.TimeFilter;
-import com.radicall.app.ui.viewmodel.TopBarViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -61,11 +61,18 @@ public class RecentsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(RecentsViewModel.class);
-        var topBarViewModel = new ViewModelProvider(requireActivity()).get(TopBarViewModel.class);
 
         adapter = new RecentsAdapter(this::onCallBackClicked);
         binding.rvRecents.setAdapter(adapter);
         binding.rvRecents.setItemAnimator(new SmoothItemAnimator());
+
+        binding.swipeRefresh.setColorSchemeColors(
+                MaterialColors.getColor(binding.swipeRefresh, androidx.appcompat.R.attr.colorPrimary)
+        );
+        binding.swipeRefresh.setProgressBackgroundColorSchemeColor(
+                MaterialColors.getColor(binding.swipeRefresh, com.google.android.material.R.attr.colorSurface)
+        );
+        binding.swipeRefresh.setOnRefreshListener(viewModel::refresh);
 
         binding.chipAll.setOnClickListener(v -> viewModel.setFilter(TimeFilter.ALL));
         binding.chipToday.setOnClickListener(v -> viewModel.setFilter(TimeFilter.TODAY));
@@ -74,12 +81,6 @@ public class RecentsFragment extends Fragment {
         binding.btnClearHistory.setOnClickListener(v -> viewModel.clearHistory());
 
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
-        topBarViewModel.refreshRequested().observe(getViewLifecycleOwner(), requested -> {
-            if (Boolean.TRUE.equals(requested)) {
-                topBarViewModel.consumeRefreshEvent();
-                viewModel.refresh();
-            }
-        });
         viewModel.refresh();
     }
 
@@ -111,6 +112,7 @@ public class RecentsFragment extends Fragment {
     }
 
     private void renderUiState(@NonNull RecentsViewModel.UiState state) {
+        binding.swipeRefresh.setRefreshing(false);
         updateFilterChips(state.activeFilter());
         int count = state.items().size();
         binding.tvCallCount.setText(count == 1

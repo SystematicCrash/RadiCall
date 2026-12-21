@@ -17,13 +17,12 @@ import dagger.hilt.android.lifecycle.HiltViewModel;
 
 /**
  * Shared ViewModel for {@link com.radicall.app.ui.fragment.TopBarFragment} and main tab
- * fragments, providing self-profile data and refresh events.
+ * fragments, providing self-profile data and profile-update notifications.
  */
 @HiltViewModel
 public class TopBarViewModel extends ViewModel {
 
     private final UserPreferences userPreferences;
-    private final MutableLiveData<Boolean> refreshRequested = new MutableLiveData<>(false);
     private final MutableLiveData<Integer> profileVersion = new MutableLiveData<>(0);
 
     @Inject
@@ -42,19 +41,6 @@ public class TopBarViewModel extends ViewModel {
     @Nullable
     public String getSelfImage() {
         return userPreferences.getUserImage();
-    }
-
-    @NotNull
-    public LiveData<Boolean> refreshRequested() {
-        return refreshRequested;
-    }
-
-    public void requestRefresh() {
-        refreshRequested.setValue(true);
-    }
-
-    public void consumeRefreshEvent() {
-        refreshRequested.setValue(false);
     }
 
     @NotNull

@@ -413,6 +413,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `d137c96` — `feat(ui): add themed ServerSnackbar for connection and call failures`
 
+---
+
+### Entry 30 — Block Calling Offline Peers from Recents
+
+> [!NOTE] **Developer Prompt**
+> Prevent calling offline users from the Recents screen without coupling `RecentsViewModel` to `SocketIoClient`, populate `peerOnline` on each `CallHistoryItem` from `userRepository`, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `boolean peerOnline` to `RecentsViewModel.CallHistoryItem`, populated in `toHistoryItem(...)` via `peer != null && peer.online()`, and registered a `UserRemoteService.Listener` (unregistered in `onCleared()`) to refresh presence live on `onUsersUpdated` / `onDisconnected`.
+> - Dimmed `btnCallBack` (`alpha = 0.4f`) for offline peers in `RecentsAdapter` and blocked navigation in `RecentsFragment` by showing `ServerSnackbar` (`"%1$s is offline"`) anchored above `R.id.bottomNavigation`.
+> - Verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `8ba66ca` — `fix(ui): block calling offline peers from Recents with live presence`
+
 
 
 

@@ -13,6 +13,7 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
 
+import com.google.android.material.color.MaterialColors;
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentHomeBinding;
 import com.radicall.app.domain.users.User;
@@ -20,7 +21,6 @@ import com.radicall.app.ui.adapter.UserDirectoryAdapter;
 import com.radicall.app.ui.util.ServerSnackbar;
 import com.radicall.app.ui.util.SmoothItemAnimator;
 import com.radicall.app.ui.viewmodel.HomeViewModel;
-import com.radicall.app.ui.viewmodel.TopBarViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -59,11 +59,18 @@ public class HomeFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(HomeViewModel.class);
-        var topBarViewModel = new ViewModelProvider(requireActivity()).get(TopBarViewModel.class);
 
         adapter = new UserDirectoryAdapter(this::onCallUserClicked);
         binding.rvUsers.setAdapter(adapter);
         binding.rvUsers.setItemAnimator(new SmoothItemAnimator());
+
+        binding.swipeRefresh.setColorSchemeColors(
+                MaterialColors.getColor(binding.swipeRefresh, androidx.appcompat.R.attr.colorPrimary)
+        );
+        binding.swipeRefresh.setProgressBackgroundColorSchemeColor(
+                MaterialColors.getColor(binding.swipeRefresh, com.google.android.material.R.attr.colorSurface)
+        );
+        binding.swipeRefresh.setOnRefreshListener(viewModel::refresh);
 
         binding.etSearch.addTextChangedListener(new TextWatcher() {
             @Override
@@ -83,6 +90,7 @@ public class HomeFragment extends Fragment {
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
         viewModel.connectionError().observe(getViewLifecycleOwner(), failed -> {
             if (Boolean.TRUE.equals(failed)) {
+                binding.swipeRefresh.setRefreshing(false);
                 viewModel.consumeConnectionError();
                 ServerSnackbar.show(
                         binding.getRoot(),
@@ -91,12 +99,6 @@ public class HomeFragment extends Fragment {
                         viewModel.getServerUrl(),
                         viewModel::refresh
                 );
-            }
-        });
-        topBarViewModel.refreshRequested().observe(getViewLifecycleOwner(), requested -> {
-            if (Boolean.TRUE.equals(requested)) {
-                topBarViewModel.consumeRefreshEvent();
-                viewModel.refresh();
             }
         });
         viewModel.startSession(getString(R.string.signaling_server_url));
@@ -120,6 +122,7 @@ public class HomeFragment extends Fragment {
     }
 
     private void renderUiState(@NonNull HomeViewModel.UiState state) {
+        binding.swipeRefresh.setRefreshing(false);
         binding.tvAvailableCount.setText(
                 getString(R.string.home_available_count_format, state.availableCount())
         );

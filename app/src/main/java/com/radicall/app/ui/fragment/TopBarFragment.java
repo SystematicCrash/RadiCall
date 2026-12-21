@@ -17,7 +17,7 @@ import com.radicall.app.ui.viewmodel.TopBarViewModel;
 import dagger.hilt.android.AndroidEntryPoint;
 
 /**
- * Shared top app bar fragment displaying the app logo, title, refresh button, and user avatar.
+ * Shared top app bar fragment displaying the app logo, title, and user avatar.
  */
 @AndroidEntryPoint
 public class TopBarFragment extends Fragment {
@@ -43,7 +43,6 @@ public class TopBarFragment extends Fragment {
 
         bindProfile();
         viewModel.profileVersion().observe(getViewLifecycleOwner(), version -> bindProfile());
-        binding.btnRefresh.setOnClickListener(v -> viewModel.requestRefresh());
     }
 
     private void bindProfile() {
