@@ -24,6 +24,7 @@ import com.radicall.app.domain.calls.MediaType;
 import com.radicall.app.ui.util.AvatarUtils;
 import com.radicall.app.ui.util.CallAnimations;
 import com.radicall.app.ui.util.CallTonePlayer;
+import com.radicall.app.ui.util.ServerSnackbar;
 import com.radicall.app.ui.viewmodel.OutgoingCallViewModel;
 import com.radicall.app.ui.viewmodel.OutgoingCallViewModel.CallStage;
 
@@ -111,6 +112,18 @@ public class OutgoingCallFragment extends Fragment {
         );
 
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
+        viewModel.connectionError().observe(getViewLifecycleOwner(), failed -> {
+            if (Boolean.TRUE.equals(failed)) {
+                viewModel.consumeConnectionError();
+                ServerSnackbar.show(
+                        requireActivity().findViewById(R.id.fragmentContainer),
+                        requireActivity().findViewById(R.id.bottomNavigation),
+                        getString(R.string.error_call_connection_failed),
+                        null,
+                        null
+                );
+            }
+        });
 
         var activeCallId = parseUuidArg(ARG_CALL_ID);
         var peerId = parseUuidArg(ARG_PEER_ID);

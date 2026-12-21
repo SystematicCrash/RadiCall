@@ -63,6 +63,7 @@ public class OutgoingCallViewModel extends ViewModel implements CallRemoteServic
     private final MutableLiveData<UiState> uiState = new MutableLiveData<>(
             new UiState(new CallStage.Calling(), false, true, true)
     );
+    private final MutableLiveData<Boolean> connectionError = new MutableLiveData<>(false);
 
     @Nullable
     private UUID activeCallId;
@@ -107,6 +108,15 @@ public class OutgoingCallViewModel extends ViewModel implements CallRemoteServic
     }
 
     @NotNull
+    public LiveData<Boolean> connectionError() {
+        return connectionError;
+    }
+
+    public void consumeConnectionError() {
+        if (Boolean.TRUE.equals(connectionError.getValue())) connectionError.setValue(false);
+    }
+
+    @NotNull
     public String getSelfDisplayName() {
         String name = userPreferences.getDisplayName();
         return name != null ? name : "";
@@ -140,10 +150,19 @@ public class OutgoingCallViewModel extends ViewModel implements CallRemoteServic
         }
 
         executor.execute(() -> {
-            CallSession session = callRemoteService.startCall(callerId, calleeId, mediaType);
-            updateStage(new CallStage.Ringing());
-            if (session == null) return;
-            activeCallId = session.callId();
+            try {
+                CallSession session = callRemoteService.startCall(callerId, calleeId, mediaType);
+                if (session == null) {
+                    connectionError.postValue(true);
+                    updateStage(new CallStage.Ended());
+                    return;
+                }
+                activeCallId = session.callId();
+                updateStage(new CallStage.Ringing());
+            } catch (RuntimeException ignored) {
+                connectionError.postValue(true);
+                updateStage(new CallStage.Ended());
+            }
         });
     }
 

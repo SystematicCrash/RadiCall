@@ -17,6 +17,7 @@ import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentHomeBinding;
 import com.radicall.app.domain.users.User;
 import com.radicall.app.ui.adapter.UserDirectoryAdapter;
+import com.radicall.app.ui.util.ServerSnackbar;
 import com.radicall.app.ui.util.SmoothItemAnimator;
 import com.radicall.app.ui.viewmodel.HomeViewModel;
 import com.radicall.app.ui.viewmodel.TopBarViewModel;
@@ -80,6 +81,18 @@ public class HomeFragment extends Fragment {
         });
 
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
+        viewModel.connectionError().observe(getViewLifecycleOwner(), failed -> {
+            if (Boolean.TRUE.equals(failed)) {
+                viewModel.consumeConnectionError();
+                ServerSnackbar.show(
+                        binding.getRoot(),
+                        requireActivity().findViewById(R.id.bottomNavigation),
+                        getString(R.string.error_server_connection_failed),
+                        viewModel.getServerUrl(),
+                        viewModel::refresh
+                );
+            }
+        });
         topBarViewModel.refreshRequested().observe(getViewLifecycleOwner(), requested -> {
             if (Boolean.TRUE.equals(requested)) {
                 topBarViewModel.consumeRefreshEvent();

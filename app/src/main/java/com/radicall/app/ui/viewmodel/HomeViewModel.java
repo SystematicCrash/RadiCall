@@ -9,6 +9,7 @@ import com.radicall.app.domain.users.User;
 import com.radicall.app.domain.users.UserRemoteService;
 import com.radicall.app.domain.users.UserRepository;
 import com.radicall.app.remote.socketio.SocketIoClient;
+import com.radicall.app.remote.socketio.SocketIoEvent;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -20,6 +21,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 import javax.inject.Inject;
@@ -45,6 +47,8 @@ public class HomeViewModel extends ViewModel {
     private final SocketIoClient socketIoClient;
     private final ExecutorService executor;
     private final MutableLiveData<UiState> uiState = new MutableLiveData<>(new UiState(List.of(), 0));
+    private final MutableLiveData<Boolean> connectionError = new MutableLiveData<>(false);
+    private final AtomicBoolean connectionErrorShown = new AtomicBoolean(false);
 
     private volatile List<User> allUsers = List.of();
     private volatile String searchQuery = "";
@@ -61,6 +65,10 @@ public class HomeViewModel extends ViewModel {
             executor.execute(() -> updateAllUsers(userRepository.getAllUsers()));
         }
     };
+    private final io.socket.emitter.Emitter.Listener connectListener =
+            args -> connectionErrorShown.set(false);
+    private final io.socket.emitter.Emitter.Listener connectErrorListener =
+            args -> emitConnectionError();
 
     @Inject
     public HomeViewModel(
@@ -91,11 +99,27 @@ public class HomeViewModel extends ViewModel {
         this.socketIoClient = Objects.requireNonNull(socketIoClient, "socketIoClient must not be null");
         this.executor = Objects.requireNonNull(executor, "executor must not be null");
         this.userRemoteService.registerListener(userListener);
+        this.socketIoClient.on(SocketIoEvent.CONNECT, connectListener);
+        this.socketIoClient.on(SocketIoEvent.CONNECT_ERROR, connectErrorListener);
     }
 
     @NotNull
     public LiveData<UiState> uiState() {
         return uiState;
+    }
+
+    @NotNull
+    public LiveData<Boolean> connectionError() {
+        return connectionError;
+    }
+
+    @Nullable
+    public String getServerUrl() {
+        return serverUrl;
+    }
+    // TODO rename this consume method into resetConnectionError, not just this one, but all the consume methods in all the view models
+    public void consumeConnectionError() {
+        if (Boolean.TRUE.equals(connectionError.getValue())) connectionError.setValue(false);
     }
 
     @NotNull
@@ -120,6 +144,7 @@ public class HomeViewModel extends ViewModel {
     }
 
     public void refresh() {
+        connectionErrorShown.set(false);
         String targetUrl = serverUrl;
         executor.execute(() -> {
             updateAllUsers(userRepository.getAllUsers());
@@ -134,8 +159,16 @@ public class HomeViewModel extends ViewModel {
 
     @Override
     protected void onCleared() {
+        socketIoClient.off(SocketIoEvent.CONNECT, connectListener);
+        socketIoClient.off(SocketIoEvent.CONNECT_ERROR, connectErrorListener);
         userRemoteService.unregisterListener(userListener);
         executor.shutdown();
+    }
+
+    private void emitConnectionError() {
+        if (connectionErrorShown.compareAndSet(false, true)) {
+            connectionError.postValue(true);
+        }
     }
 
     private void connectAndRegister(@NotNull String url) {
@@ -146,7 +179,7 @@ public class HomeViewModel extends ViewModel {
             userRemoteService.registerWhenConnected(userId, displayName, userPreferences.getUserImage());
             if (!socketIoClient.isConnected()) socketIoClient.connect(url);
         } catch (RuntimeException ignored) {
-            // Keep cached directory visible when signaling server is unreachable.
+            emitConnectionError();
         }
     }
 

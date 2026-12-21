@@ -385,6 +385,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `637011d` — `feat(ui): add SmoothItemAnimator and delayed empty-state fade on Home and Recents`
 
+---
+
+### Entry 28 — Incoming Ringtone & Outgoing Ringback Tones
+
+> [!NOTE] **Developer Prompt**
+> Add a ringing sound for incoming calls and a waiting/ringback beep for outgoing calls, persist the global rule against AI-style inline comments inside methods/functions, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `CallTonePlayer` using `RingtoneManager` + `MediaPlayer` (`USAGE_NOTIFICATION_RINGTONE`, respecting `RINGER_MODE_NORMAL`) for incoming ringtones and `ToneGenerator` (`STREAM_VOICE_CALL`, `TONE_SUP_RINGTONE`) for outgoing ringback tones, with safe cleanup in `stop()`.
+> - Wired `CallTonePlayer` into `IncomingCallFragment` (start on `Ringing`, stop on `Connecting`/`Accepted`/`Declined`/`onDestroyView`) and `OutgoingCallFragment` (start on `Calling`/`Ringing`, stop on `Active`/`Ended`/`onDestroyView`).
+> - Verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `179ac2f` — `feat(ui): add CallTonePlayer for incoming ringtone and outgoing ringback tones`
+
 
 
 
