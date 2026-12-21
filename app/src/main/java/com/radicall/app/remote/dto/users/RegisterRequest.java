@@ -1,5 +1,6 @@
 package com.radicall.app.remote.dto.users;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.radicall.app.remote.dto.SocketPayload;
 
 import org.jetbrains.annotations.NotNull;
@@ -35,6 +36,7 @@ public final class RegisterRequest extends SocketPayload<RegisterRequest> {
     private final String displayName;
 
     @Nullable
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private final String image;
 
     public RegisterRequest(@NotNull UUID userId, @NotNull String displayName) {

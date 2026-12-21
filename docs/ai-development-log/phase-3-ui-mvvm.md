@@ -288,6 +288,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `5ae8447` — `refactor(ui): extract AvatarPicker and AvatarUtils.decodeUri, clean up ThemeManager TODOs`
 
+---
+
+### Entry 21 — Outgoing Call Screen & Motional Background
+
+> [!NOTE] **Developer Prompt**
+> Implement the outgoing call screen matching the provided design, with a motional moving-colors background, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added radial gradient orb drawables (`bg_orb_violet`, `bg_orb_magenta`, `bg_orb_cyan`), pulsing voice-ring drawables (`bg_call_ring_primary`, `bg_call_ring_secondary`), call control icons, and `fragment_outgoing_call.xml` with top header, peer stage, self-view PiP, and 4-button floating call control dock.
+> - Implemented `OutgoingCallViewModel` (`@HiltViewModel`) integrating `CallRemoteService`, `WebRtcClient` media controls, and a 1-second active call duration timer, plus `OutgoingCallFragment` with hardware-accelerated infinite orb and voice-ring animations.
+> - Registered `dest_outgoing_call` in `ids.xml` and `AppNavGraph`, wired call actions in `HomeFragment` and `RecentsFragment`, and verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `01d7875` — `feat(ui): implement OutgoingCallFragment with motional background and call controls`
+
 
 
 

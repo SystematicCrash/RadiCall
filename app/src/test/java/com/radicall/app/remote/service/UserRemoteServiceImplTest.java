@@ -131,6 +131,24 @@ public class UserRemoteServiceImplTest {
         assertEquals(1, disconnects.get());
     }
 
+    @Test
+    public void reconnectReRegistersLastProfileAndTriggersDirectorySync() {
+        var service = new UserRemoteServiceImpl(userRepository, socketClient, Runnable::run);
+        socketClient.connect("http://192.168.1.10:3000");
+        fakeSocket.ackResponder = (eventName, args) -> new Object[]{SignalingAck.success().toJson()};
+
+        service.registerUser(ALICE_ID, "Alice");
+        assertEquals(1, fakeSocket.emittedEvents.size());
+
+        fakeSocket.dispatchIncoming(SocketIoEvent.DISCONNECT);
+        assertNull(service.currentUserId());
+
+        fakeSocket.dispatchIncoming(SocketIoEvent.CONNECT);
+        assertEquals(ALICE_ID, service.currentUserId());
+        assertEquals(2, fakeSocket.emittedEvents.size());
+        assertEquals("register", fakeSocket.emittedEvents.get(1).eventName);
+    }
+
     private record EmittedEvent(String eventName, Object[] args) {
     }
 

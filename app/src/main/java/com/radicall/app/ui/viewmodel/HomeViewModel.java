@@ -136,7 +136,6 @@ public class HomeViewModel extends ViewModel {
     protected void onCleared() {
         userRemoteService.unregisterListener(userListener);
         executor.shutdown();
-        super.onCleared();
     }
 
     private void connectAndRegister(@NotNull String url) {
