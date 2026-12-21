@@ -23,6 +23,7 @@ import com.radicall.app.databinding.FragmentOutgoingCallBinding;
 import com.radicall.app.domain.calls.MediaType;
 import com.radicall.app.ui.util.AvatarUtils;
 import com.radicall.app.ui.util.CallAnimations;
+import com.radicall.app.ui.util.CallTonePlayer;
 import com.radicall.app.ui.viewmodel.OutgoingCallViewModel;
 import com.radicall.app.ui.viewmodel.OutgoingCallViewModel.CallStage;
 
@@ -54,6 +55,7 @@ public class OutgoingCallFragment extends Fragment {
     private final List<Animator> runningAnimators = new ArrayList<>();
     private FragmentOutgoingCallBinding binding;
     private OutgoingCallViewModel viewModel;
+    private CallTonePlayer tonePlayer;
 
     @NonNull
     public static Bundle createArgs(
@@ -97,6 +99,7 @@ public class OutgoingCallFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(OutgoingCallViewModel.class);
+        tonePlayer = new CallTonePlayer(requireContext());
 
         bindPeerAndSelfInfo();
         setupClickListeners();
@@ -123,6 +126,10 @@ public class OutgoingCallFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (tonePlayer != null) {
+            tonePlayer.stop();
+            tonePlayer = null;
+        }
         CallAnimations.cancelAll(runningAnimators);
         super.onDestroyView();
         binding = null;
@@ -187,26 +194,28 @@ public class OutgoingCallFragment extends Fragment {
 
     private void renderUiState(@NonNull OutgoingCallViewModel.UiState state) {
         if (state.stage() instanceof CallStage.Calling) {
+            tonePlayer.startOutgoingRingback();
             binding.tvCallStatus.setText(R.string.call_status_calling);
         } else if (state.stage() instanceof CallStage.Ringing) {
+            tonePlayer.startOutgoingRingback();
             binding.tvCallStatus.setText(R.string.call_status_ringing);
         } else if (state.stage() instanceof CallStage.Active active) {
+            tonePlayer.stop();
             String formatted = formatDuration(active.elapsedSeconds());
             binding.tvCallStatus.setText(getString(R.string.call_status_active_format, formatted));
         } else if (state.stage() instanceof CallStage.Ended) {
+            tonePlayer.stop();
             binding.tvCallStatus.setText(R.string.call_status_ended);
             NavHostFragment.findNavController(this).popBackStack();
             return;
         }
 
-        // Mute button: active highlight when muted
         applyToggleStyle(binding.btnMic, binding.ivMicIcon, binding.tvMicLabel, state.muted());
         binding.ivMicIcon.setImageResource(state.muted() ? R.drawable.ic_mic_off : R.drawable.ic_mic);
         binding.tvMicLabel.setText(
                 state.muted() ? R.string.call_control_muted : R.string.call_control_mute
         );
 
-        // Video button: active highlight when camera is off (matching HTML toggle)
         boolean camOff = !state.cameraEnabled();
         applyToggleStyle(binding.btnVideo, binding.ivVideoIcon, binding.tvVideoLabel, camOff);
         binding.ivVideoIcon.setImageResource(camOff ? R.drawable.ic_videocam_off : R.drawable.ic_videocam);
@@ -215,7 +224,6 @@ public class OutgoingCallFragment extends Fragment {
                 camOff ? R.string.call_control_cam_off : R.string.call_control_video
         );
 
-        // Speaker button: active highlight when speaker is on
         applyToggleStyle(binding.btnSpeaker, binding.ivSpeakerIcon, binding.tvSpeakerLabel, state.speakerOn());
         binding.ivSpeakerIcon.setImageResource(
                 state.speakerOn() ? R.drawable.ic_volume_up : R.drawable.ic_hearing

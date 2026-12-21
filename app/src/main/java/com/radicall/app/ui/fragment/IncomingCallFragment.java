@@ -17,6 +17,7 @@ import com.radicall.app.databinding.FragmentIncomingCallBinding;
 import com.radicall.app.domain.calls.MediaType;
 import com.radicall.app.ui.util.AvatarUtils;
 import com.radicall.app.ui.util.CallAnimations;
+import com.radicall.app.ui.util.CallTonePlayer;
 import com.radicall.app.ui.viewmodel.IncomingCallViewModel;
 import com.radicall.app.ui.viewmodel.IncomingCallViewModel.Stage;
 
@@ -40,6 +41,7 @@ public class IncomingCallFragment extends Fragment {
     private final List<Animator> runningAnimators = new ArrayList<>();
     private FragmentIncomingCallBinding binding;
     private IncomingCallViewModel viewModel;
+    private CallTonePlayer tonePlayer;
 
     @Nullable
     private UUID callId;
@@ -74,6 +76,7 @@ public class IncomingCallFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(IncomingCallViewModel.class);
+        tonePlayer = new CallTonePlayer(requireContext());
 
         CallAnimations.startMotionalBackground(
                 binding.orbViolet, binding.orbMagenta, binding.orbCyan, runningAnimators
@@ -97,6 +100,10 @@ public class IncomingCallFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (tonePlayer != null) {
+            tonePlayer.stop();
+            tonePlayer = null;
+        }
         CallAnimations.cancelAll(runningAnimators);
         super.onDestroyView();
         binding = null;
@@ -119,11 +126,13 @@ public class IncomingCallFragment extends Fragment {
         binding.btnAccept.setIconResource(isAudioCall ? R.drawable.ic_call : R.drawable.ic_videocam);
 
         if (state.stage() instanceof Stage.Ringing) {
+            tonePlayer.startIncomingRingtone();
             binding.tvCallBadge.setText(
                     isAudioCall ? R.string.incoming_call_badge_audio : R.string.incoming_call_badge_video
             );
             binding.tvCallStatus.setText(R.string.incoming_call_status_ringing);
         } else if (state.stage() instanceof Stage.Connecting connecting) {
+            tonePlayer.stop();
             setActionsEnabled(false);
             binding.tvCallBadge.setText(connecting.audioOnly()
                     ? R.string.incoming_call_connecting_audio
@@ -132,6 +141,7 @@ public class IncomingCallFragment extends Fragment {
                     ? R.string.incoming_call_establishing_audio
                     : R.string.incoming_call_establishing_video);
         } else if (state.stage() instanceof Stage.Accepted accepted) {
+            tonePlayer.stop();
             if (callId != null && callerId != null) {
                 var args = OutgoingCallFragment.createActiveArgs(
                         callId, callerId, callerName, state.callerImage(), !accepted.audioOnly()
@@ -140,6 +150,7 @@ public class IncomingCallFragment extends Fragment {
                         .navigate(R.id.action_incoming_call_to_outgoing_call, args);
             }
         } else if (state.stage() instanceof Stage.Declined) {
+            tonePlayer.stop();
             setActionsEnabled(false);
             binding.tvCallBadge.setText(R.string.incoming_call_declined);
             binding.tvCallStatus.setText(R.string.incoming_call_closed);
