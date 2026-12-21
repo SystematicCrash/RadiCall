@@ -31,9 +31,9 @@ public final class CallAnimations {
             @NonNull List<Animator> collector
     ) {
         float density = orbViolet.getResources().getDisplayMetrics().density;
-        animateOrb(orbViolet, 55f * density, 40f * density, 1.08f, 0.94f, 14000L, false, collector);
-        animateOrb(orbMagenta, -55f * density, 45f * density, 1.0f, 1.16f, 11000L, false, collector);
-        animateOrb(orbCyan, 38f * density, -50f * density, 0.95f, 1.12f, 16000L, true, collector);
+        animateOrb(orbViolet, 72f * density, 54f * density, 1.12f, 0.90f, 6000L, false, collector);
+        animateOrb(orbMagenta, -72f * density, 58f * density, 0.96f, 1.22f, 4800L, false, collector);
+        animateOrb(orbCyan, 52f * density, -64f * density, 0.92f, 1.18f, 7000L, true, collector);
     }
 
     /**

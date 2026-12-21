@@ -330,6 +330,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `09d516d` — `fix(ui): queue registration until socket connects and resolve OutgoingCallViewModel TODO`
 
+---
+
+### Entry 24 — Incoming Call Screen & Shared Call Animations
+
+> [!NOTE] **Developer Prompt**
+> Implement the incoming call screen matching the provided design and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Extracted `startMotionalBackground(...)`, `startPulseRings(...)`, and `cancelAll(...)` into `CallAnimations` and reused them across both `OutgoingCallFragment` and `IncomingCallFragment`.
+> - Added `ic_call.xml`, incoming call strings, `fragment_incoming_call.xml`, `IncomingCallFragment`, and `IncomingCallViewModel` (`@HiltViewModel`) with caller lookup, video/audio-only accept, decline, and remote cancellation handling.
+> - Added `OutgoingCallViewModel.attachActiveCall(...)` and `OutgoingCallFragment.createActiveArgs(...)`, registered `dest_incoming_call`, `action_global_incoming_call`, and `action_incoming_call_to_outgoing_call` in `ids.xml` and `AppNavGraph`, wired `CallRemoteService.Listener.onIncomingCall(...)` in `MainActivity`, and verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `35c785c` — `feat(ui): implement IncomingCallFragment with CallAnimations and global routing`
+
 
 
 
