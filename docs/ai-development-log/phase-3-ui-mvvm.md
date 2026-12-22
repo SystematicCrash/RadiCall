@@ -532,6 +532,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `a22fc37` — `feat(ui): replace call minimize popBackStack with MotionLayout floating overlay`
 
+---
+
+### Entry 38 — Fix Home Refresh Double Emission & Dropped Offline Peers
+
+> [!NOTE] **Developer Prompt**
+> Fix the Home screen swipe-refresh issue where `renderUiState` fired twice (once with cached offline users and once with an empty list) by updating the database from the server first and then rendering the database-fetched list, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Updated `UserRemoteServiceImpl` so the `USERS_UPDATE` handler persists the online users (`markAllOffline()` + `saveUsers(users)`) and then emits `userRepository.getAllUsers()` to listeners instead of the raw online-only payload.
+> - Updated `HomeViewModel.refresh()` to call `connectAndRegister(targetUrl)` first and only read `userRepository.getAllUsers()` directly when `!socketIoClient.isConnected()`.
+> - Updated `UserRemoteServiceImplTest.usersUpdateAndDisconnectSyncRepositoryAndNotifyRegisteredListeners` to assert `onUsersUpdated` receives `userRepository.getAllUsers()` (preserving offline Alice alongside online Bob). Verified `./gradlew testDebugUnitTest --tests com.radicall.app.remote.service.UserRemoteServiceImplTest` passed.
+
+**Resulting Commit:** `88c2b0c` — `fix(ui): emit persisted user list on refresh to keep offline peers visible`
+
 
 
 

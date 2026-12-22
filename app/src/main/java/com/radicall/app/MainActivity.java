@@ -94,7 +94,7 @@ public class MainActivity extends AppCompatActivity implements CallOverlayHost {
         getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         ThemeManager.playPendingTransition(this);
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.mainMotionLayout, (view, windowInsets) -> {
+        ViewCompat.setOnApplyWindowInsetsListener(binding.fragmentContainer, (view, windowInsets) -> {
             var systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
             view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return WindowInsetsCompat.CONSUMED;
