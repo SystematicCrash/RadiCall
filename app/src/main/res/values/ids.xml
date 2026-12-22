@@ -8,6 +8,7 @@
     <item name="dest_registration" type="id" />
     <item name="dest_profile_photo" type="id" />
     <item name="dest_signaling_server" type="id" />
+    <item name="dest_stun_server" type="id" />
     <item name="dest_main_tabs" type="id" />
     <item name="dest_outgoing_call" type="id" />
     <item name="dest_incoming_call" type="id" />
@@ -24,8 +25,11 @@
     <item name="action_registration_to_profile_photo" type="id" />
     <item name="action_profile_photo_to_signaling_server" type="id" />
     <item name="action_profile_photo_to_registration" type="id" />
+    <item name="action_signaling_server_to_stun_server" type="id" />
     <item name="action_signaling_server_to_main_tabs" type="id" />
     <item name="action_signaling_server_to_profile_photo" type="id" />
+    <item name="action_stun_server_to_main_tabs" type="id" />
+    <item name="action_stun_server_to_signaling_server" type="id" />
     <item name="action_main_tabs_to_outgoing_call" type="id" />
     <item name="action_global_incoming_call" type="id" />
     <item name="action_incoming_call_to_outgoing_call" type="id" />

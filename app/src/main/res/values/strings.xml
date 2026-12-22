@@ -39,6 +39,20 @@
     <string name="signaling_verified_status">Compatible RadiCall signaling server verified.</string>
     <string name="signaling_protocol_badge">Encrypted WebRTC signaling</string>
 
+    <string name="stun_back_cd">Back to signaling server</string>
+    <string name="stun_skip">Skip</string>
+    <string name="stun_heading">Configure STUN server</string>
+    <string name="stun_subtitle">Leave blank to use Google’s default STUN servers, or enter a custom STUN server URL for direct P2P video calls.</string>
+    <string name="stun_url_label">STUN server URL</string>
+    <string name="stun_optional_badge">Optional</string>
+    <string name="stun_url_hint">stun:stun.l.google.com:19302</string>
+    <string name="stun_url_helper">Defaults to Google STUN servers if left empty.</string>
+    <string name="stun_save_button">Save &amp; continue</string>
+    <string name="stun_test_button">Test STUN server</string>
+    <string name="stun_testing_status">Checking STUN server reachability…</string>
+    <string name="stun_reachable_status_format">STUN reachable (%1$d ms)</string>
+    <string name="stun_protocol_badge">Direct P2P ICE / NAT traversal</string>
+
     <string name="home_welcome_format">Signed in as %1$s</string>
     <string name="home_refresh_cd">Refresh user list</string>
     <string name="home_profile_cd">%1$s profile</string>

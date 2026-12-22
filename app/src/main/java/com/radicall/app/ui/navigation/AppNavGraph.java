@@ -22,6 +22,7 @@ import com.radicall.app.ui.fragment.RegistrationFragment;
 import com.radicall.app.ui.fragment.SettingsFragment;
 import com.radicall.app.ui.fragment.SignalingServerFragment;
 import com.radicall.app.ui.fragment.SplashFragment;
+import com.radicall.app.ui.fragment.StunServerFragment;
 
 /**
  * Programmatic Jetpack Navigation graphs defining all fragment destinations,
@@ -54,6 +55,9 @@ public final class AppNavGraph {
         var signalingServer = createDestination(
                 fragmentNavigator, R.id.dest_signaling_server, SignalingServerFragment.class
         );
+        var stunServer = createDestination(
+                fragmentNavigator, R.id.dest_stun_server, StunServerFragment.class
+        );
         var mainTabs = createDestination(
                 fragmentNavigator, R.id.dest_main_tabs, MainTabsFragment.class
         );
@@ -71,8 +75,11 @@ public final class AppNavGraph {
         connect(registration, R.id.action_registration_to_profile_photo, R.id.dest_profile_photo);
         connect(profilePhoto, R.id.action_profile_photo_to_signaling_server, R.id.dest_signaling_server);
         connect(profilePhoto, R.id.action_profile_photo_to_registration, R.id.dest_registration, R.id.dest_profile_photo, true);
+        connect(signalingServer, R.id.action_signaling_server_to_stun_server, R.id.dest_stun_server);
         connect(signalingServer, R.id.action_signaling_server_to_main_tabs, R.id.dest_main_tabs, R.id.nav_graph, true);
         connect(signalingServer, R.id.action_signaling_server_to_profile_photo, R.id.dest_profile_photo, R.id.dest_signaling_server, true);
+        connect(stunServer, R.id.action_stun_server_to_main_tabs, R.id.dest_main_tabs, R.id.nav_graph, true);
+        connect(stunServer, R.id.action_stun_server_to_signaling_server, R.id.dest_signaling_server, R.id.dest_stun_server, true);
         connect(graph, R.id.action_main_tabs_to_outgoing_call, R.id.dest_outgoing_call);
         connect(incomingCall, R.id.action_incoming_call_to_outgoing_call, R.id.dest_outgoing_call, R.id.dest_incoming_call, true);
         connect(graph, R.id.action_global_incoming_call, R.id.dest_incoming_call);
@@ -81,6 +88,7 @@ public final class AppNavGraph {
         graph.addDestination(registration);
         graph.addDestination(profilePhoto);
         graph.addDestination(signalingServer);
+        graph.addDestination(stunServer);
         graph.addDestination(mainTabs);
         graph.addDestination(outgoingCall);
         graph.addDestination(incomingCall);

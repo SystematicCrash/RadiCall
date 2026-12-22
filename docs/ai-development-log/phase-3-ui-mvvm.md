@@ -574,6 +574,19 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `3310e1c` — `feat(ui): replace theme palettes with Twilight Berry, Crimson Obsidian, and Emerald Night`
 
+---
+
+### Entry 41 — Resolve `RecentsAdapter` TODO Using String Resources
+
+> [!NOTE] **Developer Prompt**
+> Resolve remaining TODO items and commit all changes.
+
+> [!TIP] **Agent Response**
+> - Found one TODO in `RecentsAdapter.java:146` (`// TODO Use string resources`).
+> - Added `recents_meta_format`, `recents_today_time_format`, and `recents_duration_format` in `strings.xml`, updated `RecentsAdapter` to use them, and verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `12ccd11` — `refactor(ui): replace hardcoded RecentsAdapter strings with string resources`
+
 
 
 

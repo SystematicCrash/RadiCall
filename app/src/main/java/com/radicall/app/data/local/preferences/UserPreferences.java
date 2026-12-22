@@ -26,6 +26,7 @@ public class UserPreferences {
     static final String KEY_DISPLAY_NAME = "display_name";
     static final String KEY_USER_IMAGE = "user_image";
     static final String KEY_SIGNALING_URL = "signaling_url";
+    static final String KEY_STUN_URL = "stun_url";
     static final String KEY_THEME_PALETTE = "theme_palette";
     static final String KEY_APPEARANCE_MODE = "appearance_mode";
 
@@ -111,6 +112,19 @@ public class UserPreferences {
         editor.apply();
     }
 
+    @Nullable
+    public String getStunUrl() {
+        String url = preferences.getString(KEY_STUN_URL, null);
+        return url != null && !url.isBlank() ? url : null;
+    }
+
+    public void saveStunUrl(@Nullable String url) {
+        var editor = preferences.edit();
+        if (url == null || url.isBlank()) editor.remove(KEY_STUN_URL);
+        else editor.putString(KEY_STUN_URL, url.trim());
+        editor.apply();
+    }
+
     public void saveDisplayName(@NotNull String displayName) {
         Objects.requireNonNull(displayName, "displayName must not be null");
         String trimmed = displayName.trim();
@@ -148,6 +162,7 @@ public class UserPreferences {
                 .remove(KEY_DISPLAY_NAME)
                 .remove(KEY_USER_IMAGE)
                 .remove(KEY_SIGNALING_URL)
+                .remove(KEY_STUN_URL)
                 .remove(KEY_THEME_PALETTE)
                 .remove(KEY_APPEARANCE_MODE)
                 .apply();
