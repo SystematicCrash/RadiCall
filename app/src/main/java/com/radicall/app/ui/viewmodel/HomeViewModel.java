@@ -117,8 +117,7 @@ public class HomeViewModel extends ViewModel {
     public String getServerUrl() {
         return serverUrl;
     }
-    // TODO rename this consume method into resetConnectionError, not just this one, but all the consume methods in all the view models
-    public void consumeConnectionError() {
+    public void resetConnectionError() {
         if (Boolean.TRUE.equals(connectionError.getValue())) connectionError.setValue(false);
     }
 

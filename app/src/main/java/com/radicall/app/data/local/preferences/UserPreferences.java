@@ -29,9 +29,9 @@ public class UserPreferences {
     static final String KEY_THEME_PALETTE = "theme_palette";
     static final String KEY_APPEARANCE_MODE = "appearance_mode";
 
-    public static final String THEME_CYBERPUNK = "cyberpunk";
-    public static final String THEME_CRIMSON = "crimson";
-    public static final String THEME_ARCTIC = "arctic";
+    public static final String THEME_NORDIC = "nordic";
+    public static final String THEME_OCEAN = "ocean";
+    public static final String THEME_ORCHID = "orchid";
 
     public static final String MODE_LIGHT = "light";
     public static final String MODE_DARK = "dark";
@@ -122,8 +122,8 @@ public class UserPreferences {
 
     @NotNull
     public String getThemePalette() {
-        String palette = preferences.getString(KEY_THEME_PALETTE, THEME_CYBERPUNK);
-        return palette != null ? palette : THEME_CYBERPUNK;
+        String palette = preferences.getString(KEY_THEME_PALETTE, THEME_NORDIC);
+        return palette != null ? palette : THEME_NORDIC;
     }
 
     public void saveThemePalette(@NotNull String palette) {

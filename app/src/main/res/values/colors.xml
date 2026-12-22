@@ -3,47 +3,137 @@
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
 
-    <!-- Theme 1: Cyberpunk Violet (Dark) -->
-    <color name="cyberpunk_dark_background">#000000</color>
-    <color name="cyberpunk_dark_surface">#150050</color>
-    <color name="cyberpunk_dark_secondary_container">#3F0071</color>
-    <color name="cyberpunk_dark_primary">#FB2576</color>
-    <color name="cyberpunk_dark_on_surface">#F8FAFC</color>
+    <!-- Theme 1: Nordic Cobalt (Light) — Default -->
+    <color name="nordic_light_primary">#0037B0</color>
+    <color name="nordic_light_on_primary">#FFFFFF</color>
+    <color name="nordic_light_primary_container">#1D4ED8</color>
+    <color name="nordic_light_on_primary_container">#CAD3FF</color>
+    <color name="nordic_light_secondary">#006A61</color>
+    <color name="nordic_light_on_secondary">#FFFFFF</color>
+    <color name="nordic_light_secondary_container">#86F2E4</color>
+    <color name="nordic_light_on_secondary_container">#006F66</color>
+    <color name="nordic_light_tertiary">#2C2ABC</color>
+    <color name="nordic_light_on_tertiary">#FFFFFF</color>
+    <color name="nordic_light_tertiary_container">#4648D4</color>
+    <color name="nordic_light_on_tertiary_container">#D1D1FF</color>
+    <color name="nordic_light_error">#BA1A1A</color>
+    <color name="nordic_light_on_error">#FFFFFF</color>
+    <color name="nordic_light_error_container">#FFDAD6</color>
+    <color name="nordic_light_on_error_container">#93000A</color>
+    <color name="nordic_light_background">#FAF8FF</color>
+    <color name="nordic_light_surface">#FFFFFF</color>
+    <color name="nordic_light_surface_container">#EDEDF9</color>
+    <color name="nordic_light_surface_container_high">#E8E7F3</color>
+    <color name="nordic_light_on_surface">#1A1B23</color>
+    <color name="nordic_light_surface_variant">#E0E1F4</color>
+    <color name="nordic_light_on_surface_variant">#434655</color>
+    <color name="nordic_light_outline">#747686</color>
+    <color name="nordic_light_outline_variant">#C4C5D7</color>
+    <color name="nordic_light_inverse_surface">#2E3039</color>
+    <color name="nordic_light_inverse_on_surface">#F0F0FB</color>
+    <color name="nordic_light_inverse_primary">#B7C4FF</color>
 
-    <!-- Theme 1: Cyberpunk Violet (Light) -->
-    <color name="cyberpunk_light_background">#FAF5FF</color>
-    <color name="cyberpunk_light_surface">#FFFFFF</color>
-    <color name="cyberpunk_light_secondary_container">#EDE9FE</color>
-    <color name="cyberpunk_light_primary">#C8135A</color>
-    <color name="cyberpunk_light_on_surface">#14052E</color>
+    <!-- Theme 1: Nordic Cobalt (Dark) -->
+    <color name="nordic_dark_primary">#B7C4FF</color>
+    <color name="nordic_dark_on_primary">#002682</color>
+    <color name="nordic_dark_primary_container">#1D4ED8</color>
+    <color name="nordic_dark_on_primary_container">#CAD3FF</color>
+    <color name="nordic_dark_secondary">#6BD8CB</color>
+    <color name="nordic_dark_on_secondary">#003732</color>
+    <color name="nordic_dark_secondary_container">#29A195</color>
+    <color name="nordic_dark_on_secondary_container">#001D1A</color>
+    <color name="nordic_dark_tertiary">#C0C1FF</color>
+    <color name="nordic_dark_on_tertiary">#1000A9</color>
+    <color name="nordic_dark_tertiary_container">#4648D4</color>
+    <color name="nordic_dark_on_tertiary_container">#D1D1FF</color>
+    <color name="nordic_dark_error">#FFB4AB</color>
+    <color name="nordic_dark_on_error">#690005</color>
+    <color name="nordic_dark_error_container">#93000A</color>
+    <color name="nordic_dark_on_error_container">#FFDAD6</color>
+    <color name="nordic_dark_background">#11131B</color>
+    <color name="nordic_dark_surface">#1A1B23</color>
+    <color name="nordic_dark_surface_container">#1E1F27</color>
+    <color name="nordic_dark_surface_container_high">#282932</color>
+    <color name="nordic_dark_on_surface">#E2E1ED</color>
+    <color name="nordic_dark_surface_variant">#434655</color>
+    <color name="nordic_dark_on_surface_variant">#C4C5D7</color>
+    <color name="nordic_dark_outline">#8E90A0</color>
+    <color name="nordic_dark_outline_variant">#434655</color>
+    <color name="nordic_dark_inverse_surface">#E2E1ED</color>
+    <color name="nordic_dark_inverse_on_surface">#2E3039</color>
+    <color name="nordic_dark_inverse_primary">#2151DA</color>
 
-    <!-- Theme 2: Crimson Obsidian (Dark) -->
-    <color name="crimson_dark_background">#000000</color>
-    <color name="crimson_dark_surface">#830000</color>
-    <color name="crimson_dark_secondary_container">#BC0202</color>
-    <color name="crimson_dark_primary">#FF0000</color>
-    <color name="crimson_dark_on_surface">#FFFFFF</color>
+    <!-- Theme 2: Ocean Signal (Light) -->
+    <color name="ocean_light_primary">#00658F</color>
+    <color name="ocean_light_on_primary">#FFFFFF</color>
+    <color name="ocean_light_primary_container">#C7E7FF</color>
+    <color name="ocean_light_on_primary_container">#001E2E</color>
+    <color name="ocean_light_secondary">#006A6A</color>
+    <color name="ocean_light_on_secondary">#FFFFFF</color>
+    <color name="ocean_light_secondary_container">#A5EFEF</color>
+    <color name="ocean_light_on_secondary_container">#002020</color>
+    <color name="ocean_light_background">#F4FAFD</color>
+    <color name="ocean_light_surface">#FFFFFF</color>
+    <color name="ocean_light_surface_container">#E8F3F8</color>
+    <color name="ocean_light_surface_container_high">#DDF0F7</color>
+    <color name="ocean_light_on_surface">#0F1D24</color>
+    <color name="ocean_light_on_surface_variant">#3E4E57</color>
+    <color name="ocean_light_outline">#6E7F89</color>
+    <color name="ocean_light_outline_variant">#BFD0D9</color>
 
-    <!-- Theme 2: Crimson Obsidian (Light) -->
-    <color name="crimson_light_background">#FFF7F7</color>
-    <color name="crimson_light_surface">#FFFFFF</color>
-    <color name="crimson_light_secondary_container">#FEE2E2</color>
-    <color name="crimson_light_primary">#C40000</color>
-    <color name="crimson_light_on_surface">#1F0404</color>
+    <!-- Theme 2: Ocean Signal (Dark) -->
+    <color name="ocean_dark_primary">#7AD1FF</color>
+    <color name="ocean_dark_on_primary">#00344C</color>
+    <color name="ocean_dark_primary_container">#004C6E</color>
+    <color name="ocean_dark_on_primary_container">#C7E7FF</color>
+    <color name="ocean_dark_secondary">#67DBDA</color>
+    <color name="ocean_dark_on_secondary">#003737</color>
+    <color name="ocean_dark_secondary_container">#004F4F</color>
+    <color name="ocean_dark_on_secondary_container">#A5EFEF</color>
+    <color name="ocean_dark_background">#0A141A</color>
+    <color name="ocean_dark_surface">#122029</color>
+    <color name="ocean_dark_surface_container">#172833</color>
+    <color name="ocean_dark_surface_container_high">#1E3240</color>
+    <color name="ocean_dark_on_surface">#E1EEF4</color>
+    <color name="ocean_dark_on_surface_variant">#B2C6D1</color>
+    <color name="ocean_dark_outline">#7D939F</color>
+    <color name="ocean_dark_outline_variant">#354954</color>
 
-    <!-- Theme 3: Arctic Slate (Dark) -->
-    <color name="arctic_dark_background">#0B132B</color>
-    <color name="arctic_dark_surface">#1C2541</color>
-    <color name="arctic_dark_secondary_container">#3A506B</color>
-    <color name="arctic_dark_primary">#5BC0BE</color>
-    <color name="arctic_dark_on_surface">#F1F5F9</color>
+    <!-- Theme 3: Soft Orchid (Light) -->
+    <color name="orchid_light_primary">#7C3F9C</color>
+    <color name="orchid_light_on_primary">#FFFFFF</color>
+    <color name="orchid_light_primary_container">#F3DAFF</color>
+    <color name="orchid_light_on_primary_container">#2E0049</color>
+    <color name="orchid_light_secondary">#9E436E</color>
+    <color name="orchid_light_on_secondary">#FFFFFF</color>
+    <color name="orchid_light_secondary_container">#FFD8E7</color>
+    <color name="orchid_light_on_secondary_container">#3D0022</color>
+    <color name="orchid_light_background">#FCF7FF</color>
+    <color name="orchid_light_surface">#FFFFFF</color>
+    <color name="orchid_light_surface_container">#F5ECFA</color>
+    <color name="orchid_light_surface_container_high">#EEE1F6</color>
+    <color name="orchid_light_on_surface">#201526</color>
+    <color name="orchid_light_on_surface_variant">#52425B</color>
+    <color name="orchid_light_outline">#84728D</color>
+    <color name="orchid_light_outline_variant">#D6C2DF</color>
 
-    <!-- Theme 3: Arctic Slate (Light) -->
-    <color name="arctic_light_background">#F4F8FB</color>
-    <color name="arctic_light_surface">#FFFFFF</color>
-    <color name="arctic_light_secondary_container">#DCE8F2</color>
-    <color name="arctic_light_primary">#1F7A78</color>
-    <color name="arctic_light_on_surface">#0B132B</color>
+    <!-- Theme 3: Soft Orchid (Dark) -->
+    <color name="orchid_dark_primary">#E2B6FF</color>
+    <color name="orchid_dark_on_primary">#490A6A</color>
+    <color name="orchid_dark_primary_container">#622682</color>
+    <color name="orchid_dark_on_primary_container">#F3DAFF</color>
+    <color name="orchid_dark_secondary">#FFB0D1</color>
+    <color name="orchid_dark_on_secondary">#5E1138</color>
+    <color name="orchid_dark_secondary_container">#7C2950</color>
+    <color name="orchid_dark_on_secondary_container">#FFD8E7</color>
+    <color name="orchid_dark_background">#16101B</color>
+    <color name="orchid_dark_surface">#211829</color>
+    <color name="orchid_dark_surface_container">#281E31</color>
+    <color name="orchid_dark_surface_container_high">#33273E</color>
+    <color name="orchid_dark_on_surface">#EDE0F4</color>
+    <color name="orchid_dark_on_surface_variant">#C9B6D3</color>
+    <color name="orchid_dark_outline">#93809D</color>
+    <color name="orchid_dark_outline_variant">#493A52</color>
 
     <color name="status_success">#15803D</color>
 </resources>

@@ -74,7 +74,7 @@ public class RegistrationViewModel extends ViewModel {
         return userPreferences.getDisplayName();
     }
 
-    public void consumeRegistrationEvent() {
+    public void resetRegistrationEvent() {
         if (Boolean.TRUE.equals(registered.getValue())) registered.setValue(false);
     }
 

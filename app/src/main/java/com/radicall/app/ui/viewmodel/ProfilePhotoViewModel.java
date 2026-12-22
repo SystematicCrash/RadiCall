@@ -74,7 +74,7 @@ public class ProfilePhotoViewModel extends ViewModel {
         completed.setValue(true);
     }
 
-    public void consumeCompletedEvent() {
+    public void resetCompletedEvent() {
         if (Boolean.TRUE.equals(completed.getValue())) completed.setValue(false);
     }
 }

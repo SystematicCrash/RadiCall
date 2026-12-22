@@ -160,7 +160,6 @@ public class IncomingCallViewModel extends ViewModel implements CallRemoteServic
 
     @Override
     protected void onCleared() {
-        super.onCleared();
         callRemoteService.unregisterListener(this);
         executor.shutdownNow();
     }

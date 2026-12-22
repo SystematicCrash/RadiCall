@@ -427,6 +427,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `8ba66ca` — `fix(ui): block calling offline peers from Recents with live presence`
 
+---
+
+### Entry 31 — Pull-to-Refresh (`SwipeRefreshLayout`)
+
+> [!NOTE] **Developer Prompt**
+> Replace the refresh button in `TopBarFragment` with `SwipeRefreshLayout` on the Home and Recents screens, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `androidx.swiperefreshlayout:swiperefreshlayout:1.1.0` to `gradle/libs.versions.toml` and `app/build.gradle`.
+> - Removed `btnRefresh` from `fragment_top_bar.xml` and `TopBarFragment`, and removed the unused `refreshRequested` event from `TopBarViewModel`.
+> - Wrapped both `RecyclerView` and `emptyState` in `SwipeRefreshLayout` in `fragment_home.xml` and `fragment_recents.xml`, styled with the active theme's `colorPrimary` and `colorSurface` in `HomeFragment` and `RecentsFragment`, and verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `d9632f4` — `refactor(ui): replace TopBar refresh button with SwipeRefreshLayout on Home and Recents`
+
 
 
 

@@ -223,7 +223,7 @@
                         <View
                             android:layout_width="28dp"
                             android:layout_height="28dp"
-                            android:background="@drawable/bg_swatch_cyberpunk" />
+                            android:background="@drawable/bg_swatch_nordic" />
 
                         <TextView
                             android:id="@+id/tvThemeCyberpunk"
@@ -232,7 +232,7 @@
                             android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:fontFamily="sans-serif-medium"
-                            android:text="@string/settings_theme_cyberpunk"
+                            android:text="@string/settings_theme_nordic"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="14sp" />
 
@@ -272,7 +272,7 @@
                         <View
                             android:layout_width="28dp"
                             android:layout_height="28dp"
-                            android:background="@drawable/bg_swatch_crimson" />
+                            android:background="@drawable/bg_swatch_ocean" />
 
                         <TextView
                             android:id="@+id/tvThemeCrimson"
@@ -281,7 +281,7 @@
                             android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:fontFamily="sans-serif-medium"
-                            android:text="@string/settings_theme_crimson"
+                            android:text="@string/settings_theme_ocean"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="14sp" />
 
@@ -321,7 +321,7 @@
                         <View
                             android:layout_width="28dp"
                             android:layout_height="28dp"
-                            android:background="@drawable/bg_swatch_arctic" />
+                            android:background="@drawable/bg_swatch_orchid" />
 
                         <TextView
                             android:id="@+id/tvThemeArctic"
@@ -330,7 +330,7 @@
                             android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:fontFamily="sans-serif-medium"
-                            android:text="@string/settings_theme_arctic"
+                            android:text="@string/settings_theme_orchid"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="14sp" />
 

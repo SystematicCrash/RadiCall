@@ -167,8 +167,6 @@ public class RecentsViewModel extends ViewModel {
     protected void onCleared() {
         userRemoteService.unregisterListener(userListener);
         executor.shutdown();
-        // TODO this super method has empty body, you don't need to call it on each view model
-        super.onCleared();
     }
 
     @NotNull

@@ -29,6 +29,9 @@ import javax.inject.Singleton;
 @Singleton
 public class SignalingServerValidator {
 
+    public static final String INVALID_URL_MESSAGE =
+            "Enter a valid RadiCall signaling server URL (e.g. https://signal.radicall.app:8443).";
+
     private static final int CONNECT_TIMEOUT_MS = 5_000;
     private static final int READ_TIMEOUT_MS = 5_000;
     private static final Set<String> SUPPORTED_SCHEMES = Set.of("http", "https", "ws", "wss");
@@ -104,9 +107,7 @@ public class SignalingServerValidator {
     public ValidationResult validateServer(@Nullable String rawUrl) {
         String normalizedUrl = normalizeUrl(rawUrl);
         if (normalizedUrl == null) {
-            return ValidationResult.failure(
-                    "Enter a valid RadiCall signaling server URL (e.g. https://signal.radicall.app:8443)."
-            );
+            return ValidationResult.failure(INVALID_URL_MESSAGE);
         }
 
         try {

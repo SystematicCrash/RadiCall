@@ -131,9 +131,8 @@ public class SettingsViewModel extends ViewModel {
         }
 
         String trimmedUrl = rawSignalingUrl != null ? rawSignalingUrl.trim() : "";
-        if (trimmedUrl.isEmpty()) {
-            userPreferences.saveDisplayName(trimmedName);
-            saveState.setValue(new SaveState.Saved());
+        if (SignalingServerValidator.normalizeUrl(trimmedUrl) == null) {
+            saveState.setValue(new SaveState.SignalingError(SignalingServerValidator.INVALID_URL_MESSAGE));
             return;
         }
 
@@ -150,7 +149,7 @@ public class SettingsViewModel extends ViewModel {
         });
     }
 
-    public void consumeSaveEvent() {
+    public void resetSaveEvent() {
         if (saveState.getValue() instanceof SaveState.Saved) {
             saveState.setValue(new SaveState.Idle());
         }

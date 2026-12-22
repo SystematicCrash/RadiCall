@@ -87,7 +87,7 @@ public class SignalingServerViewModel extends ViewModel {
         }
     }
 
-    public void consumeCompletedEvent() {
+    public void resetCompletedEvent() {
         UiState current = uiState.getValue();
         if (current instanceof UiState.Verified verified && verified.completed()) {
             uiState.setValue(new UiState.Verified(false));
@@ -97,13 +97,11 @@ public class SignalingServerViewModel extends ViewModel {
     @Override
     protected void onCleared() {
         executor.shutdown();
-        super.onCleared();
     }
 
     private void validate(@Nullable String rawUrl, boolean persistAndComplete) {
         if (SignalingServerValidator.normalizeUrl(rawUrl) == null) {
-            var invalidResult = validator.validateServer(rawUrl);
-            uiState.setValue(new UiState.Error(invalidResult.errorMessage()));
+            uiState.setValue(new UiState.Error(SignalingServerValidator.INVALID_URL_MESSAGE));
             return;
         }
         uiState.setValue(new UiState.Validating());

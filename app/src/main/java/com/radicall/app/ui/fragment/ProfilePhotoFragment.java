@@ -104,7 +104,7 @@ public class ProfilePhotoFragment extends Fragment {
 
     private void onCompletedChanged(@Nullable Boolean completed) {
         if (Boolean.TRUE.equals(completed)) {
-            viewModel.consumeCompletedEvent();
+            viewModel.resetCompletedEvent();
             NavHostFragment.findNavController(this).navigate(R.id.action_profile_photo_to_signaling_server);
         }
     }

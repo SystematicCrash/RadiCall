@@ -91,7 +91,7 @@ public class HomeFragment extends Fragment {
         viewModel.connectionError().observe(getViewLifecycleOwner(), failed -> {
             if (Boolean.TRUE.equals(failed)) {
                 binding.swipeRefresh.setRefreshing(false);
-                viewModel.consumeConnectionError();
+                viewModel.resetConnectionError();
                 ServerSnackbar.show(
                         binding.getRoot(),
                         requireActivity().findViewById(R.id.bottomNavigation),

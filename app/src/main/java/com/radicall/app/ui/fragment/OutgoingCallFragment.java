@@ -114,7 +114,7 @@ public class OutgoingCallFragment extends Fragment {
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
         viewModel.connectionError().observe(getViewLifecycleOwner(), failed -> {
             if (Boolean.TRUE.equals(failed)) {
-                viewModel.consumeConnectionError();
+                viewModel.resetConnectionError();
                 ServerSnackbar.show(
                         requireActivity().findViewById(R.id.fragmentContainer),
                         requireActivity().findViewById(R.id.bottomNavigation),

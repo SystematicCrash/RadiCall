@@ -74,6 +74,5 @@ public class SplashViewModel extends ViewModel {
     @Override
     protected void onCleared() {
         executor.shutdownNow();
-        super.onCleared();
     }
 }

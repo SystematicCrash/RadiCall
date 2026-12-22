@@ -112,7 +112,7 @@ public class OutgoingCallViewModel extends ViewModel implements CallRemoteServic
         return connectionError;
     }
 
-    public void consumeConnectionError() {
+    public void resetConnectionError() {
         if (Boolean.TRUE.equals(connectionError.getValue())) connectionError.setValue(false);
     }
 

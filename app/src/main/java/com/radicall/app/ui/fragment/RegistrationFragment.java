@@ -75,7 +75,7 @@ public class RegistrationFragment extends Fragment {
 
         viewModel.isRegistered().observe(getViewLifecycleOwner(), done -> {
             if (Boolean.TRUE.equals(done)) {
-                viewModel.consumeRegistrationEvent();
+                viewModel.resetRegistrationEvent();
                 NavHostFragment.findNavController(this).navigate(R.id.action_registration_to_profile_photo);
             }
         });

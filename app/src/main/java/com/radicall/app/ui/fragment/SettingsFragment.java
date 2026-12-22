@@ -131,13 +131,13 @@ public class SettingsFragment extends Fragment {
         });
 
         binding.cardThemeCyberpunk.setOnClickListener(
-                v -> onThemePaletteSelected(UserPreferences.THEME_CYBERPUNK)
+                v -> onThemePaletteSelected(UserPreferences.THEME_NORDIC)
         );
         binding.cardThemeCrimson.setOnClickListener(
-                v -> onThemePaletteSelected(UserPreferences.THEME_CRIMSON)
+                v -> onThemePaletteSelected(UserPreferences.THEME_OCEAN)
         );
         binding.cardThemeArctic.setOnClickListener(
-                v -> onThemePaletteSelected(UserPreferences.THEME_ARCTIC)
+                v -> onThemePaletteSelected(UserPreferences.THEME_ORCHID)
         );
 
         binding.btnModeLight.setOnClickListener(
@@ -183,19 +183,19 @@ public class SettingsFragment extends Fragment {
                 binding.cardThemeCyberpunk,
                 binding.tvThemeCyberpunk,
                 binding.ivCheckCyberpunk,
-                UserPreferences.THEME_CYBERPUNK.equals(activePalette)
+                UserPreferences.THEME_NORDIC.equals(activePalette)
         );
         applyThemeOptionStyle(
                 binding.cardThemeCrimson,
                 binding.tvThemeCrimson,
                 binding.ivCheckCrimson,
-                UserPreferences.THEME_CRIMSON.equals(activePalette)
+                UserPreferences.THEME_OCEAN.equals(activePalette)
         );
         applyThemeOptionStyle(
                 binding.cardThemeArctic,
                 binding.tvThemeArctic,
                 binding.ivCheckArctic,
-                UserPreferences.THEME_ARCTIC.equals(activePalette)
+                UserPreferences.THEME_ORCHID.equals(activePalette)
         );
     }
 
@@ -272,7 +272,7 @@ public class SettingsFragment extends Fragment {
             binding.tvValidationStatus.setText(R.string.signaling_testing_status);
             ViewUtils.setStatusVisible(binding.tvValidationStatus, true);
         } else if (state instanceof SettingsViewModel.SaveState.Saved) {
-            viewModel.consumeSaveEvent();
+            viewModel.resetSaveEvent();
             String updatedName = viewModel.getDisplayName();
             binding.tvProfileName.setText(updatedName);
             renderAvatar(updatedName, viewModel.getUserImage());

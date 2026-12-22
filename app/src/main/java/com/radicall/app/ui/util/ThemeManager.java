@@ -125,19 +125,19 @@ public final class ThemeManager {
     public static int resolveThemeStyle(@NonNull String palette, @NonNull String mode) {
         return switch (mode) {
             case UserPreferences.MODE_LIGHT -> switch (palette) {
-                case UserPreferences.THEME_CRIMSON -> R.style.Theme_RadiCall_CrimsonObsidian_Light;
-                case UserPreferences.THEME_ARCTIC -> R.style.Theme_RadiCall_ArcticSlate_Light;
-                default -> R.style.Theme_RadiCall_CyberpunkViolet_Light;
+                case UserPreferences.THEME_OCEAN -> R.style.Theme_RadiCall_OceanSignal_Light;
+                case UserPreferences.THEME_ORCHID -> R.style.Theme_RadiCall_SoftOrchid_Light;
+                default -> R.style.Theme_RadiCall_NordicCobalt_Light;
             };
             case UserPreferences.MODE_DARK -> switch (palette) {
-                case UserPreferences.THEME_CRIMSON -> R.style.Theme_RadiCall_CrimsonObsidian_Dark;
-                case UserPreferences.THEME_ARCTIC -> R.style.Theme_RadiCall_ArcticSlate_Dark;
-                default -> R.style.Theme_RadiCall_CyberpunkViolet_Dark;
+                case UserPreferences.THEME_OCEAN -> R.style.Theme_RadiCall_OceanSignal_Dark;
+                case UserPreferences.THEME_ORCHID -> R.style.Theme_RadiCall_SoftOrchid_Dark;
+                default -> R.style.Theme_RadiCall_NordicCobalt_Dark;
             };
             default -> switch (palette) {
-                case UserPreferences.THEME_CRIMSON -> R.style.Theme_RadiCall_CrimsonObsidian;
-                case UserPreferences.THEME_ARCTIC -> R.style.Theme_RadiCall_ArcticSlate;
-                default -> R.style.Theme_RadiCall_CyberpunkViolet;
+                case UserPreferences.THEME_OCEAN -> R.style.Theme_RadiCall_OceanSignal;
+                case UserPreferences.THEME_ORCHID -> R.style.Theme_RadiCall_SoftOrchid;
+                default -> R.style.Theme_RadiCall_NordicCobalt;
             };
         };
     }
