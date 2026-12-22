@@ -11,6 +11,7 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -21,6 +22,7 @@ import com.google.android.material.card.MaterialCardView;
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentOutgoingCallBinding;
 import com.radicall.app.domain.calls.MediaType;
+import com.radicall.app.ui.CallOverlayHost;
 import com.radicall.app.ui.util.AvatarUtils;
 import com.radicall.app.ui.util.CallAnimations;
 import com.radicall.app.ui.util.CallTonePlayer;
@@ -42,6 +44,7 @@ import dagger.hilt.android.AndroidEntryPoint;
 @AndroidEntryPoint
 public class OutgoingCallFragment extends Fragment {
 
+    public static final String TAG = "outgoing_call_overlay";
     public static final String ARG_PEER_ID = "peer_id";
     public static final String ARG_PEER_NAME = "peer_name";
     public static final String ARG_PEER_IMAGE = "peer_image";
@@ -104,6 +107,7 @@ public class OutgoingCallFragment extends Fragment {
 
         bindPeerAndSelfInfo();
         setupClickListeners();
+        setupBackHandler();
         CallAnimations.startMotionalBackground(
                 binding.orbViolet, binding.orbMagenta, binding.orbCyan, runningAnimators
         );
@@ -133,8 +137,29 @@ public class OutgoingCallFragment extends Fragment {
         } else if (peerId != null) {
             viewModel.startOutgoingCall(peerId, MediaType.VIDEO);
         } else {
-            NavHostFragment.findNavController(this).popBackStack();
+            dismissSelf();
         }
+    }
+
+    public void onOverlayMinimizedProgress(float progress) {
+        if (binding == null) return;
+        float expandedAlpha = Math.max(0f, 1f - (progress * 1.6f));
+        float miniAlpha = Math.max(0f, (progress - 0.35f) / 0.65f);
+
+        binding.topCallHeader.setAlpha(expandedAlpha);
+        binding.centerStage.setAlpha(expandedAlpha);
+        binding.pipCard.setAlpha(expandedAlpha);
+        binding.callControlDock.setAlpha(expandedAlpha);
+
+        boolean showExpanded = expandedAlpha > 0.02f;
+        int expandedVisibility = showExpanded ? View.VISIBLE : View.INVISIBLE;
+        binding.topCallHeader.setVisibility(expandedVisibility);
+        binding.centerStage.setVisibility(expandedVisibility);
+        binding.pipCard.setVisibility(expandedVisibility);
+        binding.callControlDock.setVisibility(expandedVisibility);
+
+        binding.minimizedCallCard.setAlpha(miniAlpha);
+        binding.minimizedCallCard.setVisibility(miniAlpha > 0.02f ? View.VISIBLE : View.GONE);
     }
 
     @Override
@@ -167,7 +192,9 @@ public class OutgoingCallFragment extends Fragment {
         String peerImage = args != null ? args.getString(ARG_PEER_IMAGE) : null;
 
         binding.tvPeerName.setText(peerName);
+        binding.tvMiniName.setText(peerName);
         bindAvatar(binding.tvPeerInitials, binding.ivPeerAvatar, peerName, peerImage);
+        bindAvatar(binding.tvMiniInitials, binding.ivMiniAvatar, peerName, peerImage);
         bindAvatar(
                 binding.tvSelfInitials,
                 binding.ivSelfAvatar,
@@ -195,9 +222,14 @@ public class OutgoingCallFragment extends Fragment {
     }
 
     private void setupClickListeners() {
-        binding.btnMinimize.setOnClickListener(
-                v -> NavHostFragment.findNavController(this).popBackStack()
-        );
+        binding.btnMinimize.setOnClickListener(v -> {
+            var host = getOverlayHost();
+            if (host != null) host.minimizeCall();
+        });
+        binding.minimizedCallCard.setOnClickListener(v -> {
+            var host = getOverlayHost();
+            if (host != null) host.maximizeCall();
+        });
         binding.btnSwitchCamera.setOnClickListener(v -> viewModel.switchCamera());
         binding.btnMic.setOnClickListener(v -> viewModel.toggleMute());
         binding.btnVideo.setOnClickListener(v -> viewModel.toggleVideo());
@@ -205,21 +237,58 @@ public class OutgoingCallFragment extends Fragment {
         binding.btnEndCall.setOnClickListener(v -> viewModel.endOrCancelCall());
     }
 
+    private void setupBackHandler() {
+        requireActivity().getOnBackPressedDispatcher().addCallback(
+                getViewLifecycleOwner(),
+                new OnBackPressedCallback(true) {
+                    @Override
+                    public void handleOnBackPressed() {
+                        var host = getOverlayHost();
+                        if (host != null && !host.isCallMinimized()) {
+                            host.minimizeCall();
+                            return;
+                        }
+                        setEnabled(false);
+                        requireActivity().getOnBackPressedDispatcher().onBackPressed();
+                        setEnabled(true);
+                    }
+                }
+        );
+    }
+
+    @Nullable
+    private CallOverlayHost getOverlayHost() {
+        return getActivity() instanceof CallOverlayHost host ? host : null;
+    }
+
+    private void dismissSelf() {
+        var host = getOverlayHost();
+        if (host != null) {
+            host.closeCallOverlay();
+            return;
+        }
+        NavHostFragment.findNavController(this).popBackStack();
+    }
+
     private void renderUiState(@NonNull OutgoingCallViewModel.UiState state) {
         if (state.stage() instanceof CallStage.Calling) {
             tonePlayer.startOutgoingRingback();
             binding.tvCallStatus.setText(R.string.call_status_calling);
+            binding.tvMiniStatus.setText(R.string.call_status_calling);
         } else if (state.stage() instanceof CallStage.Ringing) {
             tonePlayer.startOutgoingRingback();
             binding.tvCallStatus.setText(R.string.call_status_ringing);
+            binding.tvMiniStatus.setText(R.string.call_status_ringing);
         } else if (state.stage() instanceof CallStage.Active active) {
             tonePlayer.stop();
             String formatted = formatDuration(active.elapsedSeconds());
             binding.tvCallStatus.setText(getString(R.string.call_status_active_format, formatted));
+            binding.tvMiniStatus.setText(formatted);
         } else if (state.stage() instanceof CallStage.Ended) {
             tonePlayer.stop();
             binding.tvCallStatus.setText(R.string.call_status_ended);
-            NavHostFragment.findNavController(this).popBackStack();
+            binding.tvMiniStatus.setText(R.string.call_status_ended);
+            dismissSelf();
             return;
         }
 

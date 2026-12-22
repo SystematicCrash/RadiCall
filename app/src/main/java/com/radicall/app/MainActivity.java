@@ -1,11 +1,14 @@
 package com.radicall.app;
 
+import android.graphics.Outline;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewOutlineProvider;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.constraintlayout.motion.widget.MotionLayout;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.navigation.NavController;
@@ -15,7 +18,9 @@ import com.radicall.app.data.local.preferences.UserPreferences;
 import com.radicall.app.databinding.ActivityMainBinding;
 import com.radicall.app.domain.calls.CallRemoteService;
 import com.radicall.app.domain.calls.MediaType;
+import com.radicall.app.ui.CallOverlayHost;
 import com.radicall.app.ui.fragment.IncomingCallFragment;
+import com.radicall.app.ui.fragment.OutgoingCallFragment;
 import com.radicall.app.ui.navigation.AppNavGraph;
 import com.radicall.app.ui.util.ThemeManager;
 
@@ -26,16 +31,21 @@ import javax.inject.Inject;
 import dagger.hilt.android.AndroidEntryPoint;
 
 /**
- * Single-activity host for RadiCall fragments using Jetpack Navigation.
+ * Single-activity host for RadiCall fragments using Jetpack Navigation and a floating
+ * {@link MotionLayout} overlay for active calls.
  */
 @AndroidEntryPoint
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements CallOverlayHost {
+
+    private static final float MAX_OVERLAY_CORNER_DP = 20f;
 
     @Inject
     CallRemoteService callRemoteService;
 
     private ActivityMainBinding binding;
     private NavController navController;
+    private float overlayCornerRadiusPx;
+    private boolean callMinimized;
 
     private final CallRemoteService.Listener incomingCallListener = new CallRemoteService.Listener() {
         @Override
@@ -45,6 +55,32 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> navigateToIncomingCall(callId, callerId, mediaType));
         }
     };
+
+    private final MotionLayout.TransitionListener overlayTransitionListener =
+            new MotionLayout.TransitionListener() {
+                @Override
+                public void onTransitionStarted(MotionLayout motionLayout, int startId, int endId) {
+                }
+
+                @Override
+                public void onTransitionChange(
+                        MotionLayout motionLayout, int startId, int endId, float progress
+                ) {
+                    applyOverlayProgress(progress);
+                }
+
+                @Override
+                public void onTransitionCompleted(MotionLayout motionLayout, int currentId) {
+                    callMinimized = currentId == R.id.minimized;
+                    applyOverlayProgress(callMinimized ? 1f : 0f);
+                }
+
+                @Override
+                public void onTransitionTrigger(
+                        MotionLayout motionLayout, int triggerId, boolean positive, float progress
+                ) {
+                }
+            };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,11 +94,13 @@ public class MainActivity extends AppCompatActivity {
         getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         ThemeManager.playPendingTransition(this);
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.fragmentContainer, (view, windowInsets) -> {
+        ViewCompat.setOnApplyWindowInsetsListener(binding.mainMotionLayout, (view, windowInsets) -> {
             var systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
             view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
+
+        setupCallOverlay();
 
         var navHostFragment = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.fragmentContainer);
@@ -79,7 +117,85 @@ public class MainActivity extends AppCompatActivity {
         if (callRemoteService != null) {
             callRemoteService.unregisterListener(incomingCallListener);
         }
+        if (binding != null) {
+            binding.mainMotionLayout.removeTransitionListener(overlayTransitionListener);
+        }
         super.onDestroy();
+    }
+
+    @Override
+    public void showOutgoingCall(@NonNull Bundle args) {
+        if (binding == null || isFinishing() || isDestroyed()) return;
+        var fragment = new OutgoingCallFragment();
+        fragment.setArguments(args);
+        getSupportFragmentManager()
+                .beginTransaction()
+                .replace(R.id.callOverlayContainer, fragment, OutgoingCallFragment.TAG)
+                .commitNow();
+        callMinimized = false;
+        binding.callOverlayContainer.setVisibility(View.VISIBLE);
+        binding.mainMotionLayout.setProgress(0f);
+        applyOverlayProgress(0f);
+    }
+
+    @Override
+    public void minimizeCall() {
+        if (binding == null || binding.callOverlayContainer.getVisibility() != View.VISIBLE) return;
+        callMinimized = true;
+        binding.mainMotionLayout.transitionToState(R.id.minimized);
+    }
+
+    @Override
+    public void maximizeCall() {
+        if (binding == null || binding.callOverlayContainer.getVisibility() != View.VISIBLE) return;
+        callMinimized = false;
+        binding.mainMotionLayout.transitionToState(R.id.expanded);
+    }
+
+    @Override
+    public void closeCallOverlay() {
+        if (binding == null) return;
+        callMinimized = false;
+        var existing = getSupportFragmentManager().findFragmentByTag(OutgoingCallFragment.TAG);
+        if (existing != null) {
+            getSupportFragmentManager().beginTransaction().remove(existing).commitAllowingStateLoss();
+        }
+        binding.callOverlayContainer.setVisibility(View.GONE);
+        binding.mainMotionLayout.setProgress(0f);
+        applyOverlayProgress(0f);
+    }
+
+    @Override
+    public boolean isCallMinimized() {
+        return callMinimized;
+    }
+
+    private void setupCallOverlay() {
+        binding.callOverlayContainer.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), overlayCornerRadiusPx);
+            }
+        });
+        binding.callOverlayContainer.setClipToOutline(true);
+        binding.mainMotionLayout.setTransitionListener(overlayTransitionListener);
+        var restored = getSupportFragmentManager().findFragmentByTag(OutgoingCallFragment.TAG);
+        if (restored != null) {
+            binding.callOverlayContainer.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void applyOverlayProgress(float progress) {
+        if (binding == null) return;
+        float clamped = Math.max(0f, Math.min(1f, progress));
+        float maxRadius = MAX_OVERLAY_CORNER_DP * getResources().getDisplayMetrics().density;
+        overlayCornerRadiusPx = clamped * maxRadius;
+        binding.callOverlayContainer.invalidateOutline();
+
+        var fragment = getSupportFragmentManager().findFragmentByTag(OutgoingCallFragment.TAG);
+        if (fragment instanceof OutgoingCallFragment outgoingCallFragment) {
+            outgoingCallFragment.onOverlayMinimizedProgress(clamped);
+        }
     }
 
     private void navigateToIncomingCall(

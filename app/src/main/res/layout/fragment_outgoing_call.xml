@@ -156,6 +156,7 @@
 
     <!-- Center Peer Stage -->
     <LinearLayout
+        android:id="@+id/centerStage"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:gravity="center"
@@ -549,5 +550,79 @@
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
+
+    <!-- Compact Minimized Floating Card -->
+    <LinearLayout
+        android:id="@+id/minimizedCallCard"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            app:cardBackgroundColor="#3F0071"
+            app:cardCornerRadius="28dp"
+            app:cardElevation="0dp"
+            app:strokeColor="#FB2576"
+            app:strokeWidth="2dp">
+
+            <TextView
+                android:id="@+id/tvMiniInitials"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:textColor="#F8FAFC"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                tools:text="MC" />
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/ivMiniAvatar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/profile_photo_avatar_cd"
+                android:scaleType="centerCrop"
+                android:visibility="gone"
+                app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.RadiCall.Circle" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:id="@+id/tvMiniName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="#F8FAFC"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            tools:text="Maya Chen" />
+
+        <TextView
+            android:id="@+id/tvMiniStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="#E2BDC3"
+            android:textSize="11sp"
+            tools:text="04:18" />
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

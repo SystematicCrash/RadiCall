@@ -503,6 +503,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `d750e0f` — `feat(ui): align main screens with Stitch, add share button UI, and fix Recents call navigation crash`
 
+---
+
+### Entry 36 — Lock Layout Direction to Static LTR
+
+> [!NOTE] **Developer Prompt**
+> Prevent the application layout direction from flipping dynamically when the device language is RTL (e.g., Persian), and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Changed `android:supportsRtl` to `false` in `AndroidManifest.xml`.
+> - Added `<item name="android:layoutDirection">ltr</item>` to `Base.Theme.RadiCall`, `Base.Theme.RadiCall.Light`, and `Base.Theme.RadiCall.Dark` in `themes.xml`.
+> - Forced `getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_LTR)` in `MainActivity.onCreate(...)` and verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `52e7e18` — `fix(ui): lock application layout direction to static LTR`
+
 
 
 

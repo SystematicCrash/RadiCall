@@ -17,6 +17,7 @@ import com.google.android.material.color.MaterialColors;
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentHomeBinding;
 import com.radicall.app.domain.users.User;
+import com.radicall.app.ui.CallOverlayHost;
 import com.radicall.app.ui.adapter.UserDirectoryAdapter;
 import com.radicall.app.ui.util.ServerSnackbar;
 import com.radicall.app.ui.util.SmoothItemAnimator;
@@ -117,6 +118,10 @@ public class HomeFragment extends Fragment {
         var args = OutgoingCallFragment.createArgs(
                 user.userId(), user.displayName(), user.image()
         );
+        if (getActivity() instanceof CallOverlayHost host) {
+            host.showOutgoingCall(args);
+            return;
+        }
         var navController = Navigation.findNavController(requireActivity(), R.id.fragmentContainer);
         var current = navController.getCurrentDestination();
         if (current != null && current.getId() == R.id.dest_outgoing_call) return;

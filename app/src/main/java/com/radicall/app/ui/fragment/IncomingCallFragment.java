@@ -15,6 +15,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentIncomingCallBinding;
 import com.radicall.app.domain.calls.MediaType;
+import com.radicall.app.ui.CallOverlayHost;
 import com.radicall.app.ui.util.AvatarUtils;
 import com.radicall.app.ui.util.CallAnimations;
 import com.radicall.app.ui.util.CallTonePlayer;
@@ -146,6 +147,11 @@ public class IncomingCallFragment extends Fragment {
                 var args = OutgoingCallFragment.createActiveArgs(
                         callId, callerId, callerName, state.callerImage(), !accepted.audioOnly()
                 );
+                if (getActivity() instanceof CallOverlayHost host) {
+                    NavHostFragment.findNavController(this).popBackStack();
+                    host.showOutgoingCall(args);
+                    return;
+                }
                 NavHostFragment.findNavController(this)
                         .navigate(R.id.action_incoming_call_to_outgoing_call, args);
             }

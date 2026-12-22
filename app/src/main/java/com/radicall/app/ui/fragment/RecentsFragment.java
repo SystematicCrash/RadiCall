@@ -19,6 +19,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentRecentsBinding;
+import com.radicall.app.ui.CallOverlayHost;
 import com.radicall.app.ui.adapter.RecentsAdapter;
 import com.radicall.app.ui.util.ServerSnackbar;
 import com.radicall.app.ui.util.SmoothItemAnimator;
@@ -107,6 +108,10 @@ public class RecentsFragment extends Fragment {
         var args = OutgoingCallFragment.createArgs(
                 item.peerId(), item.peerName(), item.peerImage()
         );
+        if (getActivity() instanceof CallOverlayHost host) {
+            host.showOutgoingCall(args);
+            return;
+        }
         var navController = Navigation.findNavController(requireActivity(), R.id.fragmentContainer);
         var current = navController.getCurrentDestination();
         if (current != null && current.getId() == R.id.dest_outgoing_call) return;
