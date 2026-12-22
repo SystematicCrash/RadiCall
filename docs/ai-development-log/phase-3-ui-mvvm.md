@@ -441,6 +441,21 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `d9632f4` — `refactor(ui): replace TopBar refresh button with SwipeRefreshLayout on Home and Recents`
 
+---
+
+### Entry 32 — Color Palette Replacement, Empty URL Fix & TODO Cleanups
+
+> [!NOTE] **Developer Prompt**
+> Replace the previous RadiCall color palettes (Cyberpunk Violet, Crimson Obsidian, and Arctic Slate) with Nordic Cobalt (default), Ocean Signal, and Soft Orchid in both light and dark modes, fix `SettingsViewModel` so submitting an empty signaling server URL shows an error instead of keeping the previous URL and reporting success, resolve remaining TODO items, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Replaced color tokens, `themes.xml` (`DayNight`, `.Light`, `.Dark`), swatch drawables (`bg_swatch_nordic.xml`, `bg_swatch_ocean.xml`, `bg_swatch_orchid.xml`), string labels, `UserPreferences` theme constants, `ThemeManager`, and `SettingsFragment` bindings with Nordic Cobalt, Ocean Signal, and Soft Orchid.
+> - Updated `SettingsViewModel.saveSettings(...)` to reject empty or invalid URLs synchronously using `SignalingServerValidator.INVALID_URL_MESSAGE` instead of emitting `SaveState.Saved()` against the stale saved URL.
+> - Resolved TODO cleanups: removed redundant `super.onCleared()` calls in `IncomingCallViewModel`, `RecentsViewModel`, `SignalingServerViewModel`, and `SplashViewModel`; renamed `consume*` event reset methods to `reset*` across ViewModels and Fragments; and reused `SignalingServerValidator.INVALID_URL_MESSAGE`.
+> - Verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `1b5f631` — `feat(ui): replace palettes with Nordic Cobalt, Ocean Signal, Soft Orchid and resolve TODOs`
+
 
 
 

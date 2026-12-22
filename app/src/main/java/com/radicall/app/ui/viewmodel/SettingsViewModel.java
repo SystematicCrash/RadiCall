@@ -116,6 +116,10 @@ public class SettingsViewModel extends ViewModel {
         userPreferences.saveUserImage(AvatarUtils.encodeBitmapToBase64(bitmap));
     }
 
+    public void removeAvatar() {
+        userPreferences.saveUserImage(null);
+    }
+
     public void clearValidationErrors() {
         var current = saveState.getValue();
         if (current instanceof SaveState.DisplayNameError || current instanceof SaveState.SignalingError) {

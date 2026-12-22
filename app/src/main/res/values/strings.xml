@@ -79,7 +79,10 @@
     <string name="settings_heading">Settings</string>
     <string name="settings_section_profile">Profile</string>
     <string name="settings_profile_photo_label">Profile photo</string>
-    <string name="settings_change_photo">Change</string>
+    <string name="settings_profile_photo_empty">No photo set</string>
+    <string name="settings_change_photo">Change photo</string>
+    <string name="settings_remove_photo">Remove</string>
+    <string name="settings_remove_photo_cd">Remove current profile image</string>
     <string name="settings_display_name_label">Display name</string>
     <string name="settings_display_name_hint">Enter display name</string>
     <string name="settings_section_theme">Preferred theme</string>

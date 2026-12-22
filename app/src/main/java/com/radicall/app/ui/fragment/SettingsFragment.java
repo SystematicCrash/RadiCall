@@ -98,6 +98,7 @@ public class SettingsFragment extends Fragment {
 
     private void setupListeners() {
         binding.btnChangePhoto.setOnClickListener(v -> showPhotoSourceDialog());
+        binding.btnRemovePhoto.setOnClickListener(v -> onRemoveAvatar());
 
         var clearErrorWatcher = new TextWatcher() {
             @Override
@@ -297,14 +298,27 @@ public class SettingsFragment extends Fragment {
     private void renderAvatar(@NonNull String displayName, @Nullable String base64Image) {
         binding.tvAvatarInitials.setText(AvatarUtils.getInitials(displayName));
         Bitmap avatar = AvatarUtils.decodeBase64(base64Image);
-        if (avatar != null) {
+        boolean hasAvatar = avatar != null;
+        if (hasAvatar) {
             binding.ivAvatarPreview.setImageBitmap(avatar);
             binding.ivAvatarPreview.setVisibility(View.VISIBLE);
             binding.tvAvatarInitials.setVisibility(View.GONE);
         } else {
+            binding.ivAvatarPreview.setImageDrawable(null);
             binding.ivAvatarPreview.setVisibility(View.GONE);
             binding.tvAvatarInitials.setVisibility(View.VISIBLE);
         }
+        binding.tvProfilePhotoStatus.setText(hasAvatar
+                ? R.string.settings_profile_photo_label
+                : R.string.settings_profile_photo_empty);
+        binding.btnRemovePhoto.setEnabled(hasAvatar);
+        binding.btnRemovePhoto.setAlpha(hasAvatar ? 1f : 0.4f);
+    }
+
+    private void onRemoveAvatar() {
+        viewModel.removeAvatar();
+        renderAvatar(viewModel.getDisplayName(), null);
+        topBarViewModel.notifyProfileUpdated();
     }
 
     private void showPhotoSourceDialog() {
