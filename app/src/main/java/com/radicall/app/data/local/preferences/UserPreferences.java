@@ -27,6 +27,9 @@ public class UserPreferences {
     static final String KEY_USER_IMAGE = "user_image";
     static final String KEY_SIGNALING_URL = "signaling_url";
     static final String KEY_STUN_URL = "stun_url";
+    static final String KEY_TURN_URL = "turn_url";
+    static final String KEY_TURN_USERNAME = "turn_username";
+    static final String KEY_TURN_CREDENTIAL = "turn_credential";
     static final String KEY_THEME_PALETTE = "theme_palette";
     static final String KEY_APPEARANCE_MODE = "appearance_mode";
 
@@ -125,6 +128,42 @@ public class UserPreferences {
         editor.apply();
     }
 
+    @Nullable
+    public String getTurnUrl() {
+        String url = preferences.getString(KEY_TURN_URL, null);
+        return url != null && !url.isBlank() ? url : null;
+    }
+
+    @Nullable
+    public String getTurnUsername() {
+        String username = preferences.getString(KEY_TURN_USERNAME, null);
+        return username != null && !username.isBlank() ? username : null;
+    }
+
+    @Nullable
+    public String getTurnCredential() {
+        String credential = preferences.getString(KEY_TURN_CREDENTIAL, null);
+        return credential != null && !credential.isBlank() ? credential : null;
+    }
+
+    public void saveTurnServer(
+            @Nullable String url, @Nullable String username, @Nullable String credential
+    ) {
+        var editor = preferences.edit();
+        if (url == null || url.isBlank()) {
+            editor.remove(KEY_TURN_URL);
+            editor.remove(KEY_TURN_USERNAME);
+            editor.remove(KEY_TURN_CREDENTIAL);
+        } else {
+            editor.putString(KEY_TURN_URL, url.trim());
+            if (username == null || username.isBlank()) editor.remove(KEY_TURN_USERNAME);
+            else editor.putString(KEY_TURN_USERNAME, username.trim());
+            if (credential == null || credential.isBlank()) editor.remove(KEY_TURN_CREDENTIAL);
+            else editor.putString(KEY_TURN_CREDENTIAL, credential);
+        }
+        editor.apply();
+    }
+
     public void saveDisplayName(@NotNull String displayName) {
         Objects.requireNonNull(displayName, "displayName must not be null");
         String trimmed = displayName.trim();
@@ -163,6 +202,9 @@ public class UserPreferences {
                 .remove(KEY_USER_IMAGE)
                 .remove(KEY_SIGNALING_URL)
                 .remove(KEY_STUN_URL)
+                .remove(KEY_TURN_URL)
+                .remove(KEY_TURN_USERNAME)
+                .remove(KEY_TURN_CREDENTIAL)
                 .remove(KEY_THEME_PALETTE)
                 .remove(KEY_APPEARANCE_MODE)
                 .apply();

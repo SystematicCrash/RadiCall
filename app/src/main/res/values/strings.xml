@@ -53,6 +53,24 @@
     <string name="stun_reachable_status_format">STUN reachable (%1$d ms)</string>
     <string name="stun_protocol_badge">Direct P2P ICE / NAT traversal</string>
 
+    <string name="turn_back_cd">Back to STUN server</string>
+    <string name="turn_skip">Skip</string>
+    <string name="turn_heading">Configure TURN server</string>
+    <string name="turn_subtitle">Optional relay server for strict firewalls or symmetric NATs. Most calls connect directly without one.</string>
+    <string name="turn_url_label">TURN server URL</string>
+    <string name="turn_username_label">Username</string>
+    <string name="turn_username_hint">relay-user</string>
+    <string name="turn_credential_label">Credential</string>
+    <string name="turn_credential_hint">••••••••••••</string>
+    <string name="turn_optional_badge">Optional</string>
+    <string name="turn_url_hint">turn:turn.radicall.app:3478</string>
+    <string name="turn_url_helper">Supports turn: or turns: endpoints (UDP, TCP, or TLS).</string>
+    <string name="turn_save_button">Save &amp; continue</string>
+    <string name="turn_test_button">Test TURN relay</string>
+    <string name="turn_testing_status">Checking TURN relay reachability…</string>
+    <string name="turn_reachable_status_format">TURN relay reachable (%1$d ms)</string>
+    <string name="turn_protocol_badge">Encrypted TURN media relay</string>
+
     <string name="home_welcome_format">Signed in as %1$s</string>
     <string name="home_refresh_cd">Refresh user list</string>
     <string name="home_profile_cd">%1$s profile</string>

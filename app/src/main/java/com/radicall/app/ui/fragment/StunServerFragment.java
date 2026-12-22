@@ -132,7 +132,7 @@ public class StunServerFragment extends Fragment {
             ViewUtils.setStatusVisible(binding.tvValidationStatus, true);
         } else if (state instanceof StunServerViewModel.UiState.Completed) {
             viewModel.resetCompletedEvent();
-            NavHostFragment.findNavController(this).navigate(R.id.action_stun_server_to_main_tabs);
+            NavHostFragment.findNavController(this).navigate(R.id.action_stun_server_to_turn_server);
         } else {
             ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
         }

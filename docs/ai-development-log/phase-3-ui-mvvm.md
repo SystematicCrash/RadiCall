@@ -587,6 +587,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `12ccd11` — `refactor(ui): replace hardcoded RecentsAdapter strings with string resources`
 
+---
+
+### Entry 42 — STUN Server Configuration Screen
+
+> [!NOTE] **Developer Prompt**
+> Add a STUN server configuration screen after the signaling server screen matching the Google Stitch design (`screens/stun-server/StunServer.html`), and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `KEY_STUN_URL`, `getStunUrl()`, and `saveStunUrl(...)` in `UserPreferences` (also cleared in `clear()`).
+> - Added `StunServerValidator` supporting `stun:`/`stuns:` URL normalization and a lightweight RFC 5389 UDP Binding Request probe returning round-trip latency (defaulting to `stun:stun.l.google.com:19302` when blank).
+> - Added `StunServerViewModel`, `StunServerFragment`, `fragment_stun_server.xml`, `ic_public.xml`, `stun_*` strings, and `ids.xml` entries, and wired `SignalingServerFragment` → `StunServerFragment` → `MainTabsFragment` in `AppNavGraph`. Verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `5ce7d26` — `feat(ui): add STUN server configuration screen after signaling server`
+
 
 
 
