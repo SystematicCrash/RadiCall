@@ -57,7 +57,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-bold"
-            android:letterSpacing="-0.01"
+            android:letterSpacing="-0.0089"
+            android:lineHeight="34sp"
             android:text="@string/reg_heading"
             android:textColor="?attr/colorOnSurface"
             android:textSize="28sp"
@@ -68,15 +69,16 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:alpha="0.72"
+            android:lineHeight="20sp"
             android:text="@string/reg_subtitle"
-            android:textColor="?attr/colorOnSurface"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="14sp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="32dp"
+            android:fontFamily="sans-serif-medium"
             android:text="@string/reg_display_name_label"
             android:textColor="?attr/colorOnSurface"
             android:textSize="14sp"
@@ -87,12 +89,16 @@
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
+            app:boxBackgroundColor="?attr/colorSurface"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
             app:boxCornerRadiusTopEnd="16dp"
             app:boxCornerRadiusTopStart="16dp"
+            app:boxStrokeColor="?attr/colorOutlineVariant"
+            app:boxStrokeWidth="1dp"
             app:helperText="@string/reg_display_name_helper"
+            app:helperTextTextColor="?attr/colorOnSurfaceVariant"
             app:hintEnabled="false">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -104,8 +110,12 @@
                 android:imeOptions="actionDone"
                 android:inputType="textPersonName|textCapWords"
                 android:maxLength="40"
-                android:minHeight="48dp"
+                android:minHeight="52dp"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="12dp"
                 android:singleLine="true"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOutline"
                 android:textSize="16sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -114,14 +124,16 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:minHeight="48dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="52dp"
             android:text="@string/reg_submit_button"
             android:textAllCaps="false"
             android:textColor="?attr/colorOnPrimary"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:textStyle="bold"
             app:backgroundTint="?attr/colorPrimary"
-            app:cornerRadius="24dp" />
+            app:cornerRadius="26dp" />
     </LinearLayout>
 
     <!-- Bottom Privacy Note -->
@@ -147,9 +159,11 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:alpha="0.72"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.0167"
+            android:lineHeight="16sp"
             android:text="@string/splash_security_badge"
-            android:textColor="?attr/colorOnSurface"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="12sp" />
     </LinearLayout>
 

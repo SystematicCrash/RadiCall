@@ -456,6 +456,21 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `1b5f631` — `feat(ui): replace palettes with Nordic Cobalt, Ocean Signal, Soft Orchid and resolve TODOs`
 
+---
+
+### Entry 33 — Remove Profile Photo in Settings
+
+> [!NOTE] **Developer Prompt**
+> Commit the current changes, then add the ability to remove (unset) the profile image in the Settings screen matching the updated design with a Change photo and Remove button row.
+
+> [!TIP] **Agent Response**
+> - Added `ic_delete.xml` vector icon and updated `strings.xml` with `settings_profile_photo_empty`, `settings_change_photo` (`Change photo`), `settings_remove_photo`, and `settings_remove_photo_cd`.
+> - Added `removeAvatar()` to `SettingsViewModel` calling `userPreferences.saveUserImage(null)`.
+> - Updated `fragment_settings.xml` Profile card with a horizontal button row below the avatar/name row containing `btnChangePhoto` and outlined error-tinted `btnRemovePhoto`, plus `tvProfilePhotoStatus`.
+> - Wired `btnRemovePhoto` in `SettingsFragment` to clear the image, refresh `TopBarFragment`, update the status text (`Profile photo` / `No photo set`), and disable/dim `btnRemovePhoto` when no image is set. Verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `6141d22` — `feat(ui): add remove profile photo button to Settings screen`
+
 
 
 

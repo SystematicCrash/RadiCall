@@ -25,8 +25,7 @@ import dagger.hilt.android.AndroidEntryPoint;
 @AndroidEntryPoint
 public class SplashFragment extends Fragment {
 
-    private static final long ENTER_DURATION_MS = 3200L;
-    private static final long FADE_UP_DELAY_MS = 80L;
+    private static final long ENTER_DURATION_MS = 320L;
 
     private FragmentSplashBinding binding;
     private SplashViewModel viewModel;
@@ -75,9 +74,9 @@ public class SplashFragment extends Fragment {
         float density = getResources().getDisplayMetrics().density;
 
         binding.ivSplashLogo.setAlpha(0f);
-        binding.ivSplashLogo.setScaleX(0.92f);
-        binding.ivSplashLogo.setScaleY(0.92f);
-        binding.ivSplashLogo.setTranslationY(8f * density);
+        binding.ivSplashLogo.setScaleX(0.96f);
+        binding.ivSplashLogo.setScaleY(0.96f);
+        binding.ivSplashLogo.setTranslationY(4f * density);
         binding.ivSplashLogo.animate()
                 .alpha(1f)
                 .scaleX(1f)
@@ -87,8 +86,8 @@ public class SplashFragment extends Fragment {
                 .setInterpolator(interpolator)
                 .start();
 
-        animateFadeUp(binding.titleContainer, 6f * density, interpolator);
-        animateFadeUp(binding.footerContainer, 6f * density, interpolator);
+        animateFadeUp(binding.titleContainer, 4f * density, interpolator);
+        animateFadeUp(binding.footerContainer, 4f * density, interpolator);
     }
 
     private void animateFadeUp(
@@ -99,7 +98,6 @@ public class SplashFragment extends Fragment {
         target.animate()
                 .alpha(1f)
                 .translationY(0f)
-                .setStartDelay(FADE_UP_DELAY_MS)
                 .setDuration(ENTER_DURATION_MS)
                 .setInterpolator(interpolator)
                 .start();
