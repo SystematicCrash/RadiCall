@@ -29,6 +29,8 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:fontFamily="sans-serif-medium"
+                android:letterSpacing="-0.0089"
+                android:lineHeight="34sp"
                 android:text="@string/home_people_heading"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="28sp"
@@ -51,10 +53,10 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             app:boxBackgroundColor="?attr/colorSurface"
-            app:boxCornerRadiusBottomEnd="24dp"
-            app:boxCornerRadiusBottomStart="24dp"
-            app:boxCornerRadiusTopEnd="24dp"
-            app:boxCornerRadiusTopStart="24dp"
+            app:boxCornerRadiusBottomEnd="26dp"
+            app:boxCornerRadiusBottomStart="26dp"
+            app:boxCornerRadiusTopEnd="26dp"
+            app:boxCornerRadiusTopStart="26dp"
             app:boxStrokeColor="?attr/colorOutlineVariant"
             app:boxStrokeWidth="1dp"
             app:hintEnabled="false"
@@ -69,10 +71,10 @@
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:maxLines="1"
-                android:minHeight="48dp"
+                android:minHeight="52dp"
                 android:textColor="?attr/colorOnSurface"
                 android:textColorHint="?attr/colorOutline"
-                android:textSize="14sp" />
+                android:textSize="15sp" />
         </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
 

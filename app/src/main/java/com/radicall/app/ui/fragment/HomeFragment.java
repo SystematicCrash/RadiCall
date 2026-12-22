@@ -117,8 +117,10 @@ public class HomeFragment extends Fragment {
         var args = OutgoingCallFragment.createArgs(
                 user.userId(), user.displayName(), user.image()
         );
-        Navigation.findNavController(requireActivity(), R.id.fragmentContainer)
-                .navigate(R.id.action_main_tabs_to_outgoing_call, args);
+        var navController = Navigation.findNavController(requireActivity(), R.id.fragmentContainer);
+        var current = navController.getCurrentDestination();
+        if (current != null && current.getId() == R.id.dest_outgoing_call) return;
+        navController.navigate(R.id.action_main_tabs_to_outgoing_call, args);
     }
 
     private void renderUiState(@NonNull HomeViewModel.UiState state) {

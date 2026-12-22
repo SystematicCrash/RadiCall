@@ -471,6 +471,21 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `6141d22` — `feat(ui): add remove profile photo button to Settings screen`
 
+---
+
+### Entry 34 — Stitch Design Alignment (Splash & Registration) & Button Heights
+
+> [!NOTE] **Developer Prompt**
+> Double-check the Splash and Registration screens against the Google Stitch designs (`screens/splash/Splash.html` and `screens/registration/Registration.html`), fix all offsets, sizes, colors, and animations, fix the undersized button visual heights caused by Material3 vertical insets, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - **Splash (`fragment_splash.xml`, `SplashFragment.java`):** Centered `brandLockup` in the full viewport, resized `ivSplashLogo` from `176dp` to `160dp`, switched track color to `?attr/colorSurfaceContainerHigh` and muted text to `?attr/colorOnSurfaceVariant`, aligned typography (`letterSpacing`, `lineHeight`), and fixed entrance animations (`320ms`, `0.96f` scale, `4dp` offset, `0ms` delay).
+> - **Registration (`fragment_registration.xml`, `strings.xml`):** Updated placeholder to `e.g. Alex Rivera`, tightened label→input gap to `4dp`, aligned colors/stroke/padding/typography with Stitch tokens (`?attr/colorSurface`, `?attr/colorOutlineVariant`, `?attr/colorOutline`, `?attr/colorOnSurfaceVariant`).
+> - **Button visual height fix:** Added `android:insetTop="0dp"` and `android:insetBottom="0dp"` (removing Material3's default `6dp` top/bottom insets that shrank `48dp` pills to `36dp` visually) and bumped primary/secondary pill buttons to `minHeight="52dp"`, `cornerRadius="26dp"`, and `15sp` text across `fragment_registration.xml`, `fragment_profile_photo.xml`, `fragment_signaling_server.xml`, and `fragment_settings.xml`, plus `etDisplayName` to `minHeight="52dp"`.
+> - Verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `8eaa2a7` — `fix(ui): align Splash and Registration with Stitch and fix button visual heights`
+
 
 
 

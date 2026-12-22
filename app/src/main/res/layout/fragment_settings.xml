@@ -20,6 +20,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
+            android:letterSpacing="-0.0089"
+            android:lineHeight="34sp"
             android:text="@string/settings_heading"
             android:textColor="?attr/colorOnSurface"
             android:textSize="28sp"
@@ -127,16 +129,16 @@
                         android:backgroundTint="?attr/colorSecondaryContainer"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:minHeight="36dp"
+                        android:minHeight="40dp"
                         android:paddingHorizontal="16dp"
                         android:text="@string/settings_change_photo"
                         android:textColor="?attr/colorOnSecondaryContainer"
-                        android:textSize="12sp"
-                        app:cornerRadius="18dp"
+                        android:textSize="13sp"
+                        app:cornerRadius="20dp"
                         app:icon="@drawable/ic_photo_camera"
                         app:iconGravity="textStart"
-                        app:iconPadding="4dp"
-                        app:iconSize="16dp"
+                        app:iconPadding="6dp"
+                        app:iconSize="17dp"
                         app:iconTint="?attr/colorOnSecondaryContainer" />
 
                     <com.google.android.material.button.MaterialButton
@@ -148,17 +150,17 @@
                         android:contentDescription="@string/settings_remove_photo_cd"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:minHeight="36dp"
+                        android:minHeight="40dp"
                         android:paddingHorizontal="16dp"
                         android:text="@string/settings_remove_photo"
                         android:textColor="?attr/colorError"
-                        android:textSize="12sp"
+                        android:textSize="13sp"
                         app:backgroundTint="?android:attr/colorBackground"
-                        app:cornerRadius="18dp"
+                        app:cornerRadius="20dp"
                         app:icon="@drawable/ic_delete"
                         app:iconGravity="textStart"
-                        app:iconPadding="4dp"
-                        app:iconSize="16dp"
+                        app:iconPadding="6dp"
+                        app:iconSize="17dp"
                         app:iconTint="?attr/colorError"
                         app:strokeColor="?attr/colorOutlineVariant"
                         app:strokeWidth="1dp" />
@@ -402,9 +404,9 @@
                             android:layout_weight="1"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:minHeight="34dp"
+                            android:minHeight="38dp"
                             android:text="@string/settings_mode_light"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             app:cornerRadius="20dp" />
 
                         <com.google.android.material.button.MaterialButton
@@ -415,9 +417,9 @@
                             android:layout_weight="1"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:minHeight="34dp"
+                            android:minHeight="38dp"
                             android:text="@string/settings_mode_dark"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             app:cornerRadius="20dp" />
 
                         <com.google.android.material.button.MaterialButton
@@ -428,9 +430,9 @@
                             android:layout_weight="1"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:minHeight="34dp"
+                            android:minHeight="38dp"
                             android:text="@string/settings_mode_system"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             app:cornerRadius="20dp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>

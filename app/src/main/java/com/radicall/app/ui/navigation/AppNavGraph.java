@@ -73,7 +73,7 @@ public final class AppNavGraph {
         connect(profilePhoto, R.id.action_profile_photo_to_registration, R.id.dest_registration, R.id.dest_profile_photo, true);
         connect(signalingServer, R.id.action_signaling_server_to_main_tabs, R.id.dest_main_tabs, R.id.nav_graph, true);
         connect(signalingServer, R.id.action_signaling_server_to_profile_photo, R.id.dest_profile_photo, R.id.dest_signaling_server, true);
-        connect(mainTabs, R.id.action_main_tabs_to_outgoing_call, R.id.dest_outgoing_call);
+        connect(graph, R.id.action_main_tabs_to_outgoing_call, R.id.dest_outgoing_call);
         connect(incomingCall, R.id.action_incoming_call_to_outgoing_call, R.id.dest_outgoing_call, R.id.dest_incoming_call, true);
         connect(graph, R.id.action_global_incoming_call, R.id.dest_incoming_call);
 
