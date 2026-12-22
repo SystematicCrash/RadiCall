@@ -1,6 +1,5 @@
 package com.radicall.app.remote.webrtc;
 
-import org.jetbrains.annotations.NotNull;
 import org.webrtc.DataChannel;
 import org.webrtc.IceCandidateErrorEvent;
 import org.webrtc.MediaStream;

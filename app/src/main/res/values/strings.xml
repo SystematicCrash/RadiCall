@@ -75,6 +75,9 @@
     <string name="recents_clear_history">Clear history</string>
     <string name="recents_clear_history_cd">Clear call history</string>
     <string name="recents_peer_offline_format">%1$s is offline</string>
+    <string name="recents_meta_format">%1$s · %2$s</string>
+    <string name="recents_today_time_format">Today, %1$s</string>
+    <string name="recents_duration_format">%1$dm %2$02ds</string>
 
     <string name="settings_heading">Settings</string>
     <string name="settings_section_profile">Profile</string>
@@ -94,6 +97,7 @@
     <string name="settings_mode_system">System</string>
     <string name="settings_section_signaling">WebRTC signaling</string>
     <string name="settings_signaling_connected">Connected</string>
+    <string name="settings_signaling_disconnected">Disconnected</string>
     <string name="settings_signaling_not_configured">Not set</string>
     <string name="settings_signaling_url_label">Signaling server address</string>
     <string name="settings_save_button">Save settings</string>

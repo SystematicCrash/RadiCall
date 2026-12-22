@@ -259,6 +259,7 @@ public class SettingsFragment extends Fragment {
             binding.tilDisplayName.setError(null);
             binding.tilSignalingUrl.setError(error.message());
             ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
+            binding.tvSignalingBadge.setText(R.string.settings_signaling_disconnected);
             return;
         }
 

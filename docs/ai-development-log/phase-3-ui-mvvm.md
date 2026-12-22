@@ -560,6 +560,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `7eeae3e` — `fix(ui): remove gray frame around fragments by fixing MotionLayout elevation and insets`
 
+---
+
+### Entry 40 — Replace Theme Palettes (Twilight Berry, Crimson Obsidian & Emerald Night)
+
+> [!NOTE] **Developer Prompt**
+> Replace the current theme colors with the three uploaded color palettes without breaking application functionality, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Sampled exact hex colors from the three uploaded palette images (`#1D356D` / `#52366F` / `#86396E` / `#C23E73`, `#000000` / `#830000` / `#BC0202` / `#FF0000`, and `#000000` / `#222222` / `#1DCD9F` / `#169976`).
+> - Updated Light and Dark tokens in `colors.xml`, gradient drawables (`bg_swatch_nordic.xml`, `bg_swatch_ocean.xml`, `bg_swatch_orchid.xml`), and display labels in `strings.xml` (`Twilight Berry`, `Crimson Obsidian`, `Emerald Night`) while keeping all resource IDs and preference constants unchanged.
+> - Also reverted an attempted theme-matching change on the Outgoing Call screen back to its original dark-stage styling per developer preference. Verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `3310e1c` — `feat(ui): replace theme palettes with Twilight Berry, Crimson Obsidian, and Emerald Night`
+
 
 
 

@@ -143,9 +143,11 @@ public class RecentsAdapter extends ListAdapter<CallHistoryItem, RecentsAdapter.
                     ? androidx.appcompat.R.attr.colorError
                     : com.google.android.material.R.attr.colorOnSurfaceVariant;
             binding.tvCallMeta.setTextColor(resolveColor(context, textColorAttr));
-            // TODO Use string resources
-            binding.tvCallMeta.setText(formatTimestamp(session.createdAtMillis())
-                    + " · " + formatOutcomeOrDuration(context, session, item.missed()));
+            binding.tvCallMeta.setText(context.getString(
+                    R.string.recents_meta_format,
+                    formatTimestamp(context, session.createdAtMillis()),
+                    formatOutcomeOrDuration(context, session, item.missed())
+            ));
         }
 
         private void bindCallBackButton(
@@ -170,9 +172,10 @@ public class RecentsAdapter extends ListAdapter<CallHistoryItem, RecentsAdapter.
         }
 
         @NotNull
-        private static String formatTimestamp(long millis) {
+        private static String formatTimestamp(@NonNull Context context, long millis) {
             if (DateUtils.isToday(millis)) {
-                return "Today, " + DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(millis));
+                var time = DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(millis));
+                return context.getString(R.string.recents_today_time_format, time);
             }
             var sdf = new SimpleDateFormat("MMM d, h:mm a", Locale.getDefault());
             return sdf.format(new Date(millis));
@@ -195,7 +198,7 @@ public class RecentsAdapter extends ListAdapter<CallHistoryItem, RecentsAdapter.
                 );
                 long minutes = totalSeconds / 60L;
                 long seconds = totalSeconds % 60L;
-                return minutes + "m " + String.format(Locale.US, "%02ds", seconds);
+                return context.getString(R.string.recents_duration_format, minutes, seconds);
             }
             if (session.outcome() == CallOutcome.CANCELED) {
                 return context.getString(R.string.recents_status_canceled);
