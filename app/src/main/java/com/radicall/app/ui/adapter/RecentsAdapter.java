@@ -143,6 +143,7 @@ public class RecentsAdapter extends ListAdapter<CallHistoryItem, RecentsAdapter.
                     ? androidx.appcompat.R.attr.colorError
                     : com.google.android.material.R.attr.colorOnSurfaceVariant;
             binding.tvCallMeta.setTextColor(resolveColor(context, textColorAttr));
+            // TODO Use string resources
             binding.tvCallMeta.setText(formatTimestamp(session.createdAtMillis())
                     + " · " + formatOutcomeOrDuration(context, session, item.missed()));
         }

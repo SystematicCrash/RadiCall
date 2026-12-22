@@ -517,6 +517,21 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `52e7e18` — `fix(ui): lock application layout direction to static LTR`
 
+---
+
+### Entry 37 — `MotionLayout` Floating Call Overlay (Minimize / Maximize)
+
+> [!NOTE] **Developer Prompt**
+> Replace `btnMinimize` popping `OutgoingCallFragment` off the back stack with a `MotionLayout`-driven floating element that stays alive when minimized and maximizes again when tapped, then commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `scene_call_overlay.xml` (`@id/expanded` full screen ↔ `@id/minimized` `148dp × 196dp` floating bottom-end card above the bottom nav bar, `320ms` `easeInOut`) and wrapped `activity_main.xml` in `MotionLayout` (`mainMotionLayout`) with a dedicated `callOverlayContainer`.
+> - Added `CallOverlayHost` and implemented it in `MainActivity` to present/minimize/maximize/close `OutgoingCallFragment`, animate corner radius (`0dp` → `20dp`) via `ViewOutlineProvider`, and forward transition progress.
+> - Added compact `minimizedCallCard` to `fragment_outgoing_call.xml`, crossfaded expanded vs. minimized views in `OutgoingCallFragment.onOverlayMinimizedProgress(...)`, wired `btnMinimize`/Back to minimize and `minimizedCallCard` to maximize, and updated `HomeFragment`, `RecentsFragment`, and `IncomingCallFragment` to launch calls via `CallOverlayHost.showOutgoingCall(args)`.
+> - Verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `a22fc37` — `feat(ui): replace call minimize popBackStack with MotionLayout floating overlay`
+
 
 
 

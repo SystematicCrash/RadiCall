@@ -133,8 +133,9 @@ public class UserRemoteServiceImpl implements UserRemoteService {
             List<User> users = update.toDomain();
             userRepository.markAllOffline();
             userRepository.saveUsers(users);
+            var persistedUsers = userRepository.getAllUsers();
             for (var listener : listeners) {
-                listener.onUsersUpdated(users);
+                listener.onUsersUpdated(persistedUsers);
             }
         });
 

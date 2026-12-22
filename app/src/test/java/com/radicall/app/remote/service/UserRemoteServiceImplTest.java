@@ -119,7 +119,7 @@ public class UserRemoteServiceImplTest {
         var expectedUsers = List.of(new User(BOB_ID, "Bob", true));
         assertEquals(expectedUsers, userRepository.getOnlineUsers());
         assertEquals(new User(ALICE_ID, "Alice", false), userRepository.getUserById(ALICE_ID));
-        assertEquals(List.of(expectedUsers), updates);
+        assertEquals(List.of(userRepository.getAllUsers()), updates);
 
         fakeSocket.dispatchIncoming(SocketIoEvent.DISCONNECT);
         assertNull(userRemoteService.currentUserId());

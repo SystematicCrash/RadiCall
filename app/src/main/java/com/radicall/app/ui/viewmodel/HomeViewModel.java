@@ -146,8 +146,12 @@ public class HomeViewModel extends ViewModel {
         connectionErrorShown.set(false);
         String targetUrl = serverUrl;
         executor.execute(() -> {
-            updateAllUsers(userRepository.getAllUsers());
-            if (targetUrl != null) connectAndRegister(targetUrl);
+            if (targetUrl != null) {
+                connectAndRegister(targetUrl);
+            }
+            if (!socketIoClient.isConnected()) {
+                updateAllUsers(userRepository.getAllUsers());
+            }
         });
     }
 
