@@ -486,6 +486,23 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `8eaa2a7` — `fix(ui): align Splash and Registration with Stitch and fix button visual heights`
 
+---
+
+### Entry 35 — Main Screen Stitch Alignment, Share Button UI & Recents Call Navigation Fix
+
+> [!NOTE] **Developer Prompt**
+> Align Settings, Recents, and People (Home) screens with their Google Stitch designs (including button/chip sizing for visual parity), add the screen-sharing button UI to the Outgoing Call screen (deferring logic to the next phase), fix the crash when calling an online user from Recents (`action_main_tabs_to_outgoing_call` not found from `NavGraph`), and commit the changes.
+
+> [!TIP] **Agent Response**
+> - **Settings (`fragment_settings.xml`):** Aligned heading typography (`letterSpacing="-0.0089"`, `lineHeight="34sp"`), bumped `btnChangePhoto`/`btnRemovePhoto` to `40dp` (`13sp`) and appearance mode buttons to `38dp` (`13sp`) while keeping the Nordic Cobalt / Ocean Signal / Soft Orchid palettes.
+> - **Recents (`fragment_recents.xml`, `item_call_history.xml`):** Aligned heading typography, bumped `btnClearHistory` to `36dp`, filter chips to `wrap_content`/`minHeight="40dp"` (`13sp`), and `btnCallBack` to `44dp` (`22dp` icon).
+> - **People / Home (`fragment_home.xml`, `item_user.xml`):** Aligned heading typography, bumped search input to `52dp` (`26dp` corner radius, `15sp`), and `btnCall` to `minHeight="44dp"` (`22dp` corner radius, `18dp` horizontal padding).
+> - **Outgoing Call (`fragment_outgoing_call.xml`, `ic_screen_share.xml`, `strings.xml`):** Added `btnScreenShare` UI button to a 5-column control dock matching `Call.html` (`8dp` dock padding, `4dp` gaps, `11sp` single-line labels), without implementing screen-sharing logic.
+> - **Navigation crash fix (`AppNavGraph.java`, `RecentsFragment.java`, `HomeFragment.java`):** Registered `R.id.action_main_tabs_to_outgoing_call` on the root `graph` so it resolves from `NavGraph` or any child destination after activity recreation, and added a guard against duplicate navigation to `dest_outgoing_call`.
+> - Verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `d750e0f` — `feat(ui): align main screens with Stitch, add share button UI, and fix Recents call navigation crash`
+
 
 
 
