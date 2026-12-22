@@ -546,6 +546,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `88c2b0c` — `fix(ui): emit persisted user list on refresh to keep offline peers visible`
 
+---
+
+### Entry 39 — Fix Gray Frame Around Fragments from `MotionLayout` Overlay
+
+> [!NOTE] **Developer Prompt**
+> Diagnose and remove the translucent gray frame around fragments caused by adding `MotionLayout` to `MainActivity`, and commit the fix.
+
+> [!TIP] **Agent Response**
+> - Set `callOverlayContainer` elevation to `0dp` in `activity_main.xml` and in the `@id/expanded` state of `scene_call_overlay.xml` (keeping `10dp` only when `@id/minimized`).
+> - Added explicit full-screen `<Constraint>` entries for `@id/fragmentContainer` in both `@id/expanded` and `@id/minimized` and restored `android:background="?android:attr/colorBackground"` on `fragmentContainer`.
+> - Moved `WindowInsetsCompat.Type.systemBars()` padding back onto `binding.fragmentContainer` in `MainActivity.onCreate(...)` and verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `7eeae3e` — `fix(ui): remove gray frame around fragments by fixing MotionLayout elevation and insets`
+
 
 
 

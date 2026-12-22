@@ -86,9 +86,9 @@
     <string name="settings_display_name_label">Display name</string>
     <string name="settings_display_name_hint">Enter display name</string>
     <string name="settings_section_theme">Preferred theme</string>
-    <string name="settings_theme_nordic">Nordic Cobalt</string>
-    <string name="settings_theme_ocean">Ocean Signal</string>
-    <string name="settings_theme_orchid">Soft Orchid</string>
+    <string name="settings_theme_nordic">Twilight Berry</string>
+    <string name="settings_theme_ocean">Crimson Obsidian</string>
+    <string name="settings_theme_orchid">Emerald Night</string>
     <string name="settings_mode_light">Light</string>
     <string name="settings_mode_dark">Dark</string>
     <string name="settings_mode_system">System</string>
