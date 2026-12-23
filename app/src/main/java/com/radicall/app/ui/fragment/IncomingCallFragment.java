@@ -1,0 +1,239 @@
+package com.radicall.app.ui.fragment;
+
+import android.animation.Animator;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
+
+import com.radicall.app.R;
+import com.radicall.app.databinding.FragmentIncomingCallBinding;
+import com.radicall.app.domain.calls.MediaType;
+import com.radicall.app.ui.CallOverlayHost;
+import com.radicall.app.ui.util.AvatarUtils;
+import com.radicall.app.ui.util.CallAnimations;
+import com.radicall.app.ui.util.CallTonePlayer;
+import com.radicall.app.ui.viewmodel.IncomingCallViewModel;
+import com.radicall.app.ui.viewmodel.IncomingCallViewModel.Stage;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import dagger.hilt.android.AndroidEntryPoint;
+
+/**
+ * Full-screen incoming call screen with motional ambient background, expanding ring pulses,
+ * and options to accept (video or audio-only) or decline.
+ */
+@AndroidEntryPoint
+public class IncomingCallFragment extends Fragment {
+
+    public static final String ARG_CALL_ID = "call_id";
+    public static final String ARG_CALLER_ID = "caller_id";
+    public static final String ARG_MEDIA_TYPE = "media_type";
+
+    private final List<Animator> runningAnimators = new ArrayList<>();
+    private FragmentIncomingCallBinding binding;
+    private IncomingCallViewModel viewModel;
+    private CallTonePlayer tonePlayer;
+    private boolean ringtoneSilenced;
+
+    @Nullable
+    private UUID callId;
+    @Nullable
+    private UUID callerId;
+
+    @NonNull
+    public static Bundle createArgs(
+            @NonNull UUID callId,
+            @NonNull UUID callerId,
+            @NonNull MediaType mediaType
+    ) {
+        var args = new Bundle();
+        args.putString(ARG_CALL_ID, callId.toString());
+        args.putString(ARG_CALLER_ID, callerId.toString());
+        args.putString(ARG_MEDIA_TYPE, mediaType.name());
+        return args;
+    }
+
+    @Nullable
+    @Override
+    public View onCreateView(
+            @NonNull LayoutInflater inflater,
+            @Nullable ViewGroup container,
+            @Nullable Bundle savedInstanceState
+    ) {
+        binding = FragmentIncomingCallBinding.inflate(inflater, container, false);
+        return binding.getRoot();
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        viewModel = new ViewModelProvider(this).get(IncomingCallViewModel.class);
+        tonePlayer = new CallTonePlayer(requireContext());
+
+        CallAnimations.startMotionalBackground(
+                binding.orbViolet, binding.orbMagenta, binding.orbCyan, runningAnimators
+        );
+        CallAnimations.startPulseRings(
+                binding.ringPulse1, binding.ringPulse2, 2200L, 1100L, 1.36f, 0.65f, runningAnimators
+        );
+
+        callId = parseUuidArg(ARG_CALL_ID);
+        callerId = parseUuidArg(ARG_CALLER_ID);
+        MediaType mediaType = parseMediaTypeArg();
+        if (callId == null || callerId == null) {
+            NavHostFragment.findNavController(this).popBackStack();
+            return;
+        }
+
+        setupListeners(mediaType);
+        viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
+        viewModel.init(callId, callerId, mediaType);
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (tonePlayer != null) {
+            tonePlayer.stop();
+            tonePlayer = null;
+        }
+        CallAnimations.cancelAll(runningAnimators);
+        super.onDestroyView();
+        binding = null;
+    }
+
+    public boolean silenceRingtone() {
+        if (ringtoneSilenced || tonePlayer == null || !tonePlayer.isPlayingIncoming()) {
+            return false;
+        }
+        ringtoneSilenced = true;
+        tonePlayer.stop();
+        return true;
+    }
+
+    private void setupListeners(@NonNull MediaType mediaType) {
+        binding.btnDecline.setOnClickListener(v -> viewModel.declineCall());
+        binding.btnAccept.setOnClickListener(v -> viewModel.acceptCall(mediaType == MediaType.AUDIO));
+        binding.btnAudioOnly.setOnClickListener(v -> viewModel.acceptCall(true));
+    }
+
+    private void renderUiState(@NonNull IncomingCallViewModel.UiState state) {
+        String callerName = state.callerName();
+        binding.tvCallerName.setText(callerName);
+        renderCallerAvatar(callerName, state.callerImage());
+
+        boolean isAudioCall = state.mediaType() == MediaType.AUDIO;
+        binding.btnAudioOnly.setVisibility(isAudioCall ? View.GONE : View.VISIBLE);
+        binding.ivCallBadgeIcon.setImageResource(isAudioCall ? R.drawable.ic_call : R.drawable.ic_videocam);
+        binding.btnAccept.setIconResource(isAudioCall ? R.drawable.ic_call : R.drawable.ic_videocam);
+
+        if (state.stage() instanceof Stage.Ringing) {
+            renderRingingStage(isAudioCall);
+        } else if (state.stage() instanceof Stage.Connecting connecting) {
+            renderConnectingStage(connecting);
+        } else if (state.stage() instanceof Stage.Accepted accepted) {
+            renderAcceptedStage(accepted, callerName, state.callerImage());
+        } else if (state.stage() instanceof Stage.Declined) {
+            renderDeclinedStage();
+        }
+    }
+
+    private void renderRingingStage(boolean isAudioCall) {
+        if (!ringtoneSilenced) {
+            tonePlayer.startIncomingRingtone();
+        }
+        binding.tvCallBadge.setText(
+                isAudioCall ? R.string.incoming_call_badge_audio : R.string.incoming_call_badge_video
+        );
+        binding.tvCallStatus.setText(R.string.incoming_call_status_ringing);
+    }
+
+    private void renderConnectingStage(@NonNull Stage.Connecting connecting) {
+        tonePlayer.stop();
+        setActionsEnabled(false);
+        binding.tvCallBadge.setText(connecting.audioOnly()
+                ? R.string.incoming_call_connecting_audio
+                : R.string.incoming_call_connecting_video);
+        binding.tvCallStatus.setText(connecting.audioOnly()
+                ? R.string.incoming_call_establishing_audio
+                : R.string.incoming_call_establishing_video);
+    }
+
+    private void renderAcceptedStage(
+            @NonNull Stage.Accepted accepted, @NonNull String callerName, @Nullable String callerImage
+    ) {
+        tonePlayer.stop();
+        if (callId == null || callerId == null) return;
+        var args = OutgoingCallFragment.createActiveArgs(
+                callId, callerId, callerName, callerImage, !accepted.audioOnly()
+        );
+        if (getActivity() instanceof CallOverlayHost host) {
+            NavHostFragment.findNavController(this).popBackStack();
+            host.showOutgoingCall(args);
+            return;
+        }
+        NavHostFragment.findNavController(this)
+                .navigate(R.id.action_incoming_call_to_outgoing_call, args);
+    }
+
+    private void renderDeclinedStage() {
+        tonePlayer.stop();
+        setActionsEnabled(false);
+        binding.tvCallBadge.setText(R.string.incoming_call_declined);
+        binding.tvCallStatus.setText(R.string.incoming_call_closed);
+        NavHostFragment.findNavController(this).popBackStack();
+    }
+
+    private void setActionsEnabled(boolean enabled) {
+        binding.btnAccept.setEnabled(enabled);
+        binding.btnDecline.setEnabled(enabled);
+        binding.btnAudioOnly.setEnabled(enabled);
+    }
+
+    private void renderCallerAvatar(@NonNull String name, @Nullable String base64Image) {
+        binding.tvCallerInitials.setText(AvatarUtils.getInitials(name));
+        var bitmap = AvatarUtils.decodeBase64(base64Image);
+        if (bitmap != null) {
+            binding.ivCallerAvatar.setImageBitmap(bitmap);
+            binding.ivCallerAvatar.setVisibility(View.VISIBLE);
+            binding.tvCallerInitials.setVisibility(View.GONE);
+        } else {
+            binding.ivCallerAvatar.setVisibility(View.GONE);
+            binding.tvCallerInitials.setVisibility(View.VISIBLE);
+        }
+    }
+
+    @Nullable
+    private UUID parseUuidArg(@NonNull String key) {
+        var args = getArguments();
+        if (args == null) return null;
+        String raw = args.getString(key);
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            return UUID.fromString(raw);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    @NonNull
+    private MediaType parseMediaTypeArg() {
+        var args = getArguments();
+        String raw = args != null ? args.getString(ARG_MEDIA_TYPE) : null;
+        if (raw == null) return MediaType.VIDEO;
+        try {
+            return MediaType.valueOf(raw);
+        } catch (IllegalArgumentException ignored) {
+            return MediaType.VIDEO;
+        }
+    }
+}

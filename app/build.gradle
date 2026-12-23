@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace 'com.smokemeet.app'
+    namespace 'com.radicall.app'
     compileSdk 36
 
     defaultConfig {
-        applicationId "com.smokemeet.app"
+        applicationId "com.radicall.app"
         minSdk 24
         targetSdk 36
         versionCode 1
@@ -38,7 +38,7 @@ android {
         unitTests.all {
             doFirst {
                 if (filter.commandLineIncludePatterns.isEmpty()) {
-                    filter.excludeTestsMatching 'com.smokemeet.app.AllUnitTests'
+                    filter.excludeTestsMatching 'com.radicall.app.AllUnitTests'
                 }
             }
         }
@@ -61,6 +61,9 @@ dependencies {
     implementation libs.socket.io.client
     implementation libs.jackson.databind
     implementation libs.stream.webrtc.android
+    implementation libs.navigation.fragment
+    implementation libs.navigation.ui
+    implementation libs.swiperefreshlayout
     compileOnly libs.lombok
     annotationProcessor libs.lombok
     annotationProcessor libs.lombok.mapstruct.binding
@@ -69,6 +72,7 @@ dependencies {
     annotationProcessor libs.hilt.compiler
 
     testImplementation libs.junit
+    testImplementation libs.mockito.core
     testCompileOnly libs.lombok
     testAnnotationProcessor libs.lombok
     androidTestImplementation libs.ext.junit

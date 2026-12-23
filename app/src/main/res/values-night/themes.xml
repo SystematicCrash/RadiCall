@@ -1,3 +1,80 @@
 <resources>
-    <style name="Base.Theme.SmokeMeet" parent="Theme.Material3.DayNight.NoActionBar" />
+    <style name="Base.Theme.RadiCall" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
+    <!-- Theme 1: Nordic Cobalt (Dark) -->
+    <style name="Theme.RadiCall.NordicCobalt" parent="Base.Theme.RadiCall">
+        <item name="android:colorBackground">@color/nordic_dark_background</item>
+        <item name="colorOnBackground">@color/nordic_dark_on_surface</item>
+        <item name="colorSurface">@color/nordic_dark_surface</item>
+        <item name="colorOnSurface">@color/nordic_dark_on_surface</item>
+        <item name="colorSurfaceContainer">@color/nordic_dark_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/nordic_dark_surface_container_high</item>
+        <item name="colorSurfaceVariant">@color/nordic_dark_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/nordic_dark_on_surface_variant</item>
+        <item name="colorSecondary">@color/nordic_dark_secondary</item>
+        <item name="colorOnSecondary">@color/nordic_dark_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/nordic_dark_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/nordic_dark_on_secondary_container</item>
+        <item name="colorPrimary">@color/nordic_dark_primary</item>
+        <item name="colorOnPrimary">@color/nordic_dark_on_primary</item>
+        <item name="colorPrimaryContainer">@color/nordic_dark_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/nordic_dark_on_primary_container</item>
+        <item name="colorTertiary">@color/nordic_dark_tertiary</item>
+        <item name="colorOnTertiary">@color/nordic_dark_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/nordic_dark_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/nordic_dark_on_tertiary_container</item>
+        <item name="colorError">@color/nordic_dark_error</item>
+        <item name="colorOnError">@color/nordic_dark_on_error</item>
+        <item name="colorErrorContainer">@color/nordic_dark_error_container</item>
+        <item name="colorOnErrorContainer">@color/nordic_dark_on_error_container</item>
+        <item name="colorOutline">@color/nordic_dark_outline</item>
+        <item name="colorOutlineVariant">@color/nordic_dark_outline_variant</item>
+        <item name="colorSurfaceInverse">@color/nordic_dark_inverse_surface</item>
+        <item name="colorOnSurfaceInverse">@color/nordic_dark_inverse_on_surface</item>
+        <item name="colorPrimaryInverse">@color/nordic_dark_inverse_primary</item>
+    </style>
+
+    <!-- Theme 2: Ocean Signal (Dark) -->
+    <style name="Theme.RadiCall.OceanSignal" parent="Base.Theme.RadiCall">
+        <item name="android:colorBackground">@color/ocean_dark_background</item>
+        <item name="colorOnBackground">@color/ocean_dark_on_surface</item>
+        <item name="colorSurface">@color/ocean_dark_surface</item>
+        <item name="colorOnSurface">@color/ocean_dark_on_surface</item>
+        <item name="colorSurfaceContainer">@color/ocean_dark_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/ocean_dark_surface_container_high</item>
+        <item name="colorOnSurfaceVariant">@color/ocean_dark_on_surface_variant</item>
+        <item name="colorSecondary">@color/ocean_dark_secondary</item>
+        <item name="colorOnSecondary">@color/ocean_dark_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/ocean_dark_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/ocean_dark_on_secondary_container</item>
+        <item name="colorPrimary">@color/ocean_dark_primary</item>
+        <item name="colorOnPrimary">@color/ocean_dark_on_primary</item>
+        <item name="colorPrimaryContainer">@color/ocean_dark_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/ocean_dark_on_primary_container</item>
+        <item name="colorOutline">@color/ocean_dark_outline</item>
+        <item name="colorOutlineVariant">@color/ocean_dark_outline_variant</item>
+    </style>
+
+    <!-- Theme 3: Soft Orchid (Dark) -->
+    <style name="Theme.RadiCall.SoftOrchid" parent="Base.Theme.RadiCall">
+        <item name="android:colorBackground">@color/orchid_dark_background</item>
+        <item name="colorOnBackground">@color/orchid_dark_on_surface</item>
+        <item name="colorSurface">@color/orchid_dark_surface</item>
+        <item name="colorOnSurface">@color/orchid_dark_on_surface</item>
+        <item name="colorSurfaceContainer">@color/orchid_dark_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/orchid_dark_surface_container_high</item>
+        <item name="colorOnSurfaceVariant">@color/orchid_dark_on_surface_variant</item>
+        <item name="colorSecondary">@color/orchid_dark_secondary</item>
+        <item name="colorOnSecondary">@color/orchid_dark_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/orchid_dark_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/orchid_dark_on_secondary_container</item>
+        <item name="colorPrimary">@color/orchid_dark_primary</item>
+        <item name="colorOnPrimary">@color/orchid_dark_on_primary</item>
+        <item name="colorPrimaryContainer">@color/orchid_dark_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/orchid_dark_on_primary_container</item>
+        <item name="colorOutline">@color/orchid_dark_outline</item>
+        <item name="colorOutlineVariant">@color/orchid_dark_outline_variant</item>
+    </style>
 </resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="nav_graph" type="id" />
+    <item name="tabs_nav_graph" type="id" />
+
+    <!-- Root Destinations -->
+    <item name="dest_splash" type="id" />
+    <item name="dest_registration" type="id" />
+    <item name="dest_profile_photo" type="id" />
+    <item name="dest_signaling_server" type="id" />
+    <item name="dest_stun_server" type="id" />
+    <item name="dest_turn_server" type="id" />
+    <item name="dest_main_tabs" type="id" />
+    <item name="dest_outgoing_call" type="id" />
+    <item name="dest_incoming_call" type="id" />
+
+    <!-- Tab Destinations -->
+    <item name="dest_home" type="id" />
+    <item name="dest_recents" type="id" />
+    <item name="dest_settings" type="id" />
+
+    <!-- Root Actions -->
+    <item name="action_splash_to_registration" type="id" />
+    <item name="action_splash_to_signaling_server" type="id" />
+    <item name="action_splash_to_main_tabs" type="id" />
+    <item name="action_registration_to_profile_photo" type="id" />
+    <item name="action_profile_photo_to_signaling_server" type="id" />
+    <item name="action_profile_photo_to_registration" type="id" />
+    <item name="action_signaling_server_to_stun_server" type="id" />
+    <item name="action_signaling_server_to_main_tabs" type="id" />
+    <item name="action_signaling_server_to_profile_photo" type="id" />
+    <item name="action_stun_server_to_turn_server" type="id" />
+    <item name="action_stun_server_to_main_tabs" type="id" />
+    <item name="action_stun_server_to_signaling_server" type="id" />
+    <item name="action_turn_server_to_main_tabs" type="id" />
+    <item name="action_turn_server_to_stun_server" type="id" />
+    <item name="action_main_tabs_to_outgoing_call" type="id" />
+    <item name="action_global_incoming_call" type="id" />
+    <item name="action_incoming_call_to_outgoing_call" type="id" />
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <style name="ShapeAppearanceOverlay.RadiCall.Circle" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="WindowAnimation.RadiCall.Fade" parent="@android:style/Animation.Activity">
+        <item name="android:windowEnterAnimation">@anim/theme_fade_in</item>
+        <item name="android:windowExitAnimation">@anim/theme_fade_out</item>
+    </style>
+</resources>
