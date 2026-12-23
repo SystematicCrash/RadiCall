@@ -19,7 +19,8 @@ public final class ServerSnackbar {
     private ServerSnackbar() {
     }
 
-    public static void show(
+    @NonNull
+    public static Snackbar show(
             @NonNull View container,
             @Nullable View anchorView,
             @NonNull String title,
@@ -60,5 +61,6 @@ public final class ServerSnackbar {
         layout.removeAllViews();
         layout.addView(binding.getRoot());
         snackbar.show();
+        return snackbar;
     }
 }

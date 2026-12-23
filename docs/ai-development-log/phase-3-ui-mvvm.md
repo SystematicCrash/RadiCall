@@ -601,6 +601,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `5ce7d26` — `feat(ui): add STUN server configuration screen after signaling server`
 
+---
+
+### Entry 43 — TURN Server Configuration Screen
+
+> [!NOTE] **Developer Prompt**
+> Add a TURN server configuration screen after the STUN server screen matching the Google Stitch design (`screens/turn-server/TurnServer.html`), and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `KEY_TURN_URL`, `KEY_TURN_USERNAME`, `KEY_TURN_CREDENTIAL`, getters, and `saveTurnServer(...)` in `UserPreferences` (cleared in `clear()`).
+> - Added `TurnServerValidator` validating `turn:`/`turns:` URLs and probing TCP/TLS socket reachability with round-trip latency.
+> - Added `TurnServerViewModel`, `TurnServerFragment`, `fragment_turn_server.xml`, vector icons (`ic_swap_horiz`, `ic_person`, `ic_key`), `turn_*` strings, and `ids.xml` entries, and wired `StunServerFragment` → `TurnServerFragment` → `MainTabsFragment` in `AppNavGraph`. Verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `cda4a55` — `feat(ui): add TURN server configuration screen after STUN server`
+
 
 
 

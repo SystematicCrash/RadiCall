@@ -17,6 +17,7 @@ import androidx.navigation.Navigation;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.snackbar.Snackbar;
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentRecentsBinding;
 import com.radicall.app.ui.CallOverlayHost;
@@ -39,6 +40,7 @@ public class RecentsFragment extends Fragment {
     private FragmentRecentsBinding binding;
     private RecentsViewModel viewModel;
     private RecentsAdapter adapter;
+    private Snackbar activeSnackbar;
     private final Runnable showEmptyStateRunnable = () -> {
         if (binding == null) return;
         binding.rvRecents.setVisibility(View.GONE);
@@ -87,6 +89,10 @@ public class RecentsFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (activeSnackbar != null) {
+            activeSnackbar.dismiss();
+            activeSnackbar = null;
+        }
         if (binding != null) {
             binding.rvRecents.removeCallbacks(showEmptyStateRunnable);
         }
@@ -96,7 +102,7 @@ public class RecentsFragment extends Fragment {
 
     private void onCallBackClicked(@NonNull RecentsViewModel.CallHistoryItem item) {
         if (!item.peerOnline()) {
-            ServerSnackbar.show(
+            activeSnackbar = ServerSnackbar.show(
                     binding.getRoot(),
                     requireActivity().findViewById(R.id.bottomNavigation),
                     getString(R.string.recents_peer_offline_format, item.peerName()),

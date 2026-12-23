@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
 
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.snackbar.Snackbar;
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentHomeBinding;
 import com.radicall.app.domain.users.User;
@@ -37,6 +38,7 @@ public class HomeFragment extends Fragment {
     private FragmentHomeBinding binding;
     private HomeViewModel viewModel;
     private UserDirectoryAdapter adapter;
+    private Snackbar activeSnackbar;
     private final Runnable showEmptyStateRunnable = () -> {
         if (binding == null) return;
         binding.rvUsers.setVisibility(View.GONE);
@@ -93,7 +95,7 @@ public class HomeFragment extends Fragment {
             if (Boolean.TRUE.equals(failed)) {
                 binding.swipeRefresh.setRefreshing(false);
                 viewModel.resetConnectionError();
-                ServerSnackbar.show(
+                activeSnackbar = ServerSnackbar.show(
                         binding.getRoot(),
                         requireActivity().findViewById(R.id.bottomNavigation),
                         getString(R.string.error_server_connection_failed),
@@ -107,6 +109,10 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (activeSnackbar != null) {
+            activeSnackbar.dismiss();
+            activeSnackbar = null;
+        }
         if (binding != null) {
             binding.rvUsers.removeCallbacks(showEmptyStateRunnable);
         }

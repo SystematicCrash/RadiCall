@@ -134,6 +134,7 @@ public class HomeViewModel extends ViewModel {
 
     public void startSession(@NotNull String fallbackServerUrl) {
         Objects.requireNonNull(fallbackServerUrl, "fallbackServerUrl must not be null");
+        if (executor.isShutdown()) return;
         String configuredUrl = userPreferences.getSignalingUrl();
         this.serverUrl = configuredUrl != null ? configuredUrl : fallbackServerUrl;
         executor.execute(() -> {
@@ -143,6 +144,7 @@ public class HomeViewModel extends ViewModel {
     }
 
     public void refresh() {
+        if (executor.isShutdown()) return;
         connectionErrorShown.set(false);
         String targetUrl = serverUrl;
         executor.execute(() -> {
