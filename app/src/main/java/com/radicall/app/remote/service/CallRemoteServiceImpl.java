@@ -22,9 +22,12 @@ import com.radicall.app.domain.users.UserRemoteService;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.LongSupplier;
 
@@ -44,6 +47,8 @@ public class CallRemoteServiceImpl implements CallRemoteService {
     private final WebRtcClient webRtcClient;
     private final LongSupplier currentTimeMillis;
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
+    private final Map<UUID, SessionDescription> pendingOffers = new ConcurrentHashMap<>();
+    private final Map<UUID, List<IceCandidate>> pendingCandidates = new ConcurrentHashMap<>();
 
     @Inject
     public CallRemoteServiceImpl(
@@ -111,6 +116,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
         } else {
             webRtcClient.initializePeerConnection(callId);
         }
+        flushPendingSignaling(callId);
         return accepted;
     }
 
@@ -213,6 +219,7 @@ public class CallRemoteServiceImpl implements CallRemoteService {
         } else {
             webRtcClient.initializePeerConnection(accepted.callId());
         }
+        flushPendingSignaling(accepted.callId());
         webRtcClient.createOffer();
         for (var listener : listeners) {
             listener.onCallAccepted(accepted.callId());
@@ -233,8 +240,15 @@ public class CallRemoteServiceImpl implements CallRemoteService {
 
     private void onOffer(Object... args) {
         var offer = SessionDescription.fromJson(args);
+        if (offer == null || offer.callId() == null || offer.sdp() == null) {
+            return;
+        }
         var activeCallId = webRtcClient.activeCallId();
-        if (offer == null || activeCallId == null || !activeCallId.equals(offer.callId())) {
+        if (activeCallId == null) {
+            pendingOffers.put(offer.callId(), offer);
+            return;
+        }
+        if (!activeCallId.equals(offer.callId())) {
             return;
         }
         webRtcClient.handleRemoteOffer(offer.sdp());
@@ -253,14 +267,38 @@ public class CallRemoteServiceImpl implements CallRemoteService {
         var candidate = IceCandidate.fromJson(args);
         if (candidate == null
                 || candidate.callId() == null
-                || candidate.candidate() == null
-                || !candidate.callId().equals(webRtcClient.activeCallId())) {
+                || candidate.candidate() == null) {
+            return;
+        }
+        var activeCallId = webRtcClient.activeCallId();
+        if (activeCallId == null) {
+            pendingCandidates.computeIfAbsent(
+                    candidate.callId(), ignored -> new CopyOnWriteArrayList<>()
+            ).add(candidate);
+            return;
+        }
+        if (!candidate.callId().equals(activeCallId)) {
             return;
         }
         webRtcClient.addIceCandidate(candidate);
     }
 
+    private void flushPendingSignaling(@NotNull UUID callId) {
+        var offer = pendingOffers.remove(callId);
+        if (offer != null) {
+            webRtcClient.handleRemoteOffer(offer.sdp());
+        }
+        var candidates = pendingCandidates.remove(callId);
+        if (candidates != null) {
+            for (var candidate : candidates) {
+                webRtcClient.addIceCandidate(candidate);
+            }
+        }
+    }
+
     private void closeWebRtcIfActive(@NotNull UUID callId) {
+        pendingOffers.remove(callId);
+        pendingCandidates.remove(callId);
         if (callId.equals(webRtcClient.activeCallId())) {
             webRtcClient.closePeerConnection();
         }

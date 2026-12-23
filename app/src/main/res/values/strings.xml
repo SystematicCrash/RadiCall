@@ -159,7 +159,6 @@
     <string name="call_control_muted">Muted</string>
     <string name="call_control_video">Video</string>
     <string name="call_control_cam_off">Cam off</string>
-    <string name="call_control_share">Share</string>
     <string name="call_control_speaker">Speaker</string>
     <string name="call_control_earpiece">Earpiece</string>
     <string name="call_control_end">End</string>

@@ -6,4 +6,5 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 | :--- | :--- | :--- | :--- |
 | **Phase 1** — Domain Modeling & Local Persistence | `feat/domain-modeling` | `#1` (Closed) | [phase-1-domain-modeling.md](ai-development-log/phase-1-domain-modeling.md) |
 | **Phase 2** — Socket.IO & WebRTC Client | `feat/socketio-webrtc-client` | `#2` (Closed) | [phase-2-socketio-webrtc-client.md](ai-development-log/phase-2-socketio-webrtc-client.md) |
-| **Phase 3** — UI Layer (MVVM) | `feat/ui-mvvm` | `#3` (Open) | [phase-3-ui-mvvm.md](ai-development-log/phase-3-ui-mvvm.md) |
+| **Phase 3** — UI Layer (MVVM) | `feat/ui-mvvm` | `#3` (Closed) | [phase-3-ui-mvvm.md](ai-development-log/phase-3-ui-mvvm.md) |
+| **Phase 4** — Media Transfer Debugging & STUN/TURN Support | `feat/media-ice-debugging` | `#4` (Closed) | [phase-4-media-ice-debugging.md](ai-development-log/phase-4-media-ice-debugging.md) |

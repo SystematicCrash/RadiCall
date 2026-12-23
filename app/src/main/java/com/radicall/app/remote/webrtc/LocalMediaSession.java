@@ -1,6 +1,7 @@
 package com.radicall.app.remote.webrtc;
 
 import android.content.Context;
+import android.util.Log;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -31,6 +32,7 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 class LocalMediaSession {
 
+    private static final String TAG = "LocalMediaSession";
     private static final String STREAM_ID = "ARDAMS";
     private static final String AUDIO_TRACK_ID = "ARDAMSa0";
     private static final String VIDEO_TRACK_ID = "ARDAMSv0";
@@ -140,8 +142,16 @@ class LocalMediaSession {
 
         var textureHelper = SurfaceTextureHelper.create("RadiCallCaptureThread", eglContext);
         var source = factory.createVideoSource(capturer.isScreencast());
-        capturer.initialize(textureHelper, applicationContext, source.getCapturerObserver());
-        capturer.startCapture(DEFAULT_VIDEO_WIDTH, DEFAULT_VIDEO_HEIGHT, DEFAULT_VIDEO_FPS);
+        try {
+            capturer.initialize(textureHelper, applicationContext, source.getCapturerObserver());
+            capturer.startCapture(DEFAULT_VIDEO_WIDTH, DEFAULT_VIDEO_HEIGHT, DEFAULT_VIDEO_FPS);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Failed to start camera capture; continuing without local video", e);
+            capturer.dispose();
+            source.dispose();
+            textureHelper.dispose();
+            return null;
+        }
 
         var track = factory.createVideoTrack(VIDEO_TRACK_ID, source);
         track.setEnabled(true);

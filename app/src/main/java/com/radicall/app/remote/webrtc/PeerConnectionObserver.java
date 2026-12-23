@@ -10,6 +10,7 @@ import org.webrtc.VideoTrack;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,8 @@ final class PeerConnectionObserver implements PeerConnection.Observer {
     private final IceNegotiator iceNegotiator;
     @NonNull
     private final List<WebRtcListener> listeners;
+    @NonNull
+    private final Consumer<DataChannel> onDataChannel;
 
     @Override
     public void onSignalingChange(PeerConnection.SignalingState signalingState) {
@@ -81,6 +84,8 @@ final class PeerConnectionObserver implements PeerConnection.Observer {
 
     @Override
     public void onDataChannel(DataChannel dataChannel) {
+        if (dataChannel == null) return;
+        onDataChannel.accept(dataChannel);
     }
 
     @Override
