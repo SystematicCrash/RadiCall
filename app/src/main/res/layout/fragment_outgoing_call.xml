@@ -429,47 +429,6 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Screen Share Toggle -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/btnScreenShare"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
-                android:layout_weight="1"
-                android:clickable="true"
-                android:focusable="true"
-                app:cardBackgroundColor="#3F0071"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:paddingVertical="10dp">
-
-                    <ImageView
-                        android:id="@+id/ivScreenShareIcon"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_screen_share"
-                        app:tint="#F8FAFC" />
-
-                    <TextView
-                        android:id="@+id/tvScreenShareLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:fontFamily="sans-serif-medium"
-                        android:maxLines="1"
-                        android:text="@string/call_control_share"
-                        android:textColor="#F8FAFC"
-                        android:textSize="11sp" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
             <!-- Speaker Toggle -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnSpeaker"
