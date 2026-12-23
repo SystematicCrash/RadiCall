@@ -89,7 +89,7 @@ public final class AppNavGraph {
         connect(turnServer, R.id.action_turn_server_to_stun_server, R.id.dest_stun_server, R.id.dest_turn_server, true);
         connect(graph, R.id.action_main_tabs_to_outgoing_call, R.id.dest_outgoing_call);
         connect(incomingCall, R.id.action_incoming_call_to_outgoing_call, R.id.dest_outgoing_call, R.id.dest_incoming_call, true);
-        connect(graph, R.id.action_global_incoming_call, R.id.dest_incoming_call);
+        connectCall(graph, R.id.action_global_incoming_call, R.id.dest_incoming_call);
 
         graph.addDestination(splash);
         graph.addDestination(registration);
@@ -165,5 +165,19 @@ public final class AppNavGraph {
             optionsBuilder.setPopUpTo(popUpToId, inclusive);
         }
         source.putAction(actionId, new NavAction(destinationId, optionsBuilder.build()));
+    }
+
+    private static void connectCall(
+            @NonNull NavDestination source,
+            @IdRes int actionId,
+            @IdRes int destinationId
+    ) {
+        var options = new NavOptions.Builder()
+                .setEnterAnim(R.anim.call_enter)
+                .setExitAnim(R.anim.fragment_exit)
+                .setPopEnterAnim(R.anim.fragment_pop_enter)
+                .setPopExitAnim(R.anim.call_exit)
+                .build();
+        source.putAction(actionId, new NavAction(destinationId, options));
     }
 }

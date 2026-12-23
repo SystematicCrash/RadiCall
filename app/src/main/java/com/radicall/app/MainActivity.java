@@ -4,6 +4,7 @@ import android.graphics.Outline;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewOutlineProvider;
+import android.view.animation.PathInterpolator;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
@@ -38,6 +39,13 @@ import dagger.hilt.android.AndroidEntryPoint;
 public class MainActivity extends AppCompatActivity implements CallOverlayHost {
 
     private static final float MAX_OVERLAY_CORNER_DP = 20f;
+    private static final long CALL_ENTER_DURATION_MS = 320L;
+    private static final long CALL_EXIT_DURATION_MS = 220L;
+    private static final float CALL_SLIDE_DISTANCE_FRACTION = 0.18f;
+    private static final PathInterpolator CALL_ENTER_INTERPOLATOR =
+            new PathInterpolator(0.2f, 0f, 0f, 1f);
+    private static final PathInterpolator CALL_EXIT_INTERPOLATOR =
+            new PathInterpolator(0.3f, 0f, 1f, 1f);
 
     @Inject
     CallRemoteService callRemoteService;
@@ -126,6 +134,8 @@ public class MainActivity extends AppCompatActivity implements CallOverlayHost {
     @Override
     public void showOutgoingCall(@NonNull Bundle args) {
         if (binding == null || isFinishing() || isDestroyed()) return;
+        var overlay = binding.callOverlayContainer;
+        overlay.animate().cancel();
         var fragment = new OutgoingCallFragment();
         fragment.setArguments(args);
         getSupportFragmentManager()
@@ -133,9 +143,25 @@ public class MainActivity extends AppCompatActivity implements CallOverlayHost {
                 .replace(R.id.callOverlayContainer, fragment, OutgoingCallFragment.TAG)
                 .commitNow();
         callMinimized = false;
-        binding.callOverlayContainer.setVisibility(View.VISIBLE);
         binding.mainMotionLayout.setProgress(0f);
         applyOverlayProgress(0f);
+        overlay.setVisibility(View.VISIBLE);
+        overlay.setScaleX(1f);
+        overlay.setScaleY(1f);
+        overlay.setAlpha(0f);
+        overlay.post(() -> {
+            if (binding == null || binding.callOverlayContainer.getVisibility() != View.VISIBLE) {
+                return;
+            }
+            float startY = overlay.getHeight() * CALL_SLIDE_DISTANCE_FRACTION;
+            overlay.setTranslationY(startY);
+            overlay.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(CALL_ENTER_DURATION_MS)
+                    .setInterpolator(CALL_ENTER_INTERPOLATOR)
+                    .start();
+        });
     }
 
     @Override
@@ -155,14 +181,41 @@ public class MainActivity extends AppCompatActivity implements CallOverlayHost {
     @Override
     public void closeCallOverlay() {
         if (binding == null) return;
+        var overlay = binding.callOverlayContainer;
+        if (overlay.getVisibility() != View.VISIBLE) {
+            removeCallOverlayFragment();
+            return;
+        }
+        boolean wasMinimized = callMinimized;
         callMinimized = false;
+        overlay.animate().cancel();
+        var animator = overlay.animate()
+                .alpha(0f)
+                .setDuration(CALL_EXIT_DURATION_MS)
+                .setInterpolator(CALL_EXIT_INTERPOLATOR);
+        if (wasMinimized) {
+            animator.scaleX(0.88f).scaleY(0.88f);
+        } else {
+            animator.translationY(overlay.getHeight() * CALL_SLIDE_DISTANCE_FRACTION);
+        }
+        animator.withEndAction(() -> {
+            if (binding == null) return;
+            removeCallOverlayFragment();
+            overlay.setVisibility(View.GONE);
+            overlay.setAlpha(1f);
+            overlay.setTranslationY(0f);
+            overlay.setScaleX(1f);
+            overlay.setScaleY(1f);
+            binding.mainMotionLayout.setProgress(0f);
+            applyOverlayProgress(0f);
+        }).start();
+    }
+
+    private void removeCallOverlayFragment() {
         var existing = getSupportFragmentManager().findFragmentByTag(OutgoingCallFragment.TAG);
         if (existing != null) {
             getSupportFragmentManager().beginTransaction().remove(existing).commitAllowingStateLoss();
         }
-        binding.callOverlayContainer.setVisibility(View.GONE);
-        binding.mainMotionLayout.setProgress(0f);
-        applyOverlayProgress(0f);
     }
 
     @Override

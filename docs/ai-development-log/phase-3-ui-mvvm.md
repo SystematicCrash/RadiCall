@@ -643,6 +643,21 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `197bea8` — `feat(ui): add STUN/TURN configuration to Settings and remove signaling badge`
 
+---
+
+### Entry 46 — Parallel WebRTC Server Validation & Unified Status Feedback
+
+> [!NOTE] **Developer Prompt**
+> Remove the extra blank gap left by `tvValidationStatus` (`minLines="2"`), verify reachability (not just URL scheme) for non-empty STUN and TURN servers on save, fix the signaling server error being overwritten immediately, validate all three servers in parallel showing all errors at once under a single progress `TextView` in Settings, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Removed `tvValidationStatus` from Signaling, STUN, and TURN onboarding screens and moved status updates into each input's `helperText`.
+> - Updated `StunServerViewModel.saveAndContinue(...)` and `TurnServerViewModel.saveAndContinue(...)` to probe reachability before persisting non-empty URLs.
+> - Updated `SettingsViewModel` to validate display name, Signaling, STUN, and TURN in parallel using a 3-thread pool with `CompletableFuture.allOf(...)` and emit all errors together via `SaveState.ValidationErrors`.
+> - Added a single `tvValidationStatus` (`visibility="gone"` when idle) below the WebRTC inputs in `fragment_settings.xml` and kept each input's error text cleanly separated from its helper text. Verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `a62f8b5` — `feat(ui): validate Signaling/STUN/TURN in parallel and unify status feedback`
+
 
 
 
