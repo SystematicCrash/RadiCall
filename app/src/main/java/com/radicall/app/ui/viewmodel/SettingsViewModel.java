@@ -8,6 +8,8 @@ import androidx.lifecycle.ViewModel;
 
 import com.radicall.app.data.local.preferences.UserPreferences;
 import com.radicall.app.remote.validation.SignalingServerValidator;
+import com.radicall.app.remote.validation.StunServerValidator;
+import com.radicall.app.remote.validation.TurnServerValidator;
 import com.radicall.app.ui.util.AvatarUtils;
 
 import org.jetbrains.annotations.NotNull;
@@ -30,7 +32,11 @@ public class SettingsViewModel extends ViewModel {
 
     public sealed interface SaveState
             permits SaveState.Idle, SaveState.Saving, SaveState.Saved,
-            SaveState.DisplayNameError, SaveState.SignalingError {
+            SaveState.DisplayNameError, SaveState.SignalingError,
+            SaveState.StunError, SaveState.TurnError {
+
+        interface Error {}
+
         record Idle() implements SaveState {
         }
 
@@ -40,10 +46,16 @@ public class SettingsViewModel extends ViewModel {
         record Saved() implements SaveState {
         }
 
-        record DisplayNameError() implements SaveState {
+        record DisplayNameError() implements SaveState, Error {
         }
 
-        record SignalingError(@Nullable String message) implements SaveState {
+        record SignalingError(@Nullable String message) implements SaveState, Error {
+        }
+
+        record StunError(@Nullable String message) implements SaveState, Error {
+        }
+
+        record TurnError(@Nullable String message) implements SaveState, Error {
         }
     }
 
@@ -93,6 +105,26 @@ public class SettingsViewModel extends ViewModel {
         return userPreferences.getSignalingUrl();
     }
 
+    @Nullable
+    public String getStunUrl() {
+        return userPreferences.getStunUrl();
+    }
+
+    @Nullable
+    public String getTurnUrl() {
+        return userPreferences.getTurnUrl();
+    }
+
+    @Nullable
+    public String getTurnUsername() {
+        return userPreferences.getTurnUsername();
+    }
+
+    @Nullable
+    public String getTurnCredential() {
+        return userPreferences.getTurnCredential();
+    }
+
     @NotNull
     public String getThemePalette() {
         return userPreferences.getThemePalette();
@@ -122,12 +154,20 @@ public class SettingsViewModel extends ViewModel {
 
     public void clearValidationErrors() {
         var current = saveState.getValue();
-        if (current instanceof SaveState.DisplayNameError || current instanceof SaveState.SignalingError) {
+        if (current instanceof SaveState.Error) {
             saveState.setValue(new SaveState.Idle());
         }
     }
 
-    public void saveSettings(@Nullable String rawDisplayName, @Nullable String rawSignalingUrl) {
+    // TODO extract it into separate methods for clarity and readability
+    public void saveSettings(
+            @Nullable String rawDisplayName,
+            @Nullable String rawSignalingUrl,
+            @Nullable String rawStunUrl,
+            @Nullable String rawTurnUrl,
+            @Nullable String rawTurnUsername,
+            @Nullable String rawTurnCredential
+    ) {
         String trimmedName = rawDisplayName != null ? rawDisplayName.trim() : "";
         if (trimmedName.isEmpty()) {
             saveState.setValue(new SaveState.DisplayNameError());
@@ -140,6 +180,28 @@ public class SettingsViewModel extends ViewModel {
             return;
         }
 
+        String trimmedStun = rawStunUrl != null ? rawStunUrl.trim() : "";
+        String normalizedStun = null;
+        if (!trimmedStun.isEmpty()) {
+            normalizedStun = StunServerValidator.normalizeUrl(trimmedStun);
+            if (normalizedStun == null) {
+                saveState.setValue(new SaveState.StunError(StunServerValidator.INVALID_URL_MESSAGE));
+                return;
+            }
+        }
+
+        String trimmedTurn = rawTurnUrl != null ? rawTurnUrl.trim() : "";
+        String normalizedTurn = null;
+        if (!trimmedTurn.isEmpty()) {
+            normalizedTurn = TurnServerValidator.normalizeUrl(trimmedTurn);
+            if (normalizedTurn == null) {
+                saveState.setValue(new SaveState.TurnError(TurnServerValidator.INVALID_URL_MESSAGE));
+                return;
+            }
+        }
+
+        String finalStun = normalizedStun;
+        String finalTurn = normalizedTurn;
         saveState.setValue(new SaveState.Saving());
         executor.execute(() -> {
             var result = validator.validateServer(trimmedUrl);
@@ -149,6 +211,8 @@ public class SettingsViewModel extends ViewModel {
             }
             userPreferences.saveDisplayName(trimmedName);
             userPreferences.saveSignalingUrl(result.normalizedUrl());
+            userPreferences.saveStunUrl(finalStun);
+            userPreferences.saveTurnServer(finalTurn, rawTurnUsername, rawTurnCredential);
             saveState.postValue(new SaveState.Saved());
         });
     }

@@ -83,13 +83,18 @@ public class SettingsFragment extends Fragment {
         renderAvatar(displayName, viewModel.getUserImage());
 
         String signalingUrl = viewModel.getSignalingUrl();
-        binding.tvSignalingBadge.setText(signalingUrl != null
-                ? R.string.settings_signaling_connected
-                : R.string.settings_signaling_not_configured);
 
         if (populateInputs) {
             binding.etDisplayName.setText(displayName);
             if (signalingUrl != null) binding.etSignalingUrl.setText(signalingUrl);
+            String stunUrl = viewModel.getStunUrl();
+            if (stunUrl != null) binding.etStunUrl.setText(stunUrl);
+            String turnUrl = viewModel.getTurnUrl();
+            if (turnUrl != null) binding.etTurnUrl.setText(turnUrl);
+            String turnUsername = viewModel.getTurnUsername();
+            if (turnUsername != null) binding.etTurnUsername.setText(turnUsername);
+            String turnCredential = viewModel.getTurnCredential();
+            if (turnCredential != null) binding.etTurnCredential.setText(turnCredential);
         }
 
         renderThemeSelection(viewModel.getThemePalette());
@@ -115,6 +120,8 @@ public class SettingsFragment extends Fragment {
             }
         };
         binding.etDisplayName.addTextChangedListener(clearErrorWatcher);
+        binding.etStunUrl.addTextChangedListener(clearErrorWatcher);
+        binding.etTurnUrl.addTextChangedListener(clearErrorWatcher);
         binding.etSignalingUrl.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -151,14 +158,20 @@ public class SettingsFragment extends Fragment {
                 v -> onAppearanceModeSelected(UserPreferences.MODE_SYSTEM)
         );
 
-        binding.btnSaveSettings.setOnClickListener(v -> {
-            var nameText = binding.etDisplayName.getText();
-            var urlText = binding.etSignalingUrl.getText();
-            viewModel.saveSettings(
-                    nameText != null ? nameText.toString() : null,
-                    urlText != null ? urlText.toString() : null
-            );
-        });
+        binding.btnSaveSettings.setOnClickListener(v -> viewModel.saveSettings(
+                getText(binding.etDisplayName),
+                getText(binding.etSignalingUrl),
+                getText(binding.etStunUrl),
+                getText(binding.etTurnUrl),
+                getText(binding.etTurnUsername),
+                getText(binding.etTurnCredential)
+        ));
+    }
+
+    @Nullable
+    private static String getText(@NonNull TextView view) {
+        var text = view.getText();
+        return text != null ? text.toString() : null;
     }
 
     private void onThemePaletteSelected(@NonNull String palette) {
@@ -252,19 +265,40 @@ public class SettingsFragment extends Fragment {
         if (state instanceof SettingsViewModel.SaveState.DisplayNameError) {
             binding.tilDisplayName.setError(getString(R.string.reg_display_name_error_empty));
             binding.tilSignalingUrl.setError(null);
+            binding.tilStunUrl.setError(null);
+            binding.tilTurnUrl.setError(null);
             ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
             return;
         }
         if (state instanceof SettingsViewModel.SaveState.SignalingError error) {
             binding.tilDisplayName.setError(null);
             binding.tilSignalingUrl.setError(error.message());
+            binding.tilStunUrl.setError(null);
+            binding.tilTurnUrl.setError(null);
             ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
-            binding.tvSignalingBadge.setText(R.string.settings_signaling_disconnected);
+            return;
+        }
+        if (state instanceof SettingsViewModel.SaveState.StunError error) {
+            binding.tilDisplayName.setError(null);
+            binding.tilSignalingUrl.setError(null);
+            binding.tilStunUrl.setError(error.message());
+            binding.tilTurnUrl.setError(null);
+            ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
+            return;
+        }
+        if (state instanceof SettingsViewModel.SaveState.TurnError error) {
+            binding.tilDisplayName.setError(null);
+            binding.tilSignalingUrl.setError(null);
+            binding.tilStunUrl.setError(null);
+            binding.tilTurnUrl.setError(error.message());
+            ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
             return;
         }
 
         binding.tilDisplayName.setError(null);
         binding.tilSignalingUrl.setError(null);
+        binding.tilStunUrl.setError(null);
+        binding.tilTurnUrl.setError(null);
 
         if (isSaving) {
             binding.tvValidationStatus.setTextColor(MaterialColors.getColor(
@@ -279,9 +313,6 @@ public class SettingsFragment extends Fragment {
             binding.tvProfileName.setText(updatedName);
             renderAvatar(updatedName, viewModel.getUserImage());
             String signalingUrl = viewModel.getSignalingUrl();
-            binding.tvSignalingBadge.setText(signalingUrl != null
-                    ? R.string.settings_signaling_connected
-                    : R.string.settings_signaling_not_configured);
             if (signalingUrl != null) {
                 binding.tvValidationStatus.setTextColor(
                         ContextCompat.getColor(requireContext(), R.color.status_success)

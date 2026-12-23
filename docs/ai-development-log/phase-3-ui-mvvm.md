@@ -615,6 +615,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `cda4a55` — `feat(ui): add TURN server configuration screen after STUN server`
 
+---
+
+### Entry 44 — Fix `ServerSnackbar` Cross-Tab Leak & Retry Crash
+
+> [!NOTE] **Developer Prompt**
+> Fix the bug where a `ServerSnackbar` shown on the People tab stays visible after navigating to Recents, crashing the app when Retry calls `HomeViewModel.refresh()` on a shut-down executor, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Updated `ServerSnackbar.show(...)` to return the created `Snackbar`.
+> - Stored `activeSnackbar` in `HomeFragment` and `RecentsFragment` and dismissed it in `onDestroyView()`.
+> - Guarded `HomeViewModel.startSession(...)` and `refresh()` with `if (executor.isShutdown()) return;` and verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `de49fd5` — `fix(ui): dismiss ServerSnackbar on fragment destroy and guard shutdown executor`
+
 
 
 
