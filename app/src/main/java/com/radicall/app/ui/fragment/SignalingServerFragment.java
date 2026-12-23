@@ -1,5 +1,6 @@
 package com.radicall.app.ui.fragment;
 
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -20,7 +21,6 @@ import androidx.transition.TransitionManager;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentSignalingServerBinding;
-import com.radicall.app.ui.util.ViewUtils;
 import com.radicall.app.ui.viewmodel.SignalingServerViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -119,27 +119,34 @@ public class SignalingServerFragment extends Fragment {
 
         if (state instanceof SignalingServerViewModel.UiState.Error error) {
             binding.tilSignalingUrl.setError(error.message());
-            ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
+            resetHelperText();
             return;
         }
 
         binding.tilSignalingUrl.setError(null);
         if (isValidating) {
-            binding.tvValidationStatus.setTextColor(binding.tvSubtitle.getCurrentTextColor());
-            binding.tvValidationStatus.setText(R.string.signaling_testing_status);
-            ViewUtils.setStatusVisible(binding.tvValidationStatus, true);
+            binding.tilSignalingUrl.setHelperTextColor(ColorStateList.valueOf(
+                    binding.tvSubtitle.getCurrentTextColor()
+            ));
+            binding.tilSignalingUrl.setHelperText(getString(R.string.signaling_testing_status));
         } else if (state instanceof SignalingServerViewModel.UiState.Verified verified) {
-            binding.tvValidationStatus.setTextColor(
+            binding.tilSignalingUrl.setHelperTextColor(ColorStateList.valueOf(
                     ContextCompat.getColor(requireContext(), R.color.status_success)
-            );
-            binding.tvValidationStatus.setText(R.string.signaling_verified_status);
-            ViewUtils.setStatusVisible(binding.tvValidationStatus, true);
+            ));
+            binding.tilSignalingUrl.setHelperText(getString(R.string.signaling_verified_status));
             if (verified.completed()) {
                 viewModel.resetCompletedEvent();
                 NavHostFragment.findNavController(this).navigate(R.id.action_signaling_server_to_stun_server);
             }
         } else {
-            ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
+            resetHelperText();
         }
+    }
+
+    private void resetHelperText() {
+        binding.tilSignalingUrl.setHelperTextColor(ColorStateList.valueOf(
+                binding.tvSubtitle.getCurrentTextColor()
+        ));
+        binding.tilSignalingUrl.setHelperText(getString(R.string.signaling_url_helper));
     }
 }

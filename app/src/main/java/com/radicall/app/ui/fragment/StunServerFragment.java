@@ -1,5 +1,6 @@
 package com.radicall.app.ui.fragment;
 
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -20,7 +21,6 @@ import androidx.transition.TransitionManager;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentStunServerBinding;
-import com.radicall.app.ui.util.ViewUtils;
 import com.radicall.app.ui.viewmodel.StunServerViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -113,28 +113,35 @@ public class StunServerFragment extends Fragment {
 
         if (state instanceof StunServerViewModel.UiState.Error error) {
             binding.tilStunUrl.setError(error.message());
-            ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
+            resetHelperText();
             return;
         }
 
         binding.tilStunUrl.setError(null);
         if (isTesting) {
-            binding.tvValidationStatus.setTextColor(binding.tvSubtitle.getCurrentTextColor());
-            binding.tvValidationStatus.setText(R.string.stun_testing_status);
-            ViewUtils.setStatusVisible(binding.tvValidationStatus, true);
+            binding.tilStunUrl.setHelperTextColor(ColorStateList.valueOf(
+                    binding.tvSubtitle.getCurrentTextColor()
+            ));
+            binding.tilStunUrl.setHelperText(getString(R.string.stun_testing_status));
         } else if (state instanceof StunServerViewModel.UiState.Reachable reachable) {
-            binding.tvValidationStatus.setTextColor(
+            binding.tilStunUrl.setHelperTextColor(ColorStateList.valueOf(
                     ContextCompat.getColor(requireContext(), R.color.status_success)
-            );
-            binding.tvValidationStatus.setText(
+            ));
+            binding.tilStunUrl.setHelperText(
                     getString(R.string.stun_reachable_status_format, reachable.latencyMs())
             );
-            ViewUtils.setStatusVisible(binding.tvValidationStatus, true);
         } else if (state instanceof StunServerViewModel.UiState.Completed) {
             viewModel.resetCompletedEvent();
             NavHostFragment.findNavController(this).navigate(R.id.action_stun_server_to_turn_server);
         } else {
-            ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
+            resetHelperText();
         }
+    }
+
+    private void resetHelperText() {
+        binding.tilStunUrl.setHelperTextColor(ColorStateList.valueOf(
+                binding.tvSubtitle.getCurrentTextColor()
+        ));
+        binding.tilStunUrl.setHelperText(getString(R.string.stun_url_helper));
     }
 }

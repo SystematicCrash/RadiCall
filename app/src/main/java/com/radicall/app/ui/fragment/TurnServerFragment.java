@@ -1,5 +1,6 @@
 package com.radicall.app.ui.fragment;
 
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -20,7 +21,6 @@ import androidx.transition.TransitionManager;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentTurnServerBinding;
-import com.radicall.app.ui.util.ViewUtils;
 import com.radicall.app.ui.viewmodel.TurnServerViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -125,28 +125,35 @@ public class TurnServerFragment extends Fragment {
 
         if (state instanceof TurnServerViewModel.UiState.Error error) {
             binding.tilTurnUrl.setError(error.message());
-            ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
+            resetHelperText();
             return;
         }
 
         binding.tilTurnUrl.setError(null);
         if (isTesting) {
-            binding.tvValidationStatus.setTextColor(binding.tvSubtitle.getCurrentTextColor());
-            binding.tvValidationStatus.setText(R.string.turn_testing_status);
-            ViewUtils.setStatusVisible(binding.tvValidationStatus, true);
+            binding.tilTurnUrl.setHelperTextColor(ColorStateList.valueOf(
+                    binding.tvSubtitle.getCurrentTextColor()
+            ));
+            binding.tilTurnUrl.setHelperText(getString(R.string.turn_testing_status));
         } else if (state instanceof TurnServerViewModel.UiState.Reachable reachable) {
-            binding.tvValidationStatus.setTextColor(
+            binding.tilTurnUrl.setHelperTextColor(ColorStateList.valueOf(
                     ContextCompat.getColor(requireContext(), R.color.status_success)
-            );
-            binding.tvValidationStatus.setText(
+            ));
+            binding.tilTurnUrl.setHelperText(
                     getString(R.string.turn_reachable_status_format, reachable.latencyMs())
             );
-            ViewUtils.setStatusVisible(binding.tvValidationStatus, true);
         } else if (state instanceof TurnServerViewModel.UiState.Completed) {
             viewModel.resetCompletedEvent();
             NavHostFragment.findNavController(this).navigate(R.id.action_turn_server_to_main_tabs);
         } else {
-            ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
+            resetHelperText();
         }
+    }
+
+    private void resetHelperText() {
+        binding.tilTurnUrl.setHelperTextColor(ColorStateList.valueOf(
+                binding.tvSubtitle.getCurrentTextColor()
+        ));
+        binding.tilTurnUrl.setHelperText(getString(R.string.turn_url_helper));
     }
 }

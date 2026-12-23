@@ -114,8 +114,16 @@ public class StunServerViewModel extends ViewModel {
             uiState.setValue(new UiState.Error(StunServerValidator.INVALID_URL_MESSAGE));
             return;
         }
-        userPreferences.saveStunUrl(normalized);
-        uiState.setValue(new UiState.Completed());
+        uiState.setValue(new UiState.Testing());
+        executor.execute(() -> {
+            var result = validator.probeServer(normalized);
+            if (!result.reachable() || result.normalizedUrl() == null) {
+                uiState.postValue(new UiState.Error(result.errorMessage()));
+                return;
+            }
+            userPreferences.saveStunUrl(result.normalizedUrl());
+            uiState.postValue(new UiState.Completed());
+        });
     }
 
     public void skip() {

@@ -130,8 +130,16 @@ public class TurnServerViewModel extends ViewModel {
             uiState.setValue(new UiState.Error(TurnServerValidator.INVALID_URL_MESSAGE));
             return;
         }
-        userPreferences.saveTurnServer(normalized, rawUsername, rawCredential);
-        uiState.setValue(new UiState.Completed());
+        uiState.setValue(new UiState.Testing());
+        executor.execute(() -> {
+            var result = validator.probeServer(normalized);
+            if (!result.reachable() || result.normalizedUrl() == null) {
+                uiState.postValue(new UiState.Error(result.errorMessage()));
+                return;
+            }
+            userPreferences.saveTurnServer(result.normalizedUrl(), rawUsername, rawCredential);
+            uiState.postValue(new UiState.Completed());
+        });
     }
 
     public void skip() {

@@ -30,7 +30,6 @@ import com.radicall.app.databinding.FragmentSettingsBinding;
 import com.radicall.app.ui.util.AvatarPicker;
 import com.radicall.app.ui.util.AvatarUtils;
 import com.radicall.app.ui.util.ThemeManager;
-import com.radicall.app.ui.util.ViewUtils;
 import com.radicall.app.ui.viewmodel.SettingsViewModel;
 import com.radicall.app.ui.viewmodel.TopBarViewModel;
 
@@ -120,23 +119,9 @@ public class SettingsFragment extends Fragment {
             }
         };
         binding.etDisplayName.addTextChangedListener(clearErrorWatcher);
+        binding.etSignalingUrl.addTextChangedListener(clearErrorWatcher);
         binding.etStunUrl.addTextChangedListener(clearErrorWatcher);
         binding.etTurnUrl.addTextChangedListener(clearErrorWatcher);
-        binding.etSignalingUrl.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                viewModel.clearValidationErrors();
-                ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        });
 
         binding.cardThemeCyberpunk.setOnClickListener(
                 v -> onThemePaletteSelected(UserPreferences.THEME_NORDIC)
@@ -262,36 +247,14 @@ public class SettingsFragment extends Fragment {
 
         TransitionManager.beginDelayedTransition((ViewGroup) binding.getRoot());
 
-        if (state instanceof SettingsViewModel.SaveState.DisplayNameError) {
-            binding.tilDisplayName.setError(getString(R.string.reg_display_name_error_empty));
-            binding.tilSignalingUrl.setError(null);
-            binding.tilStunUrl.setError(null);
-            binding.tilTurnUrl.setError(null);
-            ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
-            return;
-        }
-        if (state instanceof SettingsViewModel.SaveState.SignalingError error) {
-            binding.tilDisplayName.setError(null);
-            binding.tilSignalingUrl.setError(error.message());
-            binding.tilStunUrl.setError(null);
-            binding.tilTurnUrl.setError(null);
-            ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
-            return;
-        }
-        if (state instanceof SettingsViewModel.SaveState.StunError error) {
-            binding.tilDisplayName.setError(null);
-            binding.tilSignalingUrl.setError(null);
-            binding.tilStunUrl.setError(error.message());
-            binding.tilTurnUrl.setError(null);
-            ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
-            return;
-        }
-        if (state instanceof SettingsViewModel.SaveState.TurnError error) {
-            binding.tilDisplayName.setError(null);
-            binding.tilSignalingUrl.setError(null);
-            binding.tilStunUrl.setError(null);
-            binding.tilTurnUrl.setError(error.message());
-            ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
+        if (state instanceof SettingsViewModel.SaveState.ValidationErrors errors) {
+            binding.tilDisplayName.setError(
+                    errors.displayNameEmpty() ? getString(R.string.reg_display_name_error_empty) : null
+            );
+            binding.tilSignalingUrl.setError(errors.signalingError());
+            binding.tilStunUrl.setError(errors.stunError());
+            binding.tilTurnUrl.setError(errors.turnError());
+            binding.tvValidationStatus.setVisibility(View.GONE);
             return;
         }
 
@@ -305,25 +268,22 @@ public class SettingsFragment extends Fragment {
                     binding.tvValidationStatus,
                     com.google.android.material.R.attr.colorOnSurfaceVariant
             ));
-            binding.tvValidationStatus.setText(R.string.signaling_testing_status);
-            ViewUtils.setStatusVisible(binding.tvValidationStatus, true);
+            binding.tvValidationStatus.setText(R.string.settings_validating_servers);
+            binding.tvValidationStatus.setVisibility(View.VISIBLE);
         } else if (state instanceof SettingsViewModel.SaveState.Saved) {
             viewModel.resetSaveEvent();
             String updatedName = viewModel.getDisplayName();
             binding.tvProfileName.setText(updatedName);
             renderAvatar(updatedName, viewModel.getUserImage());
-            String signalingUrl = viewModel.getSignalingUrl();
-            if (signalingUrl != null) {
-                binding.tvValidationStatus.setTextColor(
-                        ContextCompat.getColor(requireContext(), R.color.status_success)
-                );
-                binding.tvValidationStatus.setText(R.string.signaling_verified_status);
-                ViewUtils.setStatusVisible(binding.tvValidationStatus, true);
-            } else {
-                ViewUtils.setStatusVisible(binding.tvValidationStatus, false);
-            }
+            binding.tvValidationStatus.setTextColor(
+                    ContextCompat.getColor(requireContext(), R.color.status_success)
+            );
+            binding.tvValidationStatus.setText(R.string.settings_servers_verified);
+            binding.tvValidationStatus.setVisibility(View.VISIBLE);
             topBarViewModel.notifyProfileUpdated();
             Toast.makeText(requireContext(), R.string.settings_saved_toast, Toast.LENGTH_SHORT).show();
+        } else {
+            binding.tvValidationStatus.setVisibility(View.GONE);
         }
     }
 

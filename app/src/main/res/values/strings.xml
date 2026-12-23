@@ -139,6 +139,8 @@
     <string name="settings_turn_username_label">TURN username</string>
     <string name="settings_turn_credential_label">TURN credential</string>
     <string name="settings_turn_credential_hint">••••••••</string>
+    <string name="settings_validating_servers">Validating server connections…</string>
+    <string name="settings_servers_verified">All configured servers verified.</string>
     <string name="settings_save_button">Save settings</string>
     <string name="settings_saved_toast">Settings saved</string>
     <string name="settings_photo_picker_title">Update profile photo</string>

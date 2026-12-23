@@ -309,25 +309,11 @@
                     android:textSize="16sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <TextView
-                android:id="@+id/tvValidationStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:alpha="0"
-                android:minLines="2"
-                android:textColor="@color/status_success"
-                android:textSize="13sp"
-                android:visibility="invisible"
-                tools:alpha="1"
-                tools:text="TURN relay reachable (64 ms)"
-                tools:visibility="visible" />
-
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSaveContinue"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="24dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:minHeight="52dp"
