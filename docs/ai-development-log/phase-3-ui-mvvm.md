@@ -629,6 +629,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `de49fd5` — `fix(ui): dismiss ServerSnackbar on fragment destroy and guard shutdown executor`
 
+---
+
+### Entry 45 — Settings STUN/TURN Configuration & Remove Signaling Badge
+
+> [!NOTE] **Developer Prompt**
+> Update the Settings screen to configure STUN and TURN servers matching the updated Google Stitch design (`screens/settings/Settings.html`), remove `tvSignalingBadge`, and commit all changes.
+
+> [!TIP] **Agent Response**
+> - Added optional STUN server URL, TURN server URL, and a 2-column TURN username / credential row inside the WebRTC card in `fragment_settings.xml` along with corresponding `strings.xml` entries.
+> - Extended `SettingsViewModel` with `getStunUrl()`, `getTurnUrl()`, `getTurnUsername()`, `getTurnCredential()`, `SaveState.StunError`, `SaveState.TurnError`, and validation/persistence in `saveSettings(...)`.
+> - Updated `SettingsFragment` to bind STUN/TURN inputs, wire error-clear watchers, display STUN/TURN errors, and remove `tvSignalingBadge` (matching the plain `WebRTC` section label in `Settings.html`). Verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `197bea8` — `feat(ui): add STUN/TURN configuration to Settings and remove signaling badge`
+
 
 
 
