@@ -14,6 +14,8 @@ import androidx.annotation.Nullable;
 import java.io.IOException;
 import java.util.Objects;
 
+import lombok.Getter;
+
 /**
  * Plays incoming call ringtones and outgoing ringback tones using platform audio APIs,
  * ensuring resources are released cleanly when call state changes or views are destroyed.
@@ -27,6 +29,7 @@ public final class CallTonePlayer {
     private MediaPlayer ringtonePlayer;
     @Nullable
     private ToneGenerator toneGenerator;
+    @Getter
     private boolean playingIncoming;
     private boolean playingRingback;
 
@@ -41,15 +44,25 @@ public final class CallTonePlayer {
     public void startIncomingRingtone() {
         if (playingIncoming) return;
         stop();
-
-        var audioManager = (AudioManager) appContext.getSystemService(Context.AUDIO_SERVICE);
-        if (audioManager != null && audioManager.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) {
-            return;
-        }
+        if (!isRingerNormal()) return;
 
         Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
         if (ringtoneUri == null) return;
 
+        var player = createAndStartRingtonePlayer(ringtoneUri);
+        if (player != null) {
+            ringtonePlayer = player;
+            playingIncoming = true;
+        }
+    }
+
+    private boolean isRingerNormal() {
+        var audioManager = (AudioManager) appContext.getSystemService(Context.AUDIO_SERVICE);
+        return audioManager == null || audioManager.getRingerMode() == AudioManager.RINGER_MODE_NORMAL;
+    }
+
+    @Nullable
+    private MediaPlayer createAndStartRingtonePlayer(@NonNull Uri ringtoneUri) {
         var player = new MediaPlayer();
         try {
             player.setAudioAttributes(new AudioAttributes.Builder()
@@ -60,10 +73,10 @@ public final class CallTonePlayer {
             player.setLooping(true);
             player.prepare();
             player.start();
-            ringtonePlayer = player;
-            playingIncoming = true;
+            return player;
         } catch (IOException | RuntimeException ignored) {
             player.release();
+            return null;
         }
     }
 

@@ -19,6 +19,7 @@ public class SmoothItemAnimator extends DefaultItemAnimator {
     private static final float INITIAL_SCALE = 0.96f;
     private static final FastOutSlowInInterpolator INTERPOLATOR = new FastOutSlowInInterpolator();
 
+    /** Configures animation durations and disables change crossfade animations. */
     public SmoothItemAnimator() {
         setAddDuration(280L);
         setRemoveDuration(220L);
@@ -27,6 +28,7 @@ public class SmoothItemAnimator extends DefaultItemAnimator {
         setSupportsChangeAnimations(false);
     }
 
+    /** Fades, slides up, and scales in newly inserted items. */
     @Override
     public boolean animateAdd(@NonNull RecyclerView.ViewHolder holder) {
         var view = holder.itemView;
@@ -61,6 +63,7 @@ public class SmoothItemAnimator extends DefaultItemAnimator {
         return false;
     }
 
+    /** Fades, slides up slightly, and scales down removed items. */
     @Override
     public boolean animateRemove(@NonNull RecyclerView.ViewHolder holder) {
         var view = holder.itemView;
@@ -91,6 +94,7 @@ public class SmoothItemAnimator extends DefaultItemAnimator {
         return false;
     }
 
+    /** Restores alpha, translation, and scale properties to their defaults. */
     private static void resetView(@NonNull View view) {
         view.setAlpha(1f);
         view.setTranslationY(0f);

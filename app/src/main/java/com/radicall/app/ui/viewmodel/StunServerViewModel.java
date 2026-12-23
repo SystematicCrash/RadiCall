@@ -115,15 +115,17 @@ public class StunServerViewModel extends ViewModel {
             return;
         }
         uiState.setValue(new UiState.Testing());
-        executor.execute(() -> {
-            var result = validator.probeServer(normalized);
-            if (!result.reachable() || result.normalizedUrl() == null) {
-                uiState.postValue(new UiState.Error(result.errorMessage()));
-                return;
-            }
-            userPreferences.saveStunUrl(result.normalizedUrl());
-            uiState.postValue(new UiState.Completed());
-        });
+        executor.execute(() -> probeAndSave(normalized));
+    }
+
+    private void probeAndSave(@NotNull String normalizedUrl) {
+        var result = validator.probeServer(normalizedUrl);
+        if (!result.reachable() || result.normalizedUrl() == null) {
+            uiState.postValue(new UiState.Error(result.errorMessage()));
+            return;
+        }
+        userPreferences.saveStunUrl(result.normalizedUrl());
+        uiState.postValue(new UiState.Completed());
     }
 
     public void skip() {

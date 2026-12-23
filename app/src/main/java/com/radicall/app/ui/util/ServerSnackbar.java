@@ -27,6 +27,21 @@ public final class ServerSnackbar {
             @Nullable String subtitle,
             @Nullable Runnable onRetry
     ) {
+        var snackbar = createSnackbar(container, anchorView);
+        var binding = ViewServerSnackbarBinding.inflate(LayoutInflater.from(container.getContext()));
+        binding.tvSnackbarTitle.setText(title);
+        bindSubtitle(binding, subtitle);
+        bindAction(binding, snackbar, onRetry);
+        binding.btnSnackbarClose.setOnClickListener(v -> snackbar.dismiss());
+
+        var layout = (ViewGroup) snackbar.getView();
+        layout.removeAllViews();
+        layout.addView(binding.getRoot());
+        snackbar.show();
+        return snackbar;
+    }
+
+    private static Snackbar createSnackbar(@NonNull View container, @Nullable View anchorView) {
         var snackbar = Snackbar.make(container, "", Snackbar.LENGTH_LONG);
         if (anchorView != null) {
             snackbar.setAnchorView(anchorView);
@@ -34,17 +49,21 @@ public final class ServerSnackbar {
         var snackbarView = snackbar.getView();
         snackbarView.setBackgroundColor(Color.TRANSPARENT);
         snackbarView.setPadding(0, 0, 0, 0);
+        return snackbar;
+    }
 
-        var binding = ViewServerSnackbarBinding.inflate(LayoutInflater.from(container.getContext()));
-        binding.tvSnackbarTitle.setText(title);
-
+    private static void bindSubtitle(@NonNull ViewServerSnackbarBinding binding, @Nullable String subtitle) {
         if (subtitle != null && !subtitle.isBlank()) {
             binding.tvSnackbarSubtitle.setText(subtitle);
             binding.tvSnackbarSubtitle.setVisibility(View.VISIBLE);
         } else {
             binding.tvSnackbarSubtitle.setVisibility(View.GONE);
         }
+    }
 
+    private static void bindAction(
+            @NonNull ViewServerSnackbarBinding binding, @NonNull Snackbar snackbar, @Nullable Runnable onRetry
+    ) {
         if (onRetry != null) {
             binding.btnSnackbarAction.setVisibility(View.VISIBLE);
             binding.btnSnackbarAction.setOnClickListener(v -> {
@@ -54,13 +73,5 @@ public final class ServerSnackbar {
         } else {
             binding.btnSnackbarAction.setVisibility(View.GONE);
         }
-
-        binding.btnSnackbarClose.setOnClickListener(v -> snackbar.dismiss());
-
-        var layout = (ViewGroup) snackbarView;
-        layout.removeAllViews();
-        layout.addView(binding.getRoot());
-        snackbar.show();
-        return snackbar;
     }
 }

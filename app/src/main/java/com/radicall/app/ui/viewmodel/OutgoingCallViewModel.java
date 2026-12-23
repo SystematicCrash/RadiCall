@@ -149,21 +149,23 @@ public class OutgoingCallViewModel extends ViewModel implements CallRemoteServic
             return;
         }
 
-        executor.execute(() -> {
-            try {
-                CallSession session = callRemoteService.startCall(callerId, calleeId, mediaType);
-                if (session == null) {
-                    connectionError.postValue(true);
-                    updateStage(new CallStage.Ended());
-                    return;
-                }
-                activeCallId = session.callId();
-                updateStage(new CallStage.Ringing());
-            } catch (RuntimeException ignored) {
+        executor.execute(() -> initiateCall(callerId, calleeId, mediaType));
+    }
+
+    private void initiateCall(@NotNull UUID callerId, @NotNull UUID calleeId, @NotNull MediaType mediaType) {
+        try {
+            CallSession session = callRemoteService.startCall(callerId, calleeId, mediaType);
+            if (session == null) {
                 connectionError.postValue(true);
                 updateStage(new CallStage.Ended());
+                return;
             }
-        });
+            activeCallId = session.callId();
+            updateStage(new CallStage.Ringing());
+        } catch (RuntimeException ignored) {
+            connectionError.postValue(true);
+            updateStage(new CallStage.Ended());
+        }
     }
 
     public void toggleMute() {

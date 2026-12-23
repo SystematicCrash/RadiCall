@@ -119,9 +119,7 @@ public class IncomingCallViewModel extends ViewModel implements CallRemoteServic
             User caller = userRepository.getUserById(callerId);
             if (caller != null) {
                 var current = currentState();
-                uiState.postValue(new UiState(
-                        current.stage(), caller.displayName(), caller.image(), current.mediaType()
-                ));
+                updateState(current.stage(), caller.displayName(), caller.image(), current.mediaType());
             }
         });
     }

@@ -261,6 +261,7 @@ public class OutgoingCallFragment extends Fragment {
         return getActivity() instanceof CallOverlayHost host ? host : null;
     }
 
+    // TODO add javaDoc
     private void dismissSelf() {
         var host = getOverlayHost();
         if (host != null) {
@@ -270,6 +271,7 @@ public class OutgoingCallFragment extends Fragment {
         NavHostFragment.findNavController(this).popBackStack();
     }
 
+    // TODO Better to be extracted
     private void renderUiState(@NonNull OutgoingCallViewModel.UiState state) {
         if (state.stage() instanceof CallStage.Calling) {
             tonePlayer.startOutgoingRingback();

@@ -658,6 +658,19 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `a62f8b5` — `feat(ui): validate Signaling/STUN/TURN in parallel and unify status feedback`
 
+---
+
+### Entry 47 — Entrance & Exit Transition Animations for Call Screens
+
+> [!NOTE] **Developer Prompt**
+> Add entrance and exit transition animations for both the incoming and outgoing call screens, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `call_enter.xml` (`18%` → `0%` slide + fade in, `320ms`) and `call_exit.xml` (`0%` → `18%` slide + fade out, `220ms`) and wired them in `AppNavGraph.connectCall(...)` for `action_global_incoming_call`.
+> - Updated `MainActivity.showOutgoingCall(...)` to slide and fade in `callOverlayContainer`, and `closeCallOverlay()` to slide/fade out when expanded or scale/fade out when minimized before removing the fragment and resetting view state. Verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `757aa0e` — `feat(ui): add entrance and exit transition animations for call screens`
+
 
 
 

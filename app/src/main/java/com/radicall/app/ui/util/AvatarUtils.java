@@ -108,6 +108,7 @@ public final class AvatarUtils {
         return Base64.encodeToString(outputStream.toByteArray(), Base64.NO_WRAP);
     }
 
+    /** Scales {@code source} down proportionally so its longest side fits within {@value #MAX_AVATAR_DIMENSION_PX}px. */
     @NotNull
     private static Bitmap scaleDown(@NotNull Bitmap source) {
         int width = source.getWidth();

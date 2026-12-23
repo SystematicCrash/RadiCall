@@ -86,6 +86,18 @@ public final class ThemeManager {
         activity.getWindow().setBackgroundDrawable(
                 new BitmapDrawable(activity.getResources(), bitmap)
         );
+        var overlay = createTransitionOverlay(activity, bitmap);
+        decorView.addView(overlay);
+
+        overlay.post(() -> overlay.animate()
+                .alpha(0f)
+                .setDuration(CROSSFADE_DURATION_MS)
+                .setInterpolator(new FastOutSlowInInterpolator())
+                .withEndAction(() -> finishTransition(activity, decorView, overlay, bitmap))
+                .start());
+    }
+
+    private static ImageView createTransitionOverlay(@NonNull Activity activity, @NonNull Bitmap bitmap) {
         var overlay = new ImageView(activity);
         overlay.setImageBitmap(bitmap);
         overlay.setScaleType(ImageView.ScaleType.FIT_XY);
@@ -93,21 +105,19 @@ public final class ThemeManager {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
         ));
-        decorView.addView(overlay);
+        return overlay;
+    }
 
-        overlay.post(() -> overlay.animate()
-                .alpha(0f)
-                .setDuration(CROSSFADE_DURATION_MS)
-                .setInterpolator(new FastOutSlowInInterpolator())
-                .withEndAction(() -> {
-                    int bgColor = MaterialColors.getColor(
-                            decorView, android.R.attr.colorBackground, 0
-                    );
-                    activity.getWindow().setBackgroundDrawable(new ColorDrawable(bgColor));
-                    decorView.removeView(overlay);
-                    if (!bitmap.isRecycled()) bitmap.recycle();
-                })
-                .start());
+    private static void finishTransition(
+            @NonNull Activity activity,
+            @NonNull ViewGroup decorView,
+            @NonNull ImageView overlay,
+            @NonNull Bitmap bitmap
+    ) {
+        int bgColor = MaterialColors.getColor(decorView, android.R.attr.colorBackground, 0);
+        activity.getWindow().setBackgroundDrawable(new ColorDrawable(bgColor));
+        decorView.removeView(overlay);
+        if (!bitmap.isRecycled()) bitmap.recycle();
     }
 
     /**
@@ -124,21 +134,36 @@ public final class ThemeManager {
     @StyleRes
     public static int resolveThemeStyle(@NonNull String palette, @NonNull String mode) {
         return switch (mode) {
-            case UserPreferences.MODE_LIGHT -> switch (palette) {
-                case UserPreferences.THEME_OCEAN -> R.style.Theme_RadiCall_OceanSignal_Light;
-                case UserPreferences.THEME_ORCHID -> R.style.Theme_RadiCall_SoftOrchid_Light;
-                default -> R.style.Theme_RadiCall_NordicCobalt_Light;
-            };
-            case UserPreferences.MODE_DARK -> switch (palette) {
-                case UserPreferences.THEME_OCEAN -> R.style.Theme_RadiCall_OceanSignal_Dark;
-                case UserPreferences.THEME_ORCHID -> R.style.Theme_RadiCall_SoftOrchid_Dark;
-                default -> R.style.Theme_RadiCall_NordicCobalt_Dark;
-            };
-            default -> switch (palette) {
-                case UserPreferences.THEME_OCEAN -> R.style.Theme_RadiCall_OceanSignal;
-                case UserPreferences.THEME_ORCHID -> R.style.Theme_RadiCall_SoftOrchid;
-                default -> R.style.Theme_RadiCall_NordicCobalt;
-            };
+            case UserPreferences.MODE_LIGHT -> resolveLightStyle(palette);
+            case UserPreferences.MODE_DARK -> resolveDarkStyle(palette);
+            default -> resolveSystemStyle(palette);
+        };
+    }
+
+    @StyleRes
+    private static int resolveLightStyle(@NonNull String palette) {
+        return switch (palette) {
+            case UserPreferences.THEME_OCEAN -> R.style.Theme_RadiCall_OceanSignal_Light;
+            case UserPreferences.THEME_ORCHID -> R.style.Theme_RadiCall_SoftOrchid_Light;
+            default -> R.style.Theme_RadiCall_NordicCobalt_Light;
+        };
+    }
+
+    @StyleRes
+    private static int resolveDarkStyle(@NonNull String palette) {
+        return switch (palette) {
+            case UserPreferences.THEME_OCEAN -> R.style.Theme_RadiCall_OceanSignal_Dark;
+            case UserPreferences.THEME_ORCHID -> R.style.Theme_RadiCall_SoftOrchid_Dark;
+            default -> R.style.Theme_RadiCall_NordicCobalt_Dark;
+        };
+    }
+
+    @StyleRes
+    private static int resolveSystemStyle(@NonNull String palette) {
+        return switch (palette) {
+            case UserPreferences.THEME_OCEAN -> R.style.Theme_RadiCall_OceanSignal;
+            case UserPreferences.THEME_ORCHID -> R.style.Theme_RadiCall_SoftOrchid;
+            default -> R.style.Theme_RadiCall_NordicCobalt;
         };
     }
 }

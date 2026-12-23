@@ -105,18 +105,20 @@ public class SignalingServerViewModel extends ViewModel {
             return;
         }
         uiState.setValue(new UiState.Validating());
-        executor.execute(() -> {
-            var result = validator.validateServer(rawUrl);
-            if (!result.compatible() || result.normalizedUrl() == null) {
-                uiState.postValue(new UiState.Error(result.errorMessage()));
-                return;
-            }
-            if (persistAndComplete) {
-                userPreferences.saveSignalingUrl(result.normalizedUrl());
-                uiState.postValue(new UiState.Verified(true));
-            } else {
-                uiState.postValue(new UiState.Verified(false));
-            }
-        });
+        executor.execute(() -> performValidation(rawUrl, persistAndComplete));
+    }
+
+    private void performValidation(@Nullable String rawUrl, boolean persistAndComplete) {
+        var result = validator.validateServer(rawUrl);
+        if (!result.compatible() || result.normalizedUrl() == null) {
+            uiState.postValue(new UiState.Error(result.errorMessage()));
+            return;
+        }
+        if (persistAndComplete) {
+            userPreferences.saveSignalingUrl(result.normalizedUrl());
+            uiState.postValue(new UiState.Verified(true));
+        } else {
+            uiState.postValue(new UiState.Verified(false));
+        }
     }
 }

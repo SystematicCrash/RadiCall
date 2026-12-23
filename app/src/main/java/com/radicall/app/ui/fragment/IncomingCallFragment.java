@@ -43,6 +43,7 @@ public class IncomingCallFragment extends Fragment {
     private FragmentIncomingCallBinding binding;
     private IncomingCallViewModel viewModel;
     private CallTonePlayer tonePlayer;
+    private boolean ringtoneSilenced;
 
     @Nullable
     private UUID callId;
@@ -110,6 +111,15 @@ public class IncomingCallFragment extends Fragment {
         binding = null;
     }
 
+    public boolean silenceRingtone() {
+        if (ringtoneSilenced || tonePlayer == null || !tonePlayer.isPlayingIncoming()) {
+            return false;
+        }
+        ringtoneSilenced = true;
+        tonePlayer.stop();
+        return true;
+    }
+
     private void setupListeners(@NonNull MediaType mediaType) {
         binding.btnDecline.setOnClickListener(v -> viewModel.declineCall());
         binding.btnAccept.setOnClickListener(v -> viewModel.acceptCall(mediaType == MediaType.AUDIO));
@@ -127,7 +137,9 @@ public class IncomingCallFragment extends Fragment {
         binding.btnAccept.setIconResource(isAudioCall ? R.drawable.ic_call : R.drawable.ic_videocam);
 
         if (state.stage() instanceof Stage.Ringing) {
-            tonePlayer.startIncomingRingtone();
+            if (!ringtoneSilenced) {
+                tonePlayer.startIncomingRingtone();
+            }
             binding.tvCallBadge.setText(
                     isAudioCall ? R.string.incoming_call_badge_audio : R.string.incoming_call_badge_video
             );

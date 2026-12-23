@@ -131,15 +131,19 @@ public class TurnServerViewModel extends ViewModel {
             return;
         }
         uiState.setValue(new UiState.Testing());
-        executor.execute(() -> {
-            var result = validator.probeServer(normalized);
-            if (!result.reachable() || result.normalizedUrl() == null) {
-                uiState.postValue(new UiState.Error(result.errorMessage()));
-                return;
-            }
-            userPreferences.saveTurnServer(result.normalizedUrl(), rawUsername, rawCredential);
-            uiState.postValue(new UiState.Completed());
-        });
+        executor.execute(() -> probeAndSave(normalized, rawUsername, rawCredential));
+    }
+
+    private void probeAndSave(
+            @NotNull String normalizedUrl, @Nullable String rawUsername, @Nullable String rawCredential
+    ) {
+        var result = validator.probeServer(normalizedUrl);
+        if (!result.reachable() || result.normalizedUrl() == null) {
+            uiState.postValue(new UiState.Error(result.errorMessage()));
+            return;
+        }
+        userPreferences.saveTurnServer(result.normalizedUrl(), rawUsername, rawCredential);
+        uiState.postValue(new UiState.Completed());
     }
 
     public void skip() {

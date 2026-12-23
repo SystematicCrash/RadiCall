@@ -2,6 +2,7 @@ package com.radicall.app;
 
 import android.graphics.Outline;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.view.animation.PathInterpolator;
@@ -118,6 +119,21 @@ public class MainActivity extends AppCompatActivity implements CallOverlayHost {
         }
 
         callRemoteService.registerListener(incomingCallListener);
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
+            var navHost = getSupportFragmentManager().findFragmentById(R.id.fragmentContainer);
+            if (navHost != null) {
+                for (var child : navHost.getChildFragmentManager().getFragments()) {
+                    if (child instanceof IncomingCallFragment incoming && incoming.silenceRingtone()) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return super.onKeyDown(keyCode, event);
     }
 
     @Override
