@@ -2,6 +2,7 @@ package com.radicall.app.remote.webrtc;
 
 import android.content.Context;
 
+import com.radicall.app.data.local.preferences.UserPreferences;
 import com.radicall.app.domain.calls.MediaType;
 import com.radicall.app.remote.dto.signaling.IceCandidate;
 import com.radicall.app.remote.dto.signaling.SessionDescription;
@@ -48,6 +49,8 @@ public class WebRtcClient {
     @Nullable
     private final Context applicationContext;
     private final SocketIoClient socketClient;
+    @Nullable
+    private final UserPreferences userPreferences;
     private WebRtcConfig config;
     private final List<WebRtcListener> listeners = new CopyOnWriteArrayList<>();
     private final IceNegotiator iceNegotiator;
@@ -71,11 +74,16 @@ public class WebRtcClient {
 
     @Inject
     public WebRtcClient(
-            @ApplicationContext @NotNull Context context, @NotNull SocketIoClient socketClient
+            @ApplicationContext @NotNull Context context,
+            @NotNull SocketIoClient socketClient,
+            @NotNull UserPreferences userPreferences
     ) {
         this.applicationContext = Objects.requireNonNull(context, "context must not be null")
                 .getApplicationContext();
         this.socketClient = Objects.requireNonNull(socketClient, "socketClient must not be null");
+        this.userPreferences = Objects.requireNonNull(
+                userPreferences, "userPreferences must not be null"
+        );
         this.config = new WebRtcConfig();
         this.iceNegotiator = new IceNegotiator(this.socketClient, listeners);
         this.sdpNegotiator = new SdpNegotiator(this.socketClient, this.iceNegotiator, listeners);
@@ -85,6 +93,7 @@ public class WebRtcClient {
     protected WebRtcClient(@NotNull SocketIoClient socketClient) {
         this.applicationContext = null;
         this.socketClient = Objects.requireNonNull(socketClient, "socketClient must not be null");
+        this.userPreferences = null;
         this.config = new WebRtcConfig();
         this.iceNegotiator = new IceNegotiator(this.socketClient, listeners);
         this.sdpNegotiator = new SdpNegotiator(this.socketClient, this.iceNegotiator, listeners);
@@ -97,8 +106,19 @@ public class WebRtcClient {
             @NotNull PeerConnectionFactory peerConnectionFactory,
             @NotNull MediaSessionFactory mediaSessionFactory
     ) {
+        this(socketClient, config, peerConnectionFactory, mediaSessionFactory, null);
+    }
+
+    WebRtcClient(
+            @NotNull SocketIoClient socketClient,
+            @NotNull WebRtcConfig config,
+            @NotNull PeerConnectionFactory peerConnectionFactory,
+            @NotNull MediaSessionFactory mediaSessionFactory,
+            @Nullable UserPreferences userPreferences
+    ) {
         this.applicationContext = null;
         this.socketClient = Objects.requireNonNull(socketClient, "socketClient must not be null");
+        this.userPreferences = userPreferences;
         this.config = Objects.requireNonNull(config, "config must not be null");
         this.peerConnectionFactory = Objects.requireNonNull(
                 peerConnectionFactory, "peerConnectionFactory must not be null"
@@ -166,14 +186,15 @@ public class WebRtcClient {
     }
 
     /**
-     * Initializes a WebRTC {@link PeerConnection} for {@code callId} using the configured STUN
-     * servers and attaches local audio/video tracks. Any previously active peer connection is closed
-     * first.
+     * Initializes a WebRTC {@link PeerConnection} for {@code callId} using the configured
+     * STUN/TURN servers (refreshed from {@link UserPreferences} when available) and attaches
+     * local audio/video tracks. Any previously active peer connection is closed first.
      */
     public synchronized void initializePeerConnection(@NotNull UUID callId) {
         Objects.requireNonNull(callId, "callId must not be null");
         initialize();
         closePeerConnection();
+        refreshIceServersFromPreferences();
 
         var observer = new PeerConnectionObserver(callId, iceNegotiator, listeners);
         var created = requireFactory().createPeerConnection(config.toRtcConfiguration(), observer);
@@ -183,6 +204,16 @@ public class WebRtcClient {
         this.activeCallId = callId;
         this.peerConnection = created;
         startLocalMedia(created);
+    }
+
+    private void refreshIceServersFromPreferences() {
+        if (userPreferences == null) return;
+        config.setIceServers(WebRtcConfig.buildIceServers(
+                userPreferences.getStunUrl(),
+                userPreferences.getTurnUrl(),
+                userPreferences.getTurnUsername(),
+                userPreferences.getTurnCredential()
+        ));
     }
 
     /**

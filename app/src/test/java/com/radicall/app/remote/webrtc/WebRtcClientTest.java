@@ -12,6 +12,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.radicall.app.data.local.preferences.UserPreferences;
 import com.radicall.app.domain.calls.MediaType;
 import com.radicall.app.remote.dto.signaling.IceCandidate;
 import com.radicall.app.remote.dto.signaling.SessionDescription;
@@ -140,6 +141,54 @@ public class WebRtcClientTest {
         verify(factory).createPeerConnection(configCaptor.capture(), any(PeerConnection.Observer.class));
         assertEquals(2, configCaptor.getValue().iceServers.size());
         assertTrue(configCaptor.getValue().iceServers.get(0).urls.contains("stun:stun.l.google.com:19302"));
+    }
+
+    @Test
+    public void buildIceServersFallsBackToDefaultStunAndAppendsTurnWithCredentials() {
+        var fallback = WebRtcConfig.buildIceServers(null, "  ", null, null);
+        assertEquals(2, fallback.size());
+        assertTrue(fallback.get(0).urls.contains("stun:stun.l.google.com:19302"));
+        assertTrue(fallback.get(1).urls.contains("stun:stun1.l.google.com:19302"));
+
+        var custom = WebRtcConfig.buildIceServers(
+                " stun:stun.custom.example:3478 ",
+                " turn:turn.custom.example:3478?transport=tcp ",
+                " alice ",
+                " secret-pass "
+        );
+        assertEquals(2, custom.size());
+        assertTrue(custom.get(0).urls.contains("stun:stun.custom.example:3478"));
+        assertTrue(custom.get(1).urls.contains("turn:turn.custom.example:3478?transport=tcp"));
+        assertEquals("alice", custom.get(1).username);
+        assertEquals(" secret-pass ", custom.get(1).password);
+    }
+
+    @Test
+    public void initializePeerConnectionRefreshesIceServersFromUserPreferences() {
+        var prefs = mock(UserPreferences.class);
+        when(prefs.getStunUrl()).thenReturn("stun:stun.example.org:3478");
+        when(prefs.getTurnUrl()).thenReturn("turns:turn.example.org:5349");
+        when(prefs.getTurnUsername()).thenReturn("bob");
+        when(prefs.getTurnCredential()).thenReturn("pw123");
+
+        var clientWithPrefs = new WebRtcClient(
+                socketClient,
+                new WebRtcConfig(),
+                factory,
+                (pc, enableAudio, enableVideo) -> mock(LocalMediaSession.class),
+                prefs
+        );
+
+        clientWithPrefs.initializePeerConnection(CALL_ID);
+
+        var configCaptor = ArgumentCaptor.forClass(PeerConnection.RTCConfiguration.class);
+        verify(factory).createPeerConnection(configCaptor.capture(), any(PeerConnection.Observer.class));
+        var servers = configCaptor.getValue().iceServers;
+        assertEquals(2, servers.size());
+        assertTrue(servers.get(0).urls.contains("stun:stun.example.org:3478"));
+        assertTrue(servers.get(1).urls.contains("turns:turn.example.org:5349"));
+        assertEquals("bob", servers.get(1).username);
+        assertEquals("pw123", servers.get(1).password);
     }
 
     @Test

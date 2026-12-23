@@ -3,6 +3,7 @@ package com.radicall.app.remote.webrtc;
 import com.radicall.app.domain.calls.MediaType;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.webrtc.MediaConstraints;
 import org.webrtc.PeerConnection;
 
@@ -44,11 +45,9 @@ public final class WebRtcConfig {
         return this;
     }
 
-    @NotNull
-    public WebRtcConfig setIceServers(@NotNull List<PeerConnection.IceServer> iceServers) {
+    public void setIceServers(@NotNull List<PeerConnection.IceServer> iceServers) {
         Objects.requireNonNull(iceServers, "iceServers must not be null");
         this.iceServers = List.copyOf(iceServers);
-        return this;
     }
 
     /**
@@ -83,6 +82,37 @@ public final class WebRtcConfig {
         var servers = new ArrayList<PeerConnection.IceServer>(DEFAULT_STUN_URLS.size());
         for (var url : DEFAULT_STUN_URLS) {
             servers.add(PeerConnection.IceServer.builder(url).createIceServer());
+        }
+        return Collections.unmodifiableList(servers);
+    }
+
+    /**
+     * Builds the {@link PeerConnection.IceServer} list from user-configured STUN and TURN
+     * settings, falling back to {@link #DEFAULT_STUN_URLS} when no custom STUN URL is set.
+     */
+    @NotNull
+    public static List<PeerConnection.IceServer> buildIceServers(
+            @Nullable String stunUrl,
+            @Nullable String turnUrl,
+            @Nullable String turnUsername,
+            @Nullable String turnCredential
+    ) {
+        var servers = new ArrayList<PeerConnection.IceServer>();
+        if (stunUrl != null && !stunUrl.isBlank()) {
+            servers.add(PeerConnection.IceServer.builder(stunUrl.trim()).createIceServer());
+        } else {
+            servers.addAll(defaultIceServers());
+        }
+
+        if (turnUrl != null && !turnUrl.isBlank()) {
+            var turnBuilder = PeerConnection.IceServer.builder(turnUrl.trim());
+            if (turnUsername != null && !turnUsername.isBlank()) {
+                turnBuilder.setUsername(turnUsername.trim());
+            }
+            if (turnCredential != null && !turnCredential.isBlank()) {
+                turnBuilder.setPassword(turnCredential);
+            }
+            servers.add(turnBuilder.createIceServer());
         }
         return Collections.unmodifiableList(servers);
     }
