@@ -55,6 +55,8 @@ public class MainActivity extends AppCompatActivity implements CallOverlayHost {
     private NavController navController;
     private float overlayCornerRadiusPx;
     private boolean callMinimized;
+    private int overlayGeneration;
+    private Runnable pendingEnterAnimation;
 
     private final CallRemoteService.Listener incomingCallListener = new CallRemoteService.Listener() {
         @Override
@@ -121,6 +123,7 @@ public class MainActivity extends AppCompatActivity implements CallOverlayHost {
         callRemoteService.registerListener(incomingCallListener);
     }
 
+    // TODO JavaDoc
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
@@ -151,7 +154,9 @@ public class MainActivity extends AppCompatActivity implements CallOverlayHost {
     public void showOutgoingCall(@NonNull Bundle args) {
         if (binding == null || isFinishing() || isDestroyed()) return;
         var overlay = binding.callOverlayContainer;
+        cancelPendingEnterAnimation(overlay);
         overlay.animate().cancel();
+        int generation = ++overlayGeneration;
         var fragment = new OutgoingCallFragment();
         fragment.setArguments(args);
         getSupportFragmentManager()
@@ -165,8 +170,11 @@ public class MainActivity extends AppCompatActivity implements CallOverlayHost {
         overlay.setScaleX(1f);
         overlay.setScaleY(1f);
         overlay.setAlpha(0f);
-        overlay.post(() -> {
-            if (binding == null || binding.callOverlayContainer.getVisibility() != View.VISIBLE) {
+        pendingEnterAnimation = () -> {
+            pendingEnterAnimation = null;
+            if (binding == null
+                    || generation != overlayGeneration
+                    || binding.callOverlayContainer.getVisibility() != View.VISIBLE) {
                 return;
             }
             float startY = overlay.getHeight() * CALL_SLIDE_DISTANCE_FRACTION;
@@ -177,7 +185,8 @@ public class MainActivity extends AppCompatActivity implements CallOverlayHost {
                     .setDuration(CALL_ENTER_DURATION_MS)
                     .setInterpolator(CALL_ENTER_INTERPOLATOR)
                     .start();
-        });
+        };
+        overlay.post(pendingEnterAnimation);
     }
 
     @Override
@@ -198,6 +207,8 @@ public class MainActivity extends AppCompatActivity implements CallOverlayHost {
     public void closeCallOverlay() {
         if (binding == null) return;
         var overlay = binding.callOverlayContainer;
+        cancelPendingEnterAnimation(overlay);
+        int generation = ++overlayGeneration;
         if (overlay.getVisibility() != View.VISIBLE) {
             removeCallOverlayFragment();
             return;
@@ -215,7 +226,7 @@ public class MainActivity extends AppCompatActivity implements CallOverlayHost {
             animator.translationY(overlay.getHeight() * CALL_SLIDE_DISTANCE_FRACTION);
         }
         animator.withEndAction(() -> {
-            if (binding == null) return;
+            if (binding == null || generation != overlayGeneration) return;
             removeCallOverlayFragment();
             overlay.setVisibility(View.GONE);
             overlay.setAlpha(1f);
@@ -225,6 +236,13 @@ public class MainActivity extends AppCompatActivity implements CallOverlayHost {
             binding.mainMotionLayout.setProgress(0f);
             applyOverlayProgress(0f);
         }).start();
+    }
+
+    private void cancelPendingEnterAnimation(@NonNull View overlay) {
+        if (pendingEnterAnimation != null) {
+            overlay.removeCallbacks(pendingEnterAnimation);
+            pendingEnterAnimation = null;
+        }
     }
 
     private void removeCallOverlayFragment() {

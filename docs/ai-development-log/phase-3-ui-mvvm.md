@@ -671,6 +671,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `757aa0e` — `feat(ui): add entrance and exit transition animations for call screens`
 
+---
+
+### Entry 48 — Volume Button Ringtone Silencing & Code Cleanup TODOs
+
+> [!NOTE] **Developer Prompt**
+> Pressing the volume button should silence the ringtone for incoming calls like normal phone calls. Review and resolve the codebase `TODO` items (or explain why existing checks should remain), and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Added `isPlayingIncoming()` in `CallTonePlayer`, `ringtoneSilenced` / `silenceRingtone()` in `IncomingCallFragment`, and `onKeyDown` handling for `KEYCODE_VOLUME_UP` / `KEYCODE_VOLUME_DOWN` in `MainActivity` to silence incoming call ringtones.
+> - Resolved `TODO` items by extracting cohesive helper methods across `SettingsViewModel`, `SignalingServerViewModel`, `OutgoingCallViewModel`, `StunServerViewModel`, `TurnServerViewModel`, `ThemeManager`, `CallTonePlayer`, and `ServerSnackbar`, reusing `updateState(...)` in `IncomingCallViewModel`, adding Javadoc comments in `AvatarUtils` and `SmoothItemAnimator`, and removing unused `ViewUtils`.
+> - Verified why `IceCandidate` null checks, `registerWhenConnected(...)` ordering, and `IncomingCallViewModel.currentState()` should remain. Verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `d892033` — `feat(ui): silence ringtone with volume keys and resolve TODOs`
+
 
 
 

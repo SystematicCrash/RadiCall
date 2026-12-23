@@ -138,6 +138,9 @@ public class HomeViewModel extends ViewModel {
         String configuredUrl = userPreferences.getSignalingUrl();
         this.serverUrl = configuredUrl != null ? configuredUrl : fallbackServerUrl;
         executor.execute(() -> {
+            if (!socketIoClient.isConnected()) {
+                userRepository.markAllOffline();
+            }
             updateAllUsers(userRepository.getAllUsers());
             connectAndRegister(this.serverUrl);
         });
