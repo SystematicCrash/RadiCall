@@ -50,6 +50,17 @@
             android:background="#59000000" />
     </FrameLayout>
 
+    <!-- Remote Peer Video -->
+    <org.webrtc.SurfaceViewRenderer
+        android:id="@+id/remoteVideoView"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <!-- Top Call Header -->
     <LinearLayout
         android:id="@+id/topCallHeader"
@@ -257,6 +268,12 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:strokeColor="#5A4045"
         app:strokeWidth="1dp">
+
+        <org.webrtc.SurfaceViewRenderer
+            android:id="@+id/localVideoView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"

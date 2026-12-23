@@ -1,13 +1,18 @@
 package com.radicall.app.ui.fragment;
 
+import android.Manifest;
 import android.animation.Animator;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
@@ -49,6 +54,18 @@ public class IncomingCallFragment extends Fragment {
     private UUID callId;
     @Nullable
     private UUID callerId;
+    @Nullable
+    private Boolean pendingAcceptAudioOnly;
+    private final ActivityResultLauncher<String[]> permissionLauncher = registerForActivityResult(
+            new ActivityResultContracts.RequestMultiplePermissions(),
+            results -> {
+                Boolean audioOnly = pendingAcceptAudioOnly;
+                pendingAcceptAudioOnly = null;
+                if (audioOnly != null) {
+                    viewModel.acceptCall(audioOnly);
+                }
+            }
+    );
 
     @NonNull
     public static Bundle createArgs(
@@ -122,8 +139,26 @@ public class IncomingCallFragment extends Fragment {
 
     private void setupListeners(@NonNull MediaType mediaType) {
         binding.btnDecline.setOnClickListener(v -> viewModel.declineCall());
-        binding.btnAccept.setOnClickListener(v -> viewModel.acceptCall(mediaType == MediaType.AUDIO));
-        binding.btnAudioOnly.setOnClickListener(v -> viewModel.acceptCall(true));
+        binding.btnAccept.setOnClickListener(v -> requestPermissionsAndAccept(mediaType == MediaType.AUDIO));
+        binding.btnAudioOnly.setOnClickListener(v -> requestPermissionsAndAccept(true));
+    }
+
+    private void requestPermissionsAndAccept(boolean audioOnly) {
+        var needed = new ArrayList<String>();
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.RECORD_AUDIO);
+        }
+        if (!audioOnly && ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA)
+                != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.CAMERA);
+        }
+        if (needed.isEmpty()) {
+            viewModel.acceptCall(audioOnly);
+            return;
+        }
+        pendingAcceptAudioOnly = audioOnly;
+        permissionLauncher.launch(needed.toArray(new String[0]));
     }
 
     private void renderUiState(@NonNull IncomingCallViewModel.UiState state) {
