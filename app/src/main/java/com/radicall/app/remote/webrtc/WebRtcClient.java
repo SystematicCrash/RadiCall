@@ -1,6 +1,7 @@
 package com.radicall.app.remote.webrtc;
 
 import android.content.Context;
+import android.util.Log;
 
 import com.radicall.app.data.local.preferences.UserPreferences;
 import com.radicall.app.domain.calls.MediaType;
@@ -11,14 +12,18 @@ import com.radicall.app.remote.socketio.SocketIoEvent;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.webrtc.DataChannel;
 import org.webrtc.DefaultVideoDecoderFactory;
 import org.webrtc.DefaultVideoEncoderFactory;
 import org.webrtc.EglBase;
 import org.webrtc.MediaConstraints;
 import org.webrtc.PeerConnection;
 import org.webrtc.PeerConnectionFactory;
+import org.webrtc.VideoTrack;
 import org.webrtc.audio.JavaAudioDeviceModule;
 
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -35,6 +40,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext;
  */
 @Singleton
 public class WebRtcClient {
+
+    private static final String TAG = "WebRtcClient";
+    private static final String MEDIA_STATE_CHANNEL = "media-state";
+    private static final String VIDEO_ENABLED_MSG = "1";
+    private static final String VIDEO_DISABLED_MSG = "0";
 
     @FunctionalInterface
     interface MediaSessionFactory {
@@ -71,6 +81,14 @@ public class WebRtcClient {
     private PeerConnection peerConnection;
     @Nullable
     private LocalMediaSession localMediaSession;
+    @Nullable
+    private DataChannel mediaStateChannel;
+    private volatile boolean localVideoEnabled = true;
+    private volatile boolean remoteVideoEnabled = true;
+    @Nullable
+    private volatile VideoTrack currentLocalVideoTrack;
+    @Nullable
+    private volatile VideoTrack currentRemoteVideoTrack;
 
     @Inject
     public WebRtcClient(
@@ -88,6 +106,7 @@ public class WebRtcClient {
         this.iceNegotiator = new IceNegotiator(this.socketClient, listeners);
         this.sdpNegotiator = new SdpNegotiator(this.socketClient, this.iceNegotiator, listeners);
         this.testMediaSessionFactory = null;
+        registerInternalDiagnosticsListener();
     }
 
     protected WebRtcClient(@NotNull SocketIoClient socketClient) {
@@ -98,6 +117,7 @@ public class WebRtcClient {
         this.iceNegotiator = new IceNegotiator(this.socketClient, listeners);
         this.sdpNegotiator = new SdpNegotiator(this.socketClient, this.iceNegotiator, listeners);
         this.testMediaSessionFactory = null;
+        registerInternalDiagnosticsListener();
     }
 
     WebRtcClient(
@@ -130,6 +150,31 @@ public class WebRtcClient {
                 mediaSessionFactory, "mediaSessionFactory must not be null"
         );
         this.initialized = true;
+        registerInternalDiagnosticsListener();
+    }
+
+    private void registerInternalDiagnosticsListener() {
+        listeners.add(new WebRtcListener() {
+            @Override
+            public void onRemoteVideoTrack(@NotNull VideoTrack videoTrack) {
+                currentRemoteVideoTrack = videoTrack;
+            }
+
+            @Override
+            public void onIceConnectionStateChanged(@NotNull PeerConnection.IceConnectionState state) {
+                if (applicationContext != null) Log.d(TAG, "ICE connection state: " + state);
+            }
+
+            @Override
+            public void onConnectionStateChanged(@NotNull PeerConnection.PeerConnectionState state) {
+                if (applicationContext != null) Log.d(TAG, "PeerConnection state: " + state);
+            }
+
+            @Override
+            public void onError(@NotNull String message) {
+                if (applicationContext != null) Log.w(TAG, "WebRTC error: " + message);
+            }
+        });
     }
 
     public synchronized void setConfig(@NotNull WebRtcConfig config) {
@@ -196,13 +241,17 @@ public class WebRtcClient {
         closePeerConnection();
         refreshIceServersFromPreferences();
 
-        var observer = new PeerConnectionObserver(callId, iceNegotiator, listeners);
+        var observer = new PeerConnectionObserver(
+                callId, iceNegotiator, listeners, this::onRemoteDataChannel
+        );
         var created = requireFactory().createPeerConnection(config.toRtcConfiguration(), observer);
         if (created == null) {
             throw new IllegalStateException("Failed to create PeerConnection for call " + callId);
         }
         this.activeCallId = callId;
         this.peerConnection = created;
+        this.localVideoEnabled = config.isReceiveVideo();
+        this.remoteVideoEnabled = true;
         startLocalMedia(created);
     }
 
@@ -230,7 +279,13 @@ public class WebRtcClient {
      */
     public synchronized void createOffer(@NotNull MediaConstraints constraints) {
         Objects.requireNonNull(constraints, "constraints must not be null");
-        sdpNegotiator.createOffer(requireActiveConnection(), requireActiveCallId(), constraints);
+        var activeConnection = requireActiveConnection();
+        if (mediaStateChannel == null) {
+            attachMediaStateChannel(
+                    activeConnection.createDataChannel(MEDIA_STATE_CHANNEL, new DataChannel.Init())
+            );
+        }
+        sdpNegotiator.createOffer(activeConnection, requireActiveCallId(), constraints);
     }
 
     /**
@@ -284,9 +339,11 @@ public class WebRtcClient {
     }
 
     public synchronized void setCameraEnabled(boolean enabled) {
+        localVideoEnabled = enabled;
         if (localMediaSession != null) {
             localMediaSession.setVideoEnabled(enabled);
         }
+        sendLocalVideoState();
     }
 
     public synchronized void switchCamera() {
@@ -301,6 +358,11 @@ public class WebRtcClient {
     public synchronized void closePeerConnection() {
         iceNegotiator.reset();
         stopLocalMedia();
+        closeMediaStateChannel();
+        localVideoEnabled = true;
+        remoteVideoEnabled = true;
+        currentLocalVideoTrack = null;
+        currentRemoteVideoTrack = null;
         if (peerConnection != null) {
             peerConnection.close();
             peerConnection.dispose();
@@ -342,6 +404,15 @@ public class WebRtcClient {
     public void registerListener(@NotNull WebRtcListener listener) {
         Objects.requireNonNull(listener, "listener must not be null");
         listeners.add(listener);
+        var localVideo = currentLocalVideoTrack;
+        if (localVideo != null) {
+            listener.onLocalVideoTrack(localVideo);
+        }
+        var remoteVideo = currentRemoteVideoTrack;
+        if (remoteVideo != null) {
+            listener.onRemoteVideoTrack(remoteVideo);
+        }
+        listener.onRemoteVideoEnabledChanged(remoteVideoEnabled);
     }
 
     public void unregisterListener(@NotNull WebRtcListener listener) {
@@ -371,8 +442,62 @@ public class WebRtcClient {
 
         localMediaSession = session;
         var localVideo = session.localVideoTrack();
+        currentLocalVideoTrack = localVideo;
         if (localVideo != null) {
             listeners.forEach(listener -> listener.onLocalVideoTrack(localVideo));
+        }
+    }
+
+    private void onRemoteDataChannel(@NotNull DataChannel dataChannel) {
+        if (MEDIA_STATE_CHANNEL.equals(dataChannel.label())) {
+            attachMediaStateChannel(dataChannel);
+        }
+    }
+
+    private synchronized void attachMediaStateChannel(@Nullable DataChannel channel) {
+        if (channel == null) return;
+        closeMediaStateChannel();
+        mediaStateChannel = channel;
+        channel.registerObserver(new DataChannel.Observer() {
+            @Override
+            public void onBufferedAmountChange(long previousAmount) {
+            }
+
+            @Override
+            public void onStateChange() {
+                if (channel.state() == DataChannel.State.OPEN) {
+                    sendLocalVideoState();
+                }
+            }
+
+            @Override
+            public void onMessage(DataChannel.Buffer buffer) {
+                if (buffer == null || buffer.data == null) return;
+                byte[] bytes = new byte[buffer.data.remaining()];
+                buffer.data.get(bytes);
+                var message = new String(bytes, StandardCharsets.UTF_8);
+                if (!VIDEO_ENABLED_MSG.equals(message) && !VIDEO_DISABLED_MSG.equals(message)) return;
+                boolean enabled = VIDEO_ENABLED_MSG.equals(message);
+                remoteVideoEnabled = enabled;
+                listeners.forEach(listener -> listener.onRemoteVideoEnabledChanged(enabled));
+            }
+        });
+    }
+
+    private synchronized void sendLocalVideoState() {
+        var channel = mediaStateChannel;
+        if (channel == null || channel.state() != DataChannel.State.OPEN) return;
+        byte[] payload = (localVideoEnabled ? VIDEO_ENABLED_MSG : VIDEO_DISABLED_MSG)
+                .getBytes(StandardCharsets.UTF_8);
+        channel.send(new DataChannel.Buffer(ByteBuffer.wrap(payload), false));
+    }
+
+    private synchronized void closeMediaStateChannel() {
+        if (mediaStateChannel != null) {
+            mediaStateChannel.unregisterObserver();
+            mediaStateChannel.close();
+            mediaStateChannel.dispose();
+            mediaStateChannel = null;
         }
     }
 
