@@ -698,6 +698,20 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `3d144cc` — `fix(ui): cancel pending call overlay enter animation and reset stale online state`
 
+---
+
+### Entry 50 — Refactor Long Methods & Resolve Remaining TODOs
+
+> [!NOTE] **Developer Prompt**
+> Search the codebase and refactor long methods into separate methods for more clarity and clean code. Also resolve TODO items, then commit the changes.
+
+> [!TIP] **Agent Response**
+> - Resolved the two `// TODO JavaDoc` comments in `OutgoingCallFragment` (`renderCallControls`, `applyToggleStyle`).
+> - Extracted focused private helper methods across `AppNavGraph`, `SettingsFragment`, `HomeFragment`, `OutgoingCallFragment`, `SettingsViewModel`, `UserDirectoryAdapter`, `MainActivity`, `SignalingServerValidator`, `RegistrationFragment`, `UserRemoteServiceImpl`, and `TurnServerFragment`.
+> - Committed alongside the in-progress Javadoc, extraction, and `.codegraph/.gitignore` changes. Verified `./gradlew testDebugUnitTest --offline` passed.
+
+**Resulting Commit:** `e92b1cb` — `refactor: extract long methods into helper methods and resolve TODOs`
+
 
 
 
