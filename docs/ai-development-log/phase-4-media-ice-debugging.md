@@ -29,3 +29,21 @@ Related Issue: `#4` — *Media transfer debugging and STUN/TURN support*
 > - Renamed the Phase 4 log file to `phase-4-media-ice-debugging.md` and updated the index in `docs/ai-development-log.md`.
 
 **Resulting Commit:** `e2ebe12` — `chore(ui): remove screen sharing button and unused resources`
+
+---
+
+### Entry 3 — Fix Media Transfer, Video Rendering & Remote Camera State Sync
+
+> [!NOTE] **Developer Prompt**
+> Investigate why media is not transferred between peers after accepting a call and report the root causes before fixing them. Then fix all identified issues, hide local/remote avatars and call stage overlays while video is active (restoring them when the corresponding peer disables video), sync remote camera state cleanly using a WebRTC `DataChannel`, and commit the changes in separate logical commits.
+
+> [!TIP] **Agent Response**
+> - Buffered early `OFFER` and `ICE_CANDIDATE` signaling payloads in `CallRemoteServiceImpl` until `PeerConnection` initialization finishes (with malformed-payload null guards), and guarded `LocalMediaSession` camera capture startup against runtime errors so audio and SDP negotiation continue safely.
+> - Added cached local/remote video track replay and diagnostic logging in `WebRtcClient`, and implemented a `"media-state"` WebRTC `DataChannel` across `WebRtcListener`, `PeerConnectionObserver`, and `WebRtcClient` to send `"1"`/`"0"` camera-state updates with zero signaling server changes.
+> - Added full-screen `remoteVideoView` and PiP `localVideoView` `SurfaceViewRenderer` views in `fragment_outgoing_call.xml`; wired runtime `RECORD_AUDIO`/`CAMERA` permission requests in `IncomingCallFragment` and `OutgoingCallFragment`, `AudioManager.MODE_IN_COMMUNICATION` lifecycle management, independent local/remote video visibility toggling, and motion-background `centerStage` restoration when the remote peer disables video.
+> - Verified `./gradlew testDebugUnitTest --offline` passed (57/57 unit tests).
+
+**Resulting Commits:**
+- `dd1c90d` — `fix(webrtc): buffer early offer/ICE signaling and guard camera capture`
+- `def1c10` — `feat(webrtc): replay tracks, add diagnostics, and sync camera state via DataChannel`
+- `7306973` — `feat(ui): add video renderers, permissions, audio mode, and video visibility handling`
