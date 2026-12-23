@@ -46,32 +46,33 @@ public final class AppNavGraph {
         var graph = new NavGraph(graphNavigator);
         graph.setId(R.id.nav_graph);
 
-        var splash = createDestination(fragmentNavigator, R.id.dest_splash, SplashFragment.class);
-        var registration = createDestination(
-                fragmentNavigator, R.id.dest_registration, RegistrationFragment.class
+        var splash = addDestination(graph, fragmentNavigator, R.id.dest_splash, SplashFragment.class);
+        var registration = addDestination(graph, fragmentNavigator, R.id.dest_registration, RegistrationFragment.class);
+        var profilePhoto = addDestination(graph, fragmentNavigator, R.id.dest_profile_photo, ProfilePhotoFragment.class);
+        var signalingServer = addDestination(
+                graph, fragmentNavigator, R.id.dest_signaling_server, SignalingServerFragment.class
         );
-        var profilePhoto = createDestination(
-                fragmentNavigator, R.id.dest_profile_photo, ProfilePhotoFragment.class
-        );
-        var signalingServer = createDestination(
-                fragmentNavigator, R.id.dest_signaling_server, SignalingServerFragment.class
-        );
-        var stunServer = createDestination(
-                fragmentNavigator, R.id.dest_stun_server, StunServerFragment.class
-        );
-        var turnServer = createDestination(
-                fragmentNavigator, R.id.dest_turn_server, TurnServerFragment.class
-        );
-        var mainTabs = createDestination(
-                fragmentNavigator, R.id.dest_main_tabs, MainTabsFragment.class
-        );
-        var outgoingCall = createDestination(
-                fragmentNavigator, R.id.dest_outgoing_call, OutgoingCallFragment.class
-        );
-        var incomingCall = createDestination(
-                fragmentNavigator, R.id.dest_incoming_call, IncomingCallFragment.class
-        );
+        var stunServer = addDestination(graph, fragmentNavigator, R.id.dest_stun_server, StunServerFragment.class);
+        var turnServer = addDestination(graph, fragmentNavigator, R.id.dest_turn_server, TurnServerFragment.class);
+        addDestination(graph, fragmentNavigator, R.id.dest_main_tabs, MainTabsFragment.class);
+        addDestination(graph, fragmentNavigator, R.id.dest_outgoing_call, OutgoingCallFragment.class);
+        var incomingCall = addDestination(graph, fragmentNavigator, R.id.dest_incoming_call, IncomingCallFragment.class);
 
+        connectOnboardingActions(splash, registration, profilePhoto, signalingServer, stunServer, turnServer);
+        connectCallActions(graph, incomingCall);
+        graph.setStartDestination(R.id.dest_splash);
+
+        return graph;
+    }
+
+    private static void connectOnboardingActions(
+            @NonNull NavDestination splash,
+            @NonNull NavDestination registration,
+            @NonNull NavDestination profilePhoto,
+            @NonNull NavDestination signalingServer,
+            @NonNull NavDestination stunServer,
+            @NonNull NavDestination turnServer
+    ) {
         connect(splash, R.id.action_splash_to_registration, R.id.dest_registration, R.id.dest_splash, true);
         connect(splash, R.id.action_splash_to_signaling_server, R.id.dest_signaling_server, R.id.dest_splash, true);
         connect(splash, R.id.action_splash_to_main_tabs, R.id.dest_main_tabs, R.id.dest_splash, true);
@@ -87,22 +88,24 @@ public final class AppNavGraph {
         connect(stunServer, R.id.action_stun_server_to_signaling_server, R.id.dest_signaling_server, R.id.dest_stun_server, true);
         connect(turnServer, R.id.action_turn_server_to_main_tabs, R.id.dest_main_tabs, R.id.nav_graph, true);
         connect(turnServer, R.id.action_turn_server_to_stun_server, R.id.dest_stun_server, R.id.dest_turn_server, true);
+    }
+
+    private static void connectCallActions(@NonNull NavGraph graph, @NonNull NavDestination incomingCall) {
         connect(graph, R.id.action_main_tabs_to_outgoing_call, R.id.dest_outgoing_call);
         connect(incomingCall, R.id.action_incoming_call_to_outgoing_call, R.id.dest_outgoing_call, R.id.dest_incoming_call, true);
         connectCall(graph, R.id.action_global_incoming_call, R.id.dest_incoming_call);
+    }
 
-        graph.addDestination(splash);
-        graph.addDestination(registration);
-        graph.addDestination(profilePhoto);
-        graph.addDestination(signalingServer);
-        graph.addDestination(stunServer);
-        graph.addDestination(turnServer);
-        graph.addDestination(mainTabs);
-        graph.addDestination(outgoingCall);
-        graph.addDestination(incomingCall);
-        graph.setStartDestination(R.id.dest_splash);
-
-        return graph;
+    @NonNull
+    private static FragmentNavigator.Destination addDestination(
+            @NonNull NavGraph graph,
+            @NonNull FragmentNavigator navigator,
+            @IdRes int id,
+            @NonNull Class<? extends Fragment> fragmentClass
+    ) {
+        var destination = createDestination(navigator, id, fragmentClass);
+        graph.addDestination(destination);
+        return destination;
     }
 
     /**

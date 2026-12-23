@@ -212,24 +212,23 @@ public class SettingsViewModel extends ViewModel {
             @Nullable String rawTurnUsername,
             @Nullable String rawTurnCredential
     ) {
-        var trimmedName = rawDisplayName != null ? rawDisplayName.trim() : "";
-        var trimmedSignaling = rawSignalingUrl != null ? rawSignalingUrl.trim() : "";
-        var normalizedSignaling = SignalingServerValidator.normalizeUrl(trimmedSignaling);
-        var signalingSyntaxError = normalizedSignaling == null
+        var trimmedName = trimOrEmpty(rawDisplayName);
+        var trimmedSignaling = trimOrEmpty(rawSignalingUrl);
+        var signalingSyntaxError = SignalingServerValidator.normalizeUrl(trimmedSignaling) == null
                 ? SignalingServerValidator.INVALID_URL_MESSAGE
                 : null;
 
-        var trimmedStun = rawStunUrl != null ? rawStunUrl.trim() : "";
+        var trimmedStun = trimOrEmpty(rawStunUrl);
         var normalizedStun = trimmedStun.isEmpty() ? null : StunServerValidator.normalizeUrl(trimmedStun);
-        var stunSyntaxError = (!trimmedStun.isEmpty() && normalizedStun == null)
-                ? StunServerValidator.INVALID_URL_MESSAGE
-                : null;
+        var stunSyntaxError = syntaxErrorIfInvalid(
+                trimmedStun, normalizedStun, StunServerValidator.INVALID_URL_MESSAGE
+        );
 
-        var trimmedTurn = rawTurnUrl != null ? rawTurnUrl.trim() : "";
+        var trimmedTurn = trimOrEmpty(rawTurnUrl);
         var normalizedTurn = trimmedTurn.isEmpty() ? null : TurnServerValidator.normalizeUrl(trimmedTurn);
-        var turnSyntaxError = (!trimmedTurn.isEmpty() && normalizedTurn == null)
-                ? TurnServerValidator.INVALID_URL_MESSAGE
-                : null;
+        var turnSyntaxError = syntaxErrorIfInvalid(
+                trimmedTurn, normalizedTurn, TurnServerValidator.INVALID_URL_MESSAGE
+        );
 
         return new ParsedInputs(
                 trimmedName,
@@ -243,6 +242,18 @@ public class SettingsViewModel extends ViewModel {
                 rawTurnUsername,
                 rawTurnCredential
         );
+    }
+
+    @NotNull
+    private static String trimOrEmpty(@Nullable String value) {
+        return value != null ? value.trim() : "";
+    }
+
+    @Nullable
+    private static String syntaxErrorIfInvalid(
+            @NotNull String trimmed, @Nullable String normalized, @NotNull String errorMessage
+    ) {
+        return (!trimmed.isEmpty() && normalized == null) ? errorMessage : null;
     }
 
     private CompletableFuture<SignalingServerValidator.ValidationResult> validateSignalingAsync(ParsedInputs inputs) {

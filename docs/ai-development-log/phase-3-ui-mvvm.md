@@ -685,6 +685,19 @@ Related Issue: `#3` — *UI layer implementation (MVVM architecture)*
 
 **Resulting Commit:** `d892033` — `feat(ui): silence ringtone with volume keys and resolve TODOs`
 
+---
+
+### Entry 49 — Fix Call Overlay Close Race & Stale Online Users on Startup
+
+> [!NOTE] **Developer Prompt**
+> Fix the bug where calling a cached offline peer on first launch shows the error snackbar but leaves the outgoing call fragment stuck open (and unresponsive to the End button), and commit the fix.
+
+> [!TIP] **Agent Response**
+> - Added `overlayGeneration` and `pendingEnterAnimation` with `cancelPendingEnterAnimation(...)` in `MainActivity` so `closeCallOverlay()` cancels any queued entrance animation runnable from `showOutgoingCall(...)` and guards both entrance and exit callbacks against stale generations.
+> - Updated `HomeViewModel.startSession(...)` to call `userRepository.markAllOffline()` before reading cached users when `!socketIoClient.isConnected()`, ensuring stale `online = true` rows from a prior session display as offline until `USERS_UPDATE` arrives. Verified `./gradlew compileDebugJavaWithJavac testDebugUnitTest` passed.
+
+**Resulting Commit:** `3d144cc` — `fix(ui): cancel pending call overlay enter animation and reset stale online state`
+
 
 
 

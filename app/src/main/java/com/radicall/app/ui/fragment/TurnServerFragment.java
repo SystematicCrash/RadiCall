@@ -50,13 +50,21 @@ public class TurnServerFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(TurnServerViewModel.class);
 
+        restoreSavedFields();
+        setupListeners();
+        viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
+    }
+
+    private void restoreSavedFields() {
         String savedUrl = viewModel.getSavedUrl();
         String savedUsername = viewModel.getSavedUsername();
         String savedCredential = viewModel.getSavedCredential();
         if (savedUrl != null) binding.etTurnUrl.setText(savedUrl);
         if (savedUsername != null) binding.etTurnUsername.setText(savedUsername);
         if (savedCredential != null) binding.etTurnCredential.setText(savedCredential);
+    }
 
+    private void setupListeners() {
         binding.btnBack.setOnClickListener(this::onBackClicked);
         binding.btnSkip.setOnClickListener(v -> viewModel.skip());
         binding.btnSaveContinue.setOnClickListener(v -> submit());
@@ -76,8 +84,6 @@ public class TurnServerFragment extends Fragment {
             public void afterTextChanged(Editable s) {
             }
         });
-
-        viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
     }
 
     @Override
@@ -124,30 +130,46 @@ public class TurnServerFragment extends Fragment {
         TransitionManager.beginDelayedTransition((ViewGroup) binding.getRoot());
 
         if (state instanceof TurnServerViewModel.UiState.Error error) {
-            binding.tilTurnUrl.setError(error.message());
-            resetHelperText();
+            renderErrorState(error);
             return;
         }
 
         binding.tilTurnUrl.setError(null);
         if (isTesting) {
-            binding.tilTurnUrl.setHelperTextColor(ColorStateList.valueOf(
-                    binding.tvSubtitle.getCurrentTextColor()
-            ));
-            binding.tilTurnUrl.setHelperText(getString(R.string.turn_testing_status));
+            renderTestingState();
         } else if (state instanceof TurnServerViewModel.UiState.Reachable reachable) {
-            binding.tilTurnUrl.setHelperTextColor(ColorStateList.valueOf(
-                    ContextCompat.getColor(requireContext(), R.color.status_success)
-            ));
-            binding.tilTurnUrl.setHelperText(
-                    getString(R.string.turn_reachable_status_format, reachable.latencyMs())
-            );
+            renderReachableState(reachable);
         } else if (state instanceof TurnServerViewModel.UiState.Completed) {
-            viewModel.resetCompletedEvent();
-            NavHostFragment.findNavController(this).navigate(R.id.action_turn_server_to_main_tabs);
+            renderCompletedState();
         } else {
             resetHelperText();
         }
+    }
+
+    private void renderErrorState(@NonNull TurnServerViewModel.UiState.Error error) {
+        binding.tilTurnUrl.setError(error.message());
+        resetHelperText();
+    }
+
+    private void renderTestingState() {
+        binding.tilTurnUrl.setHelperTextColor(ColorStateList.valueOf(
+                binding.tvSubtitle.getCurrentTextColor()
+        ));
+        binding.tilTurnUrl.setHelperText(getString(R.string.turn_testing_status));
+    }
+
+    private void renderReachableState(@NonNull TurnServerViewModel.UiState.Reachable reachable) {
+        binding.tilTurnUrl.setHelperTextColor(ColorStateList.valueOf(
+                ContextCompat.getColor(requireContext(), R.color.status_success)
+        ));
+        binding.tilTurnUrl.setHelperText(
+                getString(R.string.turn_reachable_status_format, reachable.latencyMs())
+        );
+    }
+
+    private void renderCompletedState() {
+        viewModel.resetCompletedEvent();
+        NavHostFragment.findNavController(this).navigate(R.id.action_turn_server_to_main_tabs);
     }
 
     private void resetHelperText() {

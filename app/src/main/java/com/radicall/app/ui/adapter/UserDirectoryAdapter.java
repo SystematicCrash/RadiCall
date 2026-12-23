@@ -110,24 +110,33 @@ public class UserDirectoryAdapter extends ListAdapter<User, UserDirectoryAdapter
                 @NonNull Context context, @NotNull User user, @NotNull OnCallClickListener listener
         ) {
             if (user.online()) {
-                binding.tvStatus.setText(R.string.home_status_available);
-                binding.tvStatus.setTextColor(
-                        resolveColor(context, com.google.android.material.R.attr.colorTertiary)
-                );
-                binding.btnCall.setEnabled(true);
-                binding.btnCall.setAlpha(1f);
-                binding.btnCall.setText(R.string.home_call_button);
-                binding.btnCall.setIconResource(R.drawable.ic_videocam);
-                binding.btnCall.setBackgroundTintList(ColorStateList.valueOf(
-                        resolveColor(context, androidx.appcompat.R.attr.colorPrimary)
-                ));
-                int onPrimary = resolveColor(context, com.google.android.material.R.attr.colorOnPrimary);
-                binding.btnCall.setTextColor(onPrimary);
-                binding.btnCall.setIconTint(ColorStateList.valueOf(onPrimary));
-                binding.btnCall.setOnClickListener(v -> listener.onCallClicked(user));
+                bindOnlineState(context, user, listener);
                 return;
             }
+            bindOfflineState(context);
+        }
 
+        private void bindOnlineState(
+                @NonNull Context context, @NotNull User user, @NotNull OnCallClickListener listener
+        ) {
+            binding.tvStatus.setText(R.string.home_status_available);
+            binding.tvStatus.setTextColor(
+                    resolveColor(context, com.google.android.material.R.attr.colorTertiary)
+            );
+            binding.btnCall.setEnabled(true);
+            binding.btnCall.setAlpha(1f);
+            binding.btnCall.setText(R.string.home_call_button);
+            binding.btnCall.setIconResource(R.drawable.ic_videocam);
+            binding.btnCall.setBackgroundTintList(ColorStateList.valueOf(
+                    resolveColor(context, androidx.appcompat.R.attr.colorPrimary)
+            ));
+            int onPrimary = resolveColor(context, com.google.android.material.R.attr.colorOnPrimary);
+            binding.btnCall.setTextColor(onPrimary);
+            binding.btnCall.setIconTint(ColorStateList.valueOf(onPrimary));
+            binding.btnCall.setOnClickListener(v -> listener.onCallClicked(user));
+        }
+
+        private void bindOfflineState(@NonNull Context context) {
             binding.tvStatus.setText(R.string.home_status_offline);
             binding.tvStatus.setTextColor(
                     resolveColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant)

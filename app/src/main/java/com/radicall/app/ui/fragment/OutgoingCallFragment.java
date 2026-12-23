@@ -116,6 +116,11 @@ public class OutgoingCallFragment extends Fragment {
         );
 
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
+        observeConnectionError();
+        initializeCallFromArgs();
+    }
+
+    private void observeConnectionError() {
         viewModel.connectionError().observe(getViewLifecycleOwner(), failed -> {
             if (Boolean.TRUE.equals(failed)) {
                 viewModel.resetConnectionError();
@@ -128,7 +133,9 @@ public class OutgoingCallFragment extends Fragment {
                 );
             }
         });
+    }
 
+    private void initializeCallFromArgs() {
         var activeCallId = parseUuidArg(ARG_CALL_ID);
         var peerId = parseUuidArg(ARG_PEER_ID);
         if (activeCallId != null) {
@@ -141,6 +148,7 @@ public class OutgoingCallFragment extends Fragment {
         }
     }
 
+    /** Crossfades between the expanded call stage and minimized card based on overlay progress. */
     public void onOverlayMinimizedProgress(float progress) {
         if (binding == null) return;
         float expandedAlpha = Math.max(0f, 1f - (progress * 1.6f));
@@ -237,6 +245,7 @@ public class OutgoingCallFragment extends Fragment {
         binding.btnEndCall.setOnClickListener(v -> viewModel.endOrCancelCall());
     }
 
+    /** Intercepts system back presses to minimize the expanded call overlay instead of closing it. */
     private void setupBackHandler() {
         requireActivity().getOnBackPressedDispatcher().addCallback(
                 getViewLifecycleOwner(),
@@ -261,7 +270,7 @@ public class OutgoingCallFragment extends Fragment {
         return getActivity() instanceof CallOverlayHost host ? host : null;
     }
 
-    // TODO add javaDoc
+    /** Dismisses the call overlay via the host activity or pops the navigation back stack. */
     private void dismissSelf() {
         var host = getOverlayHost();
         if (host != null) {
@@ -271,29 +280,56 @@ public class OutgoingCallFragment extends Fragment {
         NavHostFragment.findNavController(this).popBackStack();
     }
 
-    // TODO Better to be extracted
     private void renderUiState(@NonNull OutgoingCallViewModel.UiState state) {
-        if (state.stage() instanceof CallStage.Calling) {
-            tonePlayer.startOutgoingRingback();
-            binding.tvCallStatus.setText(R.string.call_status_calling);
-            binding.tvMiniStatus.setText(R.string.call_status_calling);
-        } else if (state.stage() instanceof CallStage.Ringing) {
-            tonePlayer.startOutgoingRingback();
-            binding.tvCallStatus.setText(R.string.call_status_ringing);
-            binding.tvMiniStatus.setText(R.string.call_status_ringing);
-        } else if (state.stage() instanceof CallStage.Active active) {
-            tonePlayer.stop();
-            String formatted = formatDuration(active.elapsedSeconds());
-            binding.tvCallStatus.setText(getString(R.string.call_status_active_format, formatted));
-            binding.tvMiniStatus.setText(formatted);
-        } else if (state.stage() instanceof CallStage.Ended) {
-            tonePlayer.stop();
-            binding.tvCallStatus.setText(R.string.call_status_ended);
-            binding.tvMiniStatus.setText(R.string.call_status_ended);
-            dismissSelf();
-            return;
-        }
+        if (!renderCallStage(state.stage())) return;
+        renderCallControls(state);
+        applySpeakerphone(state.speakerOn());
+    }
 
+    private boolean renderCallStage(@NonNull CallStage stage) {
+        if (stage instanceof CallStage.Calling) {
+            renderCallingStage();
+        } else if (stage instanceof CallStage.Ringing) {
+            renderRingingStage();
+        } else if (stage instanceof CallStage.Active active) {
+            renderActiveStage(active);
+        } else if (stage instanceof CallStage.Ended) {
+            renderEndedStage();
+            return false;
+        }
+        return true;
+    }
+
+    private void renderCallingStage() {
+        tonePlayer.startOutgoingRingback();
+        setCallStatusText(R.string.call_status_calling);
+    }
+
+    private void renderRingingStage() {
+        tonePlayer.startOutgoingRingback();
+        setCallStatusText(R.string.call_status_ringing);
+    }
+
+    private void renderActiveStage(@NonNull CallStage.Active active) {
+        tonePlayer.stop();
+        String formatted = formatDuration(active.elapsedSeconds());
+        binding.tvCallStatus.setText(getString(R.string.call_status_active_format, formatted));
+        binding.tvMiniStatus.setText(formatted);
+    }
+
+    private void renderEndedStage() {
+        tonePlayer.stop();
+        setCallStatusText(R.string.call_status_ended);
+        dismissSelf();
+    }
+
+    private void setCallStatusText(int statusResId) {
+        binding.tvCallStatus.setText(statusResId);
+        binding.tvMiniStatus.setText(statusResId);
+    }
+
+    /** Updates the microphone, camera, and speaker control styles, icons, and labels. */
+    private void renderCallControls(@NonNull OutgoingCallViewModel.UiState state) {
         applyToggleStyle(binding.btnMic, binding.ivMicIcon, binding.tvMicLabel, state.muted());
         binding.ivMicIcon.setImageResource(state.muted() ? R.drawable.ic_mic_off : R.drawable.ic_mic);
         binding.tvMicLabel.setText(
@@ -315,9 +351,9 @@ public class OutgoingCallFragment extends Fragment {
         binding.tvSpeakerLabel.setText(
                 state.speakerOn() ? R.string.call_control_speaker : R.string.call_control_earpiece
         );
-        applySpeakerphone(state.speakerOn());
     }
 
+    /** Applies active or inactive background, icon tint, and label colors to a call control button. */
     private void applyToggleStyle(
             @NonNull MaterialCardView card,
             @NonNull ImageView icon,
@@ -331,6 +367,7 @@ public class OutgoingCallFragment extends Fragment {
         label.setTextColor(fg);
     }
 
+    /** Routes call audio to the loudspeaker when {@code speakerOn} is {@code true}. */
     private void applySpeakerphone(boolean speakerOn) {
         var audioManager = (AudioManager) requireContext().getSystemService(Context.AUDIO_SERVICE);
         if (audioManager != null) {

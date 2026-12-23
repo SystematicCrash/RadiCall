@@ -118,28 +118,40 @@ public class SignalingServerFragment extends Fragment {
         TransitionManager.beginDelayedTransition((ViewGroup) binding.getRoot());
 
         if (state instanceof SignalingServerViewModel.UiState.Error error) {
-            binding.tilSignalingUrl.setError(error.message());
-            resetHelperText();
+            renderErrorState(error);
             return;
         }
 
         binding.tilSignalingUrl.setError(null);
         if (isValidating) {
-            binding.tilSignalingUrl.setHelperTextColor(ColorStateList.valueOf(
-                    binding.tvSubtitle.getCurrentTextColor()
-            ));
-            binding.tilSignalingUrl.setHelperText(getString(R.string.signaling_testing_status));
+            renderValidatingState();
         } else if (state instanceof SignalingServerViewModel.UiState.Verified verified) {
-            binding.tilSignalingUrl.setHelperTextColor(ColorStateList.valueOf(
-                    ContextCompat.getColor(requireContext(), R.color.status_success)
-            ));
-            binding.tilSignalingUrl.setHelperText(getString(R.string.signaling_verified_status));
-            if (verified.completed()) {
-                viewModel.resetCompletedEvent();
-                NavHostFragment.findNavController(this).navigate(R.id.action_signaling_server_to_stun_server);
-            }
+            renderVerifiedState(verified);
         } else {
             resetHelperText();
+        }
+    }
+
+    private void renderErrorState(@NonNull SignalingServerViewModel.UiState.Error error) {
+        binding.tilSignalingUrl.setError(error.message());
+        resetHelperText();
+    }
+
+    private void renderValidatingState() {
+        binding.tilSignalingUrl.setHelperTextColor(ColorStateList.valueOf(
+                binding.tvSubtitle.getCurrentTextColor()
+        ));
+        binding.tilSignalingUrl.setHelperText(getString(R.string.signaling_testing_status));
+    }
+
+    private void renderVerifiedState(@NonNull SignalingServerViewModel.UiState.Verified verified) {
+        binding.tilSignalingUrl.setHelperTextColor(ColorStateList.valueOf(
+                ContextCompat.getColor(requireContext(), R.color.status_success)
+        ));
+        binding.tilSignalingUrl.setHelperText(getString(R.string.signaling_verified_status));
+        if (verified.completed()) {
+            viewModel.resetCompletedEvent();
+            NavHostFragment.findNavController(this).navigate(R.id.action_signaling_server_to_stun_server);
         }
     }
 

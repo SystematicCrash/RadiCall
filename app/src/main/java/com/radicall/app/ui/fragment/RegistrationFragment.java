@@ -47,13 +47,21 @@ public class RegistrationFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(RegistrationViewModel.class);
         if (savedInstanceState == null) {
-            String savedName = viewModel.getSavedDisplayName();
-            if (savedName != null && binding.etDisplayName.getText() != null
-                    && binding.etDisplayName.getText().length() == 0) {
-                binding.etDisplayName.setText(savedName);
-            }
+            restoreSavedDisplayName();
         }
+        setupInputListeners();
+        observeViewModel();
+    }
 
+    private void restoreSavedDisplayName() {
+        String savedName = viewModel.getSavedDisplayName();
+        if (savedName != null && binding.etDisplayName.getText() != null
+                && binding.etDisplayName.getText().length() == 0) {
+            binding.etDisplayName.setText(savedName);
+        }
+    }
+
+    private void setupInputListeners() {
         binding.btnContinue.setOnClickListener(this::onContinueClicked);
         binding.etDisplayName.setOnEditorActionListener(this::onDisplayNameEditorAction);
         binding.etDisplayName.addTextChangedListener(new TextWatcher() {
@@ -70,9 +78,10 @@ public class RegistrationFragment extends Fragment {
             public void afterTextChanged(Editable s) {
             }
         });
+    }
 
+    private void observeViewModel() {
         viewModel.validationError().observe(getViewLifecycleOwner(), this::renderValidationError);
-
         viewModel.isRegistered().observe(getViewLifecycleOwner(), done -> {
             if (Boolean.TRUE.equals(done)) {
                 viewModel.resetRegistrationEvent();

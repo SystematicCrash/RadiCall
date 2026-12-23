@@ -112,30 +112,46 @@ public class StunServerFragment extends Fragment {
         TransitionManager.beginDelayedTransition(binding.getRoot());
 
         if (state instanceof StunServerViewModel.UiState.Error error) {
-            binding.tilStunUrl.setError(error.message());
-            resetHelperText();
+            renderErrorState(error);
             return;
         }
 
         binding.tilStunUrl.setError(null);
         if (isTesting) {
-            binding.tilStunUrl.setHelperTextColor(ColorStateList.valueOf(
-                    binding.tvSubtitle.getCurrentTextColor()
-            ));
-            binding.tilStunUrl.setHelperText(getString(R.string.stun_testing_status));
+            renderTestingState();
         } else if (state instanceof StunServerViewModel.UiState.Reachable reachable) {
-            binding.tilStunUrl.setHelperTextColor(ColorStateList.valueOf(
-                    ContextCompat.getColor(requireContext(), R.color.status_success)
-            ));
-            binding.tilStunUrl.setHelperText(
-                    getString(R.string.stun_reachable_status_format, reachable.latencyMs())
-            );
+            renderReachableState(reachable);
         } else if (state instanceof StunServerViewModel.UiState.Completed) {
-            viewModel.resetCompletedEvent();
-            NavHostFragment.findNavController(this).navigate(R.id.action_stun_server_to_turn_server);
+            renderCompletedState();
         } else {
             resetHelperText();
         }
+    }
+
+    private void renderErrorState(@NonNull StunServerViewModel.UiState.Error error) {
+        binding.tilStunUrl.setError(error.message());
+        resetHelperText();
+    }
+
+    private void renderTestingState() {
+        binding.tilStunUrl.setHelperTextColor(ColorStateList.valueOf(
+                binding.tvSubtitle.getCurrentTextColor()
+        ));
+        binding.tilStunUrl.setHelperText(getString(R.string.stun_testing_status));
+    }
+
+    private void renderReachableState(@NonNull StunServerViewModel.UiState.Reachable reachable) {
+        binding.tilStunUrl.setHelperTextColor(ColorStateList.valueOf(
+                ContextCompat.getColor(requireContext(), R.color.status_success)
+        ));
+        binding.tilStunUrl.setHelperText(
+                getString(R.string.stun_reachable_status_format, reachable.latencyMs())
+        );
+    }
+
+    private void renderCompletedState() {
+        viewModel.resetCompletedEvent();
+        NavHostFragment.findNavController(this).navigate(R.id.action_stun_server_to_turn_server);
     }
 
     private void resetHelperText() {

@@ -178,36 +178,43 @@ public class SignalingServerValidator {
         }
         try {
             JsonNode root = OBJECT_MAPPER.readTree(openApiJson);
-            JsonNode paths = root.path("paths");
-            for (String path : REQUIRED_PATHS) {
-                if (!paths.has(path)) {
-                    return "Incompatible server: missing OpenAPI path '" + path + "'.";
-                }
-            }
+            String pathError = validateRequiredKeys(
+                    root.path("paths"), REQUIRED_PATHS, "missing OpenAPI path"
+            );
+            if (pathError != null) return pathError;
 
-            JsonNode schemas = root.path("components").path("schemas");
-            for (String schema : REQUIRED_SCHEMAS) {
-                if (!schemas.has(schema)) {
-                    return "Incompatible server: missing schema '" + schema + "'.";
-                }
-            }
+            String schemaError = validateRequiredKeys(
+                    root.path("components").path("schemas"), REQUIRED_SCHEMAS, "missing schema"
+            );
+            if (schemaError != null) return schemaError;
 
-            JsonNode socketExtension = root.path("x-socket-io-events");
-            String endpoint = socketExtension.path("connection").path("endpoint").asText();
-            if (!"/socket.io".equals(endpoint)) {
-                return "Incompatible server: expected Socket.IO endpoint '/socket.io'.";
-            }
-
-            JsonNode events = socketExtension.path("events");
-            for (String event : REQUIRED_SOCKET_EVENTS) {
-                if (!events.has(event)) {
-                    return "Incompatible server: missing Socket.IO event '" + event + "'.";
-                }
-            }
-            return null;
+            return validateSocketIoExtension(root.path("x-socket-io-events"));
         } catch (IOException e) {
             return "Invalid OpenAPI JSON returned by server.";
         }
+    }
+
+    @Nullable
+    private static String validateSocketIoExtension(@NotNull JsonNode socketExtension) {
+        String endpoint = socketExtension.path("connection").path("endpoint").asText();
+        if (!"/socket.io".equals(endpoint)) {
+            return "Incompatible server: expected Socket.IO endpoint '/socket.io'.";
+        }
+        return validateRequiredKeys(
+                socketExtension.path("events"), REQUIRED_SOCKET_EVENTS, "missing Socket.IO event"
+        );
+    }
+
+    @Nullable
+    private static String validateRequiredKeys(
+            @NotNull JsonNode container, @NotNull List<String> requiredKeys, @NotNull String label
+    ) {
+        for (String key : requiredKeys) {
+            if (!container.has(key)) {
+                return "Incompatible server: " + label + " '" + key + "'.";
+            }
+        }
+        return null;
     }
 
     @NotNull

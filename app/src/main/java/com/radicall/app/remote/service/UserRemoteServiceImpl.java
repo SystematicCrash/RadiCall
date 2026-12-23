@@ -113,38 +113,42 @@ public class UserRemoteServiceImpl implements UserRemoteService {
     }
 
     private void registerSocketListeners() {
-        socketClient.on(SocketIoEvent.CONNECT, args -> {
-            var profile = lastRegisteredUser;
-            if (profile == null || currentUserId != null) return;
-            executor.execute(() -> {
-                try {
-                    registerUser(profile.userId(), profile.displayName(), profile.image());
-                } catch (RuntimeException ignored) {
-                    // Keep cached state intact if re-registration fails during reconnect.
-                }
-            });
-        });
+        socketClient.on(SocketIoEvent.CONNECT, args -> onSocketConnected());
+        socketClient.on(SocketIoEvent.USERS_UPDATE, this::onUsersUpdateReceived);
+        socketClient.on(SocketIoEvent.DISCONNECT, args -> onSocketDisconnected());
+    }
 
-        socketClient.on(SocketIoEvent.USERS_UPDATE, args -> {
-            var update = UsersUpdate.fromJson(args);
-            if (update == null) {
-                return;
-            }
-            List<User> users = update.toDomain();
-            userRepository.markAllOffline();
-            userRepository.saveUsers(users);
-            var persistedUsers = userRepository.getAllUsers();
-            for (var listener : listeners) {
-                listener.onUsersUpdated(persistedUsers);
+    private void onSocketConnected() {
+        var profile = lastRegisteredUser;
+        if (profile == null || currentUserId != null) return;
+        executor.execute(() -> {
+            try {
+                registerUser(profile.userId(), profile.displayName(), profile.image());
+            } catch (RuntimeException ignored) {
+                // Keep cached state intact if re-registration fails during reconnect.
             }
         });
+    }
 
-        socketClient.on(SocketIoEvent.DISCONNECT, args -> {
-            currentUserId = null;
-            userRepository.markAllOffline();
-            for (var listener : listeners) {
-                listener.onDisconnected();
-            }
-        });
+    private void onUsersUpdateReceived(@NotNull Object[] args) {
+        var update = UsersUpdate.fromJson(args);
+        if (update == null) {
+            return;
+        }
+        List<User> users = update.toDomain();
+        userRepository.markAllOffline();
+        userRepository.saveUsers(users);
+        var persistedUsers = userRepository.getAllUsers();
+        for (var listener : listeners) {
+            listener.onUsersUpdated(persistedUsers);
+        }
+    }
+
+    private void onSocketDisconnected() {
+        currentUserId = null;
+        userRepository.markAllOffline();
+        for (var listener : listeners) {
+            listener.onDisconnected();
+        }
     }
 }

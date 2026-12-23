@@ -123,7 +123,7 @@ public class MainActivity extends AppCompatActivity implements CallOverlayHost {
         callRemoteService.registerListener(incomingCallListener);
     }
 
-    // TODO JavaDoc
+    /** Intercepts hardware volume keys to silence an active incoming call ringtone. */
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
@@ -157,12 +157,21 @@ public class MainActivity extends AppCompatActivity implements CallOverlayHost {
         cancelPendingEnterAnimation(overlay);
         overlay.animate().cancel();
         int generation = ++overlayGeneration;
+        mountOutgoingCallFragment(args);
+        prepareOverlayForEnter(overlay);
+        scheduleOverlayEnterAnimation(overlay, generation);
+    }
+
+    private void mountOutgoingCallFragment(@NonNull Bundle args) {
         var fragment = new OutgoingCallFragment();
         fragment.setArguments(args);
         getSupportFragmentManager()
                 .beginTransaction()
                 .replace(R.id.callOverlayContainer, fragment, OutgoingCallFragment.TAG)
                 .commitNow();
+    }
+
+    private void prepareOverlayForEnter(@NonNull View overlay) {
         callMinimized = false;
         binding.mainMotionLayout.setProgress(0f);
         applyOverlayProgress(0f);
@@ -170,6 +179,9 @@ public class MainActivity extends AppCompatActivity implements CallOverlayHost {
         overlay.setScaleX(1f);
         overlay.setScaleY(1f);
         overlay.setAlpha(0f);
+    }
+
+    private void scheduleOverlayEnterAnimation(@NonNull View overlay, int generation) {
         pendingEnterAnimation = () -> {
             pendingEnterAnimation = null;
             if (binding == null
@@ -177,8 +189,7 @@ public class MainActivity extends AppCompatActivity implements CallOverlayHost {
                     || binding.callOverlayContainer.getVisibility() != View.VISIBLE) {
                 return;
             }
-            float startY = overlay.getHeight() * CALL_SLIDE_DISTANCE_FRACTION;
-            overlay.setTranslationY(startY);
+            overlay.setTranslationY(overlay.getHeight() * CALL_SLIDE_DISTANCE_FRACTION);
             overlay.animate()
                     .alpha(1f)
                     .translationY(0f)
@@ -227,15 +238,19 @@ public class MainActivity extends AppCompatActivity implements CallOverlayHost {
         }
         animator.withEndAction(() -> {
             if (binding == null || generation != overlayGeneration) return;
-            removeCallOverlayFragment();
-            overlay.setVisibility(View.GONE);
-            overlay.setAlpha(1f);
-            overlay.setTranslationY(0f);
-            overlay.setScaleX(1f);
-            overlay.setScaleY(1f);
-            binding.mainMotionLayout.setProgress(0f);
-            applyOverlayProgress(0f);
+            resetOverlayAfterExit(overlay);
         }).start();
+    }
+
+    private void resetOverlayAfterExit(@NonNull View overlay) {
+        removeCallOverlayFragment();
+        overlay.setVisibility(View.GONE);
+        overlay.setAlpha(1f);
+        overlay.setTranslationY(0f);
+        overlay.setScaleX(1f);
+        overlay.setScaleY(1f);
+        binding.mainMotionLayout.setProgress(0f);
+        applyOverlayProgress(0f);
     }
 
     private void cancelPendingEnterAnimation(@NonNull View overlay) {

@@ -103,7 +103,12 @@ public class SettingsFragment extends Fragment {
     private void setupListeners() {
         binding.btnChangePhoto.setOnClickListener(v -> showPhotoSourceDialog());
         binding.btnRemovePhoto.setOnClickListener(v -> onRemoveAvatar());
+        setupValidationWatchers();
+        setupThemeListeners();
+        setupSaveListener();
+    }
 
+    private void setupValidationWatchers() {
         var clearErrorWatcher = new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -122,7 +127,9 @@ public class SettingsFragment extends Fragment {
         binding.etSignalingUrl.addTextChangedListener(clearErrorWatcher);
         binding.etStunUrl.addTextChangedListener(clearErrorWatcher);
         binding.etTurnUrl.addTextChangedListener(clearErrorWatcher);
+    }
 
+    private void setupThemeListeners() {
         binding.cardThemeCyberpunk.setOnClickListener(
                 v -> onThemePaletteSelected(UserPreferences.THEME_NORDIC)
         );
@@ -142,7 +149,9 @@ public class SettingsFragment extends Fragment {
         binding.btnModeSystem.setOnClickListener(
                 v -> onAppearanceModeSelected(UserPreferences.MODE_SYSTEM)
         );
+    }
 
+    private void setupSaveListener() {
         binding.btnSaveSettings.setOnClickListener(v -> viewModel.saveSettings(
                 getText(binding.etDisplayName),
                 getText(binding.etSignalingUrl),
@@ -248,43 +257,58 @@ public class SettingsFragment extends Fragment {
         TransitionManager.beginDelayedTransition((ViewGroup) binding.getRoot());
 
         if (state instanceof SettingsViewModel.SaveState.ValidationErrors errors) {
-            binding.tilDisplayName.setError(
-                    errors.displayNameEmpty() ? getString(R.string.reg_display_name_error_empty) : null
-            );
-            binding.tilSignalingUrl.setError(errors.signalingError());
-            binding.tilStunUrl.setError(errors.stunError());
-            binding.tilTurnUrl.setError(errors.turnError());
-            binding.tvValidationStatus.setVisibility(View.GONE);
+            renderValidationErrors(errors);
             return;
         }
 
+        clearFieldErrors();
+        if (isSaving) {
+            renderSavingState();
+        } else if (state instanceof SettingsViewModel.SaveState.Saved) {
+            renderSavedState();
+        } else {
+            binding.tvValidationStatus.setVisibility(View.GONE);
+        }
+    }
+
+    private void renderValidationErrors(@NonNull SettingsViewModel.SaveState.ValidationErrors errors) {
+        binding.tilDisplayName.setError(
+                errors.displayNameEmpty() ? getString(R.string.reg_display_name_error_empty) : null
+        );
+        binding.tilSignalingUrl.setError(errors.signalingError());
+        binding.tilStunUrl.setError(errors.stunError());
+        binding.tilTurnUrl.setError(errors.turnError());
+        binding.tvValidationStatus.setVisibility(View.GONE);
+    }
+
+    private void clearFieldErrors() {
         binding.tilDisplayName.setError(null);
         binding.tilSignalingUrl.setError(null);
         binding.tilStunUrl.setError(null);
         binding.tilTurnUrl.setError(null);
+    }
 
-        if (isSaving) {
-            binding.tvValidationStatus.setTextColor(MaterialColors.getColor(
-                    binding.tvValidationStatus,
-                    com.google.android.material.R.attr.colorOnSurfaceVariant
-            ));
-            binding.tvValidationStatus.setText(R.string.settings_validating_servers);
-            binding.tvValidationStatus.setVisibility(View.VISIBLE);
-        } else if (state instanceof SettingsViewModel.SaveState.Saved) {
-            viewModel.resetSaveEvent();
-            String updatedName = viewModel.getDisplayName();
-            binding.tvProfileName.setText(updatedName);
-            renderAvatar(updatedName, viewModel.getUserImage());
-            binding.tvValidationStatus.setTextColor(
-                    ContextCompat.getColor(requireContext(), R.color.status_success)
-            );
-            binding.tvValidationStatus.setText(R.string.settings_servers_verified);
-            binding.tvValidationStatus.setVisibility(View.VISIBLE);
-            topBarViewModel.notifyProfileUpdated();
-            Toast.makeText(requireContext(), R.string.settings_saved_toast, Toast.LENGTH_SHORT).show();
-        } else {
-            binding.tvValidationStatus.setVisibility(View.GONE);
-        }
+    private void renderSavingState() {
+        binding.tvValidationStatus.setTextColor(MaterialColors.getColor(
+                binding.tvValidationStatus,
+                com.google.android.material.R.attr.colorOnSurfaceVariant
+        ));
+        binding.tvValidationStatus.setText(R.string.settings_validating_servers);
+        binding.tvValidationStatus.setVisibility(View.VISIBLE);
+    }
+
+    private void renderSavedState() {
+        viewModel.resetSaveEvent();
+        String updatedName = viewModel.getDisplayName();
+        binding.tvProfileName.setText(updatedName);
+        renderAvatar(updatedName, viewModel.getUserImage());
+        binding.tvValidationStatus.setTextColor(
+                ContextCompat.getColor(requireContext(), R.color.status_success)
+        );
+        binding.tvValidationStatus.setText(R.string.settings_servers_verified);
+        binding.tvValidationStatus.setVisibility(View.VISIBLE);
+        topBarViewModel.notifyProfileUpdated();
+        Toast.makeText(requireContext(), R.string.settings_saved_toast, Toast.LENGTH_SHORT).show();
     }
 
     private void renderAvatar(@NonNull String displayName, @Nullable String base64Image) {

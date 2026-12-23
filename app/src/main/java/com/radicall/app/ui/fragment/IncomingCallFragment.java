@@ -137,43 +137,60 @@ public class IncomingCallFragment extends Fragment {
         binding.btnAccept.setIconResource(isAudioCall ? R.drawable.ic_call : R.drawable.ic_videocam);
 
         if (state.stage() instanceof Stage.Ringing) {
-            if (!ringtoneSilenced) {
-                tonePlayer.startIncomingRingtone();
-            }
-            binding.tvCallBadge.setText(
-                    isAudioCall ? R.string.incoming_call_badge_audio : R.string.incoming_call_badge_video
-            );
-            binding.tvCallStatus.setText(R.string.incoming_call_status_ringing);
+            renderRingingStage(isAudioCall);
         } else if (state.stage() instanceof Stage.Connecting connecting) {
-            tonePlayer.stop();
-            setActionsEnabled(false);
-            binding.tvCallBadge.setText(connecting.audioOnly()
-                    ? R.string.incoming_call_connecting_audio
-                    : R.string.incoming_call_connecting_video);
-            binding.tvCallStatus.setText(connecting.audioOnly()
-                    ? R.string.incoming_call_establishing_audio
-                    : R.string.incoming_call_establishing_video);
+            renderConnectingStage(connecting);
         } else if (state.stage() instanceof Stage.Accepted accepted) {
-            tonePlayer.stop();
-            if (callId != null && callerId != null) {
-                var args = OutgoingCallFragment.createActiveArgs(
-                        callId, callerId, callerName, state.callerImage(), !accepted.audioOnly()
-                );
-                if (getActivity() instanceof CallOverlayHost host) {
-                    NavHostFragment.findNavController(this).popBackStack();
-                    host.showOutgoingCall(args);
-                    return;
-                }
-                NavHostFragment.findNavController(this)
-                        .navigate(R.id.action_incoming_call_to_outgoing_call, args);
-            }
+            renderAcceptedStage(accepted, callerName, state.callerImage());
         } else if (state.stage() instanceof Stage.Declined) {
-            tonePlayer.stop();
-            setActionsEnabled(false);
-            binding.tvCallBadge.setText(R.string.incoming_call_declined);
-            binding.tvCallStatus.setText(R.string.incoming_call_closed);
-            NavHostFragment.findNavController(this).popBackStack();
+            renderDeclinedStage();
         }
+    }
+
+    private void renderRingingStage(boolean isAudioCall) {
+        if (!ringtoneSilenced) {
+            tonePlayer.startIncomingRingtone();
+        }
+        binding.tvCallBadge.setText(
+                isAudioCall ? R.string.incoming_call_badge_audio : R.string.incoming_call_badge_video
+        );
+        binding.tvCallStatus.setText(R.string.incoming_call_status_ringing);
+    }
+
+    private void renderConnectingStage(@NonNull Stage.Connecting connecting) {
+        tonePlayer.stop();
+        setActionsEnabled(false);
+        binding.tvCallBadge.setText(connecting.audioOnly()
+                ? R.string.incoming_call_connecting_audio
+                : R.string.incoming_call_connecting_video);
+        binding.tvCallStatus.setText(connecting.audioOnly()
+                ? R.string.incoming_call_establishing_audio
+                : R.string.incoming_call_establishing_video);
+    }
+
+    private void renderAcceptedStage(
+            @NonNull Stage.Accepted accepted, @NonNull String callerName, @Nullable String callerImage
+    ) {
+        tonePlayer.stop();
+        if (callId == null || callerId == null) return;
+        var args = OutgoingCallFragment.createActiveArgs(
+                callId, callerId, callerName, callerImage, !accepted.audioOnly()
+        );
+        if (getActivity() instanceof CallOverlayHost host) {
+            NavHostFragment.findNavController(this).popBackStack();
+            host.showOutgoingCall(args);
+            return;
+        }
+        NavHostFragment.findNavController(this)
+                .navigate(R.id.action_incoming_call_to_outgoing_call, args);
+    }
+
+    private void renderDeclinedStage() {
+        tonePlayer.stop();
+        setActionsEnabled(false);
+        binding.tvCallBadge.setText(R.string.incoming_call_declined);
+        binding.tvCallStatus.setText(R.string.incoming_call_closed);
+        NavHostFragment.findNavController(this).popBackStack();
     }
 
     private void setActionsEnabled(boolean enabled) {

@@ -63,6 +63,13 @@ public class HomeFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(HomeViewModel.class);
 
+        setupUserList();
+        setupSearchWatcher();
+        observeViewModel();
+        viewModel.startSession(getString(R.string.signaling_server_url));
+    }
+
+    private void setupUserList() {
         adapter = new UserDirectoryAdapter(this::onCallUserClicked);
         binding.rvUsers.setAdapter(adapter);
         binding.rvUsers.setItemAnimator(new SmoothItemAnimator());
@@ -74,7 +81,9 @@ public class HomeFragment extends Fragment {
                 MaterialColors.getColor(binding.swipeRefresh, com.google.android.material.R.attr.colorSurface)
         );
         binding.swipeRefresh.setOnRefreshListener(viewModel::refresh);
+    }
 
+    private void setupSearchWatcher() {
         binding.etSearch.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -89,7 +98,9 @@ public class HomeFragment extends Fragment {
             public void afterTextChanged(Editable s) {
             }
         });
+    }
 
+    private void observeViewModel() {
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
         viewModel.connectionError().observe(getViewLifecycleOwner(), failed -> {
             if (Boolean.TRUE.equals(failed)) {
@@ -104,7 +115,6 @@ public class HomeFragment extends Fragment {
                 );
             }
         });
-        viewModel.startSession(getString(R.string.signaling_server_url));
     }
 
     @Override
