@@ -8,12 +8,11 @@ import android.view.animation.PathInterpolator;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentSplashBinding;
+import com.radicall.app.ui.contract.BaseFragment;
 import com.radicall.app.ui.viewmodel.SplashViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -23,30 +22,30 @@ import dagger.hilt.android.AndroidEntryPoint;
  * security badge before handing off to the main application flow.
  */
 @AndroidEntryPoint
-public class SplashFragment extends Fragment {
+public class SplashFragment extends BaseFragment<FragmentSplashBinding, SplashViewModel> {
 
     private static final long ENTER_DURATION_MS = 320L;
 
-    private FragmentSplashBinding binding;
-    private SplashViewModel viewModel;
-
-    @Nullable
+    @NonNull
     @Override
-    public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState
-    ) {
-        binding = FragmentSplashBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    protected FragmentSplashBinding inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
+        return FragmentSplashBinding.inflate(inflater, container, false);
+    }
+
+    @NonNull
+    @Override
+    protected Class<SplashViewModel> viewModelClass() {
+        return SplashViewModel.class;
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
+    protected void setupViews() {
         playEntranceAnimations();
+        viewModel.startInitialization();
+    }
 
-        viewModel = new ViewModelProvider(this).get(SplashViewModel.class);
+    @Override
+    protected void observeViewModel() {
         viewModel.isReady().observe(getViewLifecycleOwner(), ready -> {
             if (Boolean.TRUE.equals(ready)) {
                 int actionId;
@@ -60,13 +59,6 @@ public class SplashFragment extends Fragment {
                 NavHostFragment.findNavController(this).navigate(actionId);
             }
         });
-        viewModel.startInitialization();
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
     }
 
     private void playEntranceAnimations() {

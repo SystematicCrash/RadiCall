@@ -16,7 +16,6 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.transition.TransitionManager;
 
@@ -27,6 +26,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.radicall.app.R;
 import com.radicall.app.data.local.preferences.UserPreferences;
 import com.radicall.app.databinding.FragmentSettingsBinding;
+import com.radicall.app.ui.contract.BaseFragment;
 import com.radicall.app.ui.util.AvatarPicker;
 import com.radicall.app.ui.util.AvatarUtils;
 import com.radicall.app.ui.util.ThemeManager;
@@ -40,40 +40,32 @@ import dagger.hilt.android.AndroidEntryPoint;
  * palettes and appearance modes, and configure the WebRTC signaling server address.
  */
 @AndroidEntryPoint
-public class SettingsFragment extends Fragment {
+public class SettingsFragment extends BaseFragment<FragmentSettingsBinding, SettingsViewModel> {
 
-    private FragmentSettingsBinding binding;
-    private SettingsViewModel viewModel;
     private TopBarViewModel topBarViewModel;
     private final AvatarPicker avatarPicker = new AvatarPicker(this, this::onNewAvatarBitmap);
 
-    @Nullable
+    @NonNull
     @Override
-    public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState
-    ) {
-        binding = FragmentSettingsBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    protected FragmentSettingsBinding inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
+        return FragmentSettingsBinding.inflate(inflater, container, false);
+    }
+
+    @NonNull
+    @Override
+    protected Class<SettingsViewModel> viewModelClass() {
+        return SettingsViewModel.class;
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(this).get(SettingsViewModel.class);
+    protected void restoreState(@Nullable Bundle savedInstanceState) {
         topBarViewModel = new ViewModelProvider(requireActivity()).get(TopBarViewModel.class);
-
         bindInitialState(savedInstanceState == null);
-        setupListeners();
-
-        viewModel.saveState().observe(getViewLifecycleOwner(), this::renderSaveState);
     }
 
     @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
+    protected void observeViewModel() {
+        viewModel.saveState().observe(getViewLifecycleOwner(), this::renderSaveState);
     }
 
     private void bindInitialState(boolean populateInputs) {
@@ -100,7 +92,8 @@ public class SettingsFragment extends Fragment {
         renderAppearanceSelection(viewModel.getAppearanceMode());
     }
 
-    private void setupListeners() {
+    @Override
+    protected void setupListeners() {
         binding.btnChangePhoto.setOnClickListener(v -> showPhotoSourceDialog());
         binding.btnRemovePhoto.setOnClickListener(v -> onRemoveAvatar());
         setupValidationWatchers();

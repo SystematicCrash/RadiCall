@@ -14,13 +14,12 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.transition.TransitionManager;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentTurnServerBinding;
+import com.radicall.app.ui.contract.BaseFragment;
 import com.radicall.app.ui.viewmodel.TurnServerViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -29,29 +28,27 @@ import dagger.hilt.android.AndroidEntryPoint;
  * Onboarding step where the user optionally configures and tests a custom TURN relay server.
  */
 @AndroidEntryPoint
-public class TurnServerFragment extends Fragment {
+public class TurnServerFragment extends BaseFragment<FragmentTurnServerBinding, TurnServerViewModel> {
 
-    private FragmentTurnServerBinding binding;
-    private TurnServerViewModel viewModel;
-
-    @Nullable
+    @NonNull
     @Override
-    public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState
-    ) {
-        binding = FragmentTurnServerBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    protected FragmentTurnServerBinding inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
+        return FragmentTurnServerBinding.inflate(inflater, container, false);
+    }
+
+    @NonNull
+    @Override
+    protected Class<TurnServerViewModel> viewModelClass() {
+        return TurnServerViewModel.class;
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(this).get(TurnServerViewModel.class);
-
+    protected void setupViews() {
         restoreSavedFields();
-        setupListeners();
+    }
+
+    @Override
+    protected void observeViewModel() {
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
     }
 
@@ -64,7 +61,8 @@ public class TurnServerFragment extends Fragment {
         if (savedCredential != null) binding.etTurnCredential.setText(savedCredential);
     }
 
-    private void setupListeners() {
+    @Override
+    protected void setupListeners() {
         binding.btnBack.setOnClickListener(this::onBackClicked);
         binding.btnSkip.setOnClickListener(v -> viewModel.skip());
         binding.btnSaveContinue.setOnClickListener(v -> submit());
@@ -84,12 +82,6 @@ public class TurnServerFragment extends Fragment {
             public void afterTextChanged(Editable s) {
             }
         });
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
     }
 
     private void onBackClicked(@NonNull View view) {

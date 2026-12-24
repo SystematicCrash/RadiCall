@@ -13,14 +13,13 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentIncomingCallBinding;
 import com.radicall.app.domain.calls.MediaType;
 import com.radicall.app.ui.CallOverlayHost;
+import com.radicall.app.ui.contract.BaseFragment;
 import com.radicall.app.ui.util.AvatarUtils;
 import com.radicall.app.ui.util.CallAnimations;
 import com.radicall.app.ui.util.CallTonePlayer;
@@ -38,15 +37,13 @@ import dagger.hilt.android.AndroidEntryPoint;
  * and options to accept (video or audio-only) or decline.
  */
 @AndroidEntryPoint
-public class IncomingCallFragment extends Fragment {
+public class IncomingCallFragment extends BaseFragment<FragmentIncomingCallBinding, IncomingCallViewModel> {
 
     public static final String ARG_CALL_ID = "call_id";
     public static final String ARG_CALLER_ID = "caller_id";
     public static final String ARG_MEDIA_TYPE = "media_type";
 
     private final List<Animator> runningAnimators = new ArrayList<>();
-    private FragmentIncomingCallBinding binding;
-    private IncomingCallViewModel viewModel;
     private CallTonePlayer tonePlayer;
     private boolean ringtoneSilenced;
 
@@ -54,6 +51,7 @@ public class IncomingCallFragment extends Fragment {
     private UUID callId;
     @Nullable
     private UUID callerId;
+    private MediaType mediaType = MediaType.VIDEO;
     @Nullable
     private Boolean pendingAcceptAudioOnly;
     private final ActivityResultLauncher<String[]> permissionLauncher = registerForActivityResult(
@@ -80,23 +78,28 @@ public class IncomingCallFragment extends Fragment {
         return args;
     }
 
-    @Nullable
+    @NonNull
     @Override
-    public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState
-    ) {
-        binding = FragmentIncomingCallBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    protected FragmentIncomingCallBinding inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
+        return FragmentIncomingCallBinding.inflate(inflater, container, false);
+    }
+
+    @NonNull
+    @Override
+    protected Class<IncomingCallViewModel> viewModelClass() {
+        return IncomingCallViewModel.class;
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(this).get(IncomingCallViewModel.class);
-        tonePlayer = new CallTonePlayer(requireContext());
+    protected void restoreState(@Nullable Bundle savedInstanceState) {
+        callId = parseUuidArg(ARG_CALL_ID);
+        callerId = parseUuidArg(ARG_CALLER_ID);
+        mediaType = parseMediaTypeArg();
+    }
 
+    @Override
+    protected void setupViews() {
+        tonePlayer = new CallTonePlayer(requireContext());
         CallAnimations.startMotionalBackground(
                 binding.orbViolet, binding.orbMagenta, binding.orbCyan, runningAnimators
         );
@@ -104,17 +107,25 @@ public class IncomingCallFragment extends Fragment {
                 binding.ringPulse1, binding.ringPulse2, 2200L, 1100L, 1.36f, 0.65f, runningAnimators
         );
 
-        callId = parseUuidArg(ARG_CALL_ID);
-        callerId = parseUuidArg(ARG_CALLER_ID);
-        MediaType mediaType = parseMediaTypeArg();
         if (callId == null || callerId == null) {
             NavHostFragment.findNavController(this).popBackStack();
             return;
         }
-
-        setupListeners(mediaType);
-        viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
         viewModel.init(callId, callerId, mediaType);
+    }
+
+    @Override
+    protected void setupListeners() {
+        if (callId == null || callerId == null) return;
+        binding.btnDecline.setOnClickListener(v -> viewModel.declineCall());
+        binding.btnAccept.setOnClickListener(v -> requestPermissionsAndAccept(mediaType == MediaType.AUDIO));
+        binding.btnAudioOnly.setOnClickListener(v -> requestPermissionsAndAccept(true));
+    }
+
+    @Override
+    protected void observeViewModel() {
+        if (callId == null || callerId == null) return;
+        viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
     }
 
     @Override
@@ -125,7 +136,6 @@ public class IncomingCallFragment extends Fragment {
         }
         CallAnimations.cancelAll(runningAnimators);
         super.onDestroyView();
-        binding = null;
     }
 
     public boolean silenceRingtone() {
@@ -135,12 +145,6 @@ public class IncomingCallFragment extends Fragment {
         ringtoneSilenced = true;
         tonePlayer.stop();
         return true;
-    }
-
-    private void setupListeners(@NonNull MediaType mediaType) {
-        binding.btnDecline.setOnClickListener(v -> viewModel.declineCall());
-        binding.btnAccept.setOnClickListener(v -> requestPermissionsAndAccept(mediaType == MediaType.AUDIO));
-        binding.btnAudioOnly.setOnClickListener(v -> requestPermissionsAndAccept(true));
     }
 
     private void requestPermissionsAndAccept(boolean audioOnly) {

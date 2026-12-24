@@ -19,8 +19,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.card.MaterialCardView;
@@ -30,6 +28,7 @@ import com.radicall.app.domain.calls.MediaType;
 import com.radicall.app.remote.webrtc.WebRtcClient;
 import com.radicall.app.remote.webrtc.WebRtcListener;
 import com.radicall.app.ui.CallOverlayHost;
+import com.radicall.app.ui.contract.BaseFragment;
 import com.radicall.app.ui.util.AvatarUtils;
 import com.radicall.app.ui.util.CallAnimations;
 import com.radicall.app.ui.util.CallTonePlayer;
@@ -54,7 +53,7 @@ import dagger.hilt.android.AndroidEntryPoint;
  * rings, self-view PiP, and live call control dock.
  */
 @AndroidEntryPoint
-public class OutgoingCallFragment extends Fragment {
+public class OutgoingCallFragment extends BaseFragment<FragmentOutgoingCallBinding, OutgoingCallViewModel> {
 
     public static final String TAG = "outgoing_call_overlay";
     public static final String ARG_PEER_ID = "peer_id";
@@ -71,8 +70,6 @@ public class OutgoingCallFragment extends Fragment {
     private final List<Animator> runningAnimators = new ArrayList<>();
     @Inject
     WebRtcClient webRtcClient;
-    private FragmentOutgoingCallBinding binding;
-    private OutgoingCallViewModel viewModel;
     private CallTonePlayer tonePlayer;
     @Nullable
     private VideoTrack localVideoTrack;
@@ -144,26 +141,22 @@ public class OutgoingCallFragment extends Fragment {
         return args;
     }
 
-    @Nullable
+    @NonNull
     @Override
-    public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState
-    ) {
-        binding = FragmentOutgoingCallBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    protected FragmentOutgoingCallBinding inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
+        return FragmentOutgoingCallBinding.inflate(inflater, container, false);
+    }
+
+    @NonNull
+    @Override
+    protected Class<OutgoingCallViewModel> viewModelClass() {
+        return OutgoingCallViewModel.class;
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(this).get(OutgoingCallViewModel.class);
+    protected void setupViews() {
         tonePlayer = new CallTonePlayer(requireContext());
-
         bindPeerAndSelfInfo();
-        setupClickListeners();
-        setupBackHandler();
         configureCommunicationAudioMode();
         initializeVideoRenderers();
         webRtcClient.registerListener(webRtcListener);
@@ -173,7 +166,16 @@ public class OutgoingCallFragment extends Fragment {
         CallAnimations.startPulseRings(
                 binding.ringPulse1, binding.ringPulse2, 2600L, 1300L, 1.26f, 0.55f, runningAnimators
         );
+    }
 
+    @Override
+    protected void setupListeners() {
+        setupClickListeners();
+        setupBackHandler();
+    }
+
+    @Override
+    protected void observeViewModel() {
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
         observeConnectionError();
         initializeCallFromArgs();
@@ -357,7 +359,6 @@ public class OutgoingCallFragment extends Fragment {
         }
         CallAnimations.cancelAll(runningAnimators);
         super.onDestroyView();
-        binding = null;
     }
 
     @Nullable

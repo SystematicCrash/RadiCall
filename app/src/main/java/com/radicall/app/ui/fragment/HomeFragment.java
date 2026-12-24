@@ -9,8 +9,6 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
 
 import com.google.android.material.color.MaterialColors;
@@ -20,6 +18,7 @@ import com.radicall.app.databinding.FragmentHomeBinding;
 import com.radicall.app.domain.users.User;
 import com.radicall.app.ui.CallOverlayHost;
 import com.radicall.app.ui.adapter.UserDirectoryAdapter;
+import com.radicall.app.ui.contract.BaseFragment;
 import com.radicall.app.ui.util.ServerSnackbar;
 import com.radicall.app.ui.util.SmoothItemAnimator;
 import com.radicall.app.ui.viewmodel.HomeViewModel;
@@ -31,12 +30,10 @@ import dagger.hilt.android.AndroidEntryPoint;
  * registration, and listing available peers to call.
  */
 @AndroidEntryPoint
-public class HomeFragment extends Fragment {
+public class HomeFragment extends BaseFragment<FragmentHomeBinding, HomeViewModel> {
 
     private static final long EMPTY_STATE_DELAY_MS = 240L;
 
-    private FragmentHomeBinding binding;
-    private HomeViewModel viewModel;
     private UserDirectoryAdapter adapter;
     private Snackbar activeSnackbar;
     private final Runnable showEmptyStateRunnable = () -> {
@@ -47,43 +44,26 @@ public class HomeFragment extends Fragment {
         binding.emptyState.animate().alpha(1f).setDuration(180L).start();
     };
 
-    @Nullable
+    @NonNull
     @Override
-    public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState
-    ) {
-        binding = FragmentHomeBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    protected FragmentHomeBinding inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
+        return FragmentHomeBinding.inflate(inflater, container, false);
+    }
+
+    @NonNull
+    @Override
+    protected Class<HomeViewModel> viewModelClass() {
+        return HomeViewModel.class;
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(this).get(HomeViewModel.class);
-
+    protected void setupViews() {
         setupUserList();
-        setupSearchWatcher();
-        observeViewModel();
         viewModel.startSession(getString(R.string.signaling_server_url));
     }
 
-    private void setupUserList() {
-        adapter = new UserDirectoryAdapter(this::onCallUserClicked);
-        binding.rvUsers.setAdapter(adapter);
-        binding.rvUsers.setItemAnimator(new SmoothItemAnimator());
-
-        binding.swipeRefresh.setColorSchemeColors(
-                MaterialColors.getColor(binding.swipeRefresh, androidx.appcompat.R.attr.colorPrimary)
-        );
-        binding.swipeRefresh.setProgressBackgroundColorSchemeColor(
-                MaterialColors.getColor(binding.swipeRefresh, com.google.android.material.R.attr.colorSurface)
-        );
-        binding.swipeRefresh.setOnRefreshListener(viewModel::refresh);
-    }
-
-    private void setupSearchWatcher() {
+    @Override
+    protected void setupListeners() {
         binding.etSearch.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -100,7 +80,22 @@ public class HomeFragment extends Fragment {
         });
     }
 
-    private void observeViewModel() {
+    private void setupUserList() {
+        adapter = new UserDirectoryAdapter(this::onCallUserClicked);
+        binding.rvUsers.setAdapter(adapter);
+        binding.rvUsers.setItemAnimator(new SmoothItemAnimator());
+
+        binding.swipeRefresh.setColorSchemeColors(
+                MaterialColors.getColor(binding.swipeRefresh, androidx.appcompat.R.attr.colorPrimary)
+        );
+        binding.swipeRefresh.setProgressBackgroundColorSchemeColor(
+                MaterialColors.getColor(binding.swipeRefresh, com.google.android.material.R.attr.colorSurface)
+        );
+        binding.swipeRefresh.setOnRefreshListener(viewModel::refresh);
+    }
+
+    @Override
+    protected void observeViewModel() {
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
         viewModel.connectionError().observe(getViewLifecycleOwner(), failed -> {
             if (Boolean.TRUE.equals(failed)) {
@@ -127,7 +122,6 @@ public class HomeFragment extends Fragment {
             binding.rvUsers.removeCallbacks(showEmptyStateRunnable);
         }
         super.onDestroyView();
-        binding = null;
     }
 
     private void onCallUserClicked(@NonNull User user) {

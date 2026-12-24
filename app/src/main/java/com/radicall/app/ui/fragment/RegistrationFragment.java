@@ -12,12 +12,11 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentRegistrationBinding;
+import com.radicall.app.ui.contract.BaseFragment;
 import com.radicall.app.ui.viewmodel.RegistrationViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -26,31 +25,25 @@ import dagger.hilt.android.AndroidEntryPoint;
  * First-time user registration screen capturing and persisting the user's display name.
  */
 @AndroidEntryPoint
-public class RegistrationFragment extends Fragment {
+public class RegistrationFragment extends BaseFragment<FragmentRegistrationBinding, RegistrationViewModel> {
 
-    private FragmentRegistrationBinding binding;
-    private RegistrationViewModel viewModel;
-
-    @Nullable
+    @NonNull
     @Override
-    public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState
-    ) {
-        binding = FragmentRegistrationBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    protected FragmentRegistrationBinding inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
+        return FragmentRegistrationBinding.inflate(inflater, container, false);
+    }
+
+    @NonNull
+    @Override
+    protected Class<RegistrationViewModel> viewModelClass() {
+        return RegistrationViewModel.class;
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(this).get(RegistrationViewModel.class);
+    protected void restoreState(@Nullable Bundle savedInstanceState) {
         if (savedInstanceState == null) {
             restoreSavedDisplayName();
         }
-        setupInputListeners();
-        observeViewModel();
     }
 
     private void restoreSavedDisplayName() {
@@ -63,7 +56,8 @@ public class RegistrationFragment extends Fragment {
         }
     }
 
-    private void setupInputListeners() {
+    @Override
+    protected void setupListeners() {
         binding.btnContinue.setOnClickListener(this::onContinueClicked);
         binding.etDisplayName.setOnEditorActionListener(this::onDisplayNameEditorAction);
         binding.etDisplayName.addTextChangedListener(new TextWatcher() {
@@ -82,7 +76,8 @@ public class RegistrationFragment extends Fragment {
         });
     }
 
-    private void observeViewModel() {
+    @Override
+    protected void observeViewModel() {
         viewModel.validationError().observe(getViewLifecycleOwner(), this::renderValidationError);
         viewModel.isRegistered().observe(getViewLifecycleOwner(), done -> {
 
@@ -92,12 +87,6 @@ public class RegistrationFragment extends Fragment {
                         .navigate(R.id.action_registration_to_profile_photo);
             }
         });
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
     }
 
     private void onContinueClicked(@NonNull View view) {

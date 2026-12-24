@@ -11,8 +11,6 @@ import androidx.annotation.AttrRes;
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
 
 import com.google.android.material.button.MaterialButton;
@@ -22,6 +20,7 @@ import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentRecentsBinding;
 import com.radicall.app.ui.CallOverlayHost;
 import com.radicall.app.ui.adapter.RecentsAdapter;
+import com.radicall.app.ui.contract.BaseFragment;
 import com.radicall.app.ui.util.ServerSnackbar;
 import com.radicall.app.ui.util.SmoothItemAnimator;
 import com.radicall.app.ui.viewmodel.RecentsViewModel;
@@ -33,12 +32,10 @@ import dagger.hilt.android.AndroidEntryPoint;
  * Call history screen displaying date-filterable recent calls and quick call-back actions.
  */
 @AndroidEntryPoint
-public class RecentsFragment extends Fragment {
+public class RecentsFragment extends BaseFragment<FragmentRecentsBinding, RecentsViewModel> {
 
     private static final long EMPTY_STATE_DELAY_MS = 240L;
 
-    private FragmentRecentsBinding binding;
-    private RecentsViewModel viewModel;
     private RecentsAdapter adapter;
     private Snackbar activeSnackbar;
     private final Runnable showEmptyStateRunnable = () -> {
@@ -49,22 +46,20 @@ public class RecentsFragment extends Fragment {
         binding.emptyState.animate().alpha(1f).setDuration(180L).start();
     };
 
-    @Nullable
+    @NonNull
     @Override
-    public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState
-    ) {
-        binding = FragmentRecentsBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    protected FragmentRecentsBinding inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
+        return FragmentRecentsBinding.inflate(inflater, container, false);
+    }
+
+    @NonNull
+    @Override
+    protected Class<RecentsViewModel> viewModelClass() {
+        return RecentsViewModel.class;
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(this).get(RecentsViewModel.class);
-
+    protected void setupViews() {
         adapter = new RecentsAdapter(this::onCallBackClicked);
         binding.rvRecents.setAdapter(adapter);
         binding.rvRecents.setItemAnimator(new SmoothItemAnimator());
@@ -75,16 +70,22 @@ public class RecentsFragment extends Fragment {
         binding.swipeRefresh.setProgressBackgroundColorSchemeColor(
                 MaterialColors.getColor(binding.swipeRefresh, com.google.android.material.R.attr.colorSurface)
         );
-        binding.swipeRefresh.setOnRefreshListener(viewModel::refresh);
+        viewModel.refresh();
+    }
 
+    @Override
+    protected void setupListeners() {
+        binding.swipeRefresh.setOnRefreshListener(viewModel::refresh);
         binding.chipAll.setOnClickListener(v -> viewModel.setFilter(TimeFilter.ALL));
         binding.chipToday.setOnClickListener(v -> viewModel.setFilter(TimeFilter.TODAY));
         binding.chipWeek.setOnClickListener(v -> viewModel.setFilter(TimeFilter.THIS_WEEK));
         binding.chipMonth.setOnClickListener(v -> viewModel.setFilter(TimeFilter.THIS_MONTH));
         binding.btnClearHistory.setOnClickListener(v -> viewModel.clearHistory());
+    }
 
+    @Override
+    protected void observeViewModel() {
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
-        viewModel.refresh();
     }
 
     @Override
@@ -97,7 +98,6 @@ public class RecentsFragment extends Fragment {
             binding.rvRecents.removeCallbacks(showEmptyStateRunnable);
         }
         super.onDestroyView();
-        binding = null;
     }
 
     private void onCallBackClicked(@NonNull RecentsViewModel.CallHistoryItem item) {
