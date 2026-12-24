@@ -1,9 +1,6 @@
 package com.radicall.app.ui.fragment;
 
 import android.content.res.ColorStateList;
-import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -20,6 +17,7 @@ import androidx.transition.TransitionManager;
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentTurnServerBinding;
 import com.radicall.app.ui.contract.BaseFragment;
+import com.radicall.app.ui.util.TextObserver;
 import com.radicall.app.ui.viewmodel.TurnServerViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -68,20 +66,7 @@ public class TurnServerFragment extends BaseFragment<FragmentTurnServerBinding, 
         binding.btnSaveContinue.setOnClickListener(v -> submit());
         binding.btnTestTurn.setOnClickListener(v -> viewModel.testTurnServer(getText(binding.etTurnUrl)));
         binding.etTurnCredential.setOnEditorActionListener(this::onCredentialEditorAction);
-        binding.etTurnUrl.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                viewModel.clearError();
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        });
+        binding.etTurnUrl.addTextChangedListener(TextObserver.onTextChanged(viewModel::clearError));
     }
 
     private void onBackClicked(@NonNull View view) {

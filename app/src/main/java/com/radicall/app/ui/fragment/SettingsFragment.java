@@ -4,8 +4,6 @@ import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -29,6 +27,7 @@ import com.radicall.app.databinding.FragmentSettingsBinding;
 import com.radicall.app.ui.contract.BaseFragment;
 import com.radicall.app.ui.util.AvatarPicker;
 import com.radicall.app.ui.util.AvatarUtils;
+import com.radicall.app.ui.util.TextObserver;
 import com.radicall.app.ui.util.ThemeManager;
 import com.radicall.app.ui.viewmodel.SettingsViewModel;
 import com.radicall.app.ui.viewmodel.TopBarViewModel;
@@ -102,20 +101,7 @@ public class SettingsFragment extends BaseFragment<FragmentSettingsBinding, Sett
     }
 
     private void setupValidationWatchers() {
-        var clearErrorWatcher = new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                viewModel.clearValidationErrors();
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        };
+        var clearErrorWatcher = TextObserver.onTextChanged(viewModel::clearValidationErrors);
         binding.etDisplayName.addTextChangedListener(clearErrorWatcher);
         binding.etSignalingUrl.addTextChangedListener(clearErrorWatcher);
         binding.etStunUrl.addTextChangedListener(clearErrorWatcher);

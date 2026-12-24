@@ -1,8 +1,6 @@
 package com.radicall.app.ui.fragment;
 
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,6 +19,7 @@ import com.radicall.app.ui.adapter.UserDirectoryAdapter;
 import com.radicall.app.ui.contract.BaseFragment;
 import com.radicall.app.ui.util.ServerSnackbar;
 import com.radicall.app.ui.util.SmoothItemAnimator;
+import com.radicall.app.ui.util.TextObserver;
 import com.radicall.app.ui.viewmodel.HomeViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -64,20 +63,9 @@ public class HomeFragment extends BaseFragment<FragmentHomeBinding, HomeViewMode
 
     @Override
     protected void setupListeners() {
-        binding.etSearch.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                viewModel.setSearchQuery(s != null ? s.toString() : null);
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        });
+        binding.etSearch.addTextChangedListener(
+                TextObserver.onTextChanged(s -> viewModel.setSearchQuery(s != null ? s.toString() : null))
+        );
     }
 
     private void setupUserList() {
