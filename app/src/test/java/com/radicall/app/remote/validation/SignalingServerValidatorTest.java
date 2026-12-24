@@ -1,8 +1,7 @@
 package com.radicall.app.remote.validation;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -70,8 +69,14 @@ public class SignalingServerValidatorTest {
                 "http://192.168.1.10:3000",
                 SignalingServerValidator.normalizeUrl("ws://192.168.1.10:3000/")
         );
-        assertNull(SignalingServerValidator.normalizeUrl("ftp://example.com"));
-        assertNull(SignalingServerValidator.normalizeUrl("   "));
+        assertThrows(
+                InvalidServerException.class,
+                () -> SignalingServerValidator.normalizeUrl("ftp://example.com")
+        );
+        assertThrows(
+                InvalidServerException.class,
+                () -> SignalingServerValidator.normalizeUrl("   ")
+        );
     }
 
     @Test
@@ -86,10 +91,8 @@ public class SignalingServerValidatorTest {
             return body;
         });
 
-        var result = validator.validateServer("wss://signal.radicall.app:8443/");
-        assertTrue(result.compatible());
-        assertEquals("https://signal.radicall.app:8443", result.normalizedUrl());
-        assertNull(result.errorMessage());
+        String normalizedUrl = validator.validateServer("wss://signal.radicall.app:8443/");
+        assertEquals("https://signal.radicall.app:8443", normalizedUrl);
     }
 
     @Test
@@ -99,19 +102,27 @@ public class SignalingServerValidatorTest {
                 url.endsWith("/health") ? "{\"status\":\"OK\"}" : missingEventJson
         );
 
-        var result = validator.validateServer("http://10.0.2.2:3000");
-        assertFalse(result.compatible());
-        assertTrue(result.errorMessage() != null && result.errorMessage().contains("ice_candidate"));
+        var ex = assertThrows(
+                InvalidServerException.class,
+                () -> validator.validateServer("http://10.0.2.2:3000")
+        );
+        assertTrue(ex.getMessage() != null && ex.getMessage().contains("ice_candidate"));
     }
 
     @Test
     public void validateServerRejectsUnhealthyOrUnreachableServer() {
         var unhealthy = new SignalingServerValidator(url -> "{\"status\":\"DOWN\"}");
-        assertFalse(unhealthy.validateServer("http://10.0.2.2:3000").compatible());
+        assertThrows(
+                InvalidServerException.class,
+                () -> unhealthy.validateServer("http://10.0.2.2:3000")
+        );
 
         var unreachable = new SignalingServerValidator(url -> {
             throw new IOException("Connection refused");
         });
-        assertFalse(unreachable.validateServer("http://10.0.2.2:3000").compatible());
+        assertThrows(
+                InvalidServerException.class,
+                () -> unreachable.validateServer("http://10.0.2.2:3000")
+        );
     }
 }

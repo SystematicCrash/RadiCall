@@ -7,6 +7,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.radicall.app.data.local.preferences.UserPreferences;
+import com.radicall.app.remote.validation.InvalidServerException;
 import com.radicall.app.remote.validation.SignalingServerValidator;
 import com.radicall.app.remote.validation.StunServerValidator;
 import com.radicall.app.remote.validation.TurnServerValidator;
@@ -214,9 +215,12 @@ public class SettingsViewModel extends ViewModel {
     ) {
         var trimmedName = trimOrEmpty(rawDisplayName);
         var trimmedSignaling = trimOrEmpty(rawSignalingUrl);
-        var signalingSyntaxError = SignalingServerValidator.normalizeUrl(trimmedSignaling) == null
-                ? SignalingServerValidator.INVALID_URL_MESSAGE
-                : null;
+        String signalingSyntaxError = null;
+        try {
+            SignalingServerValidator.normalizeUrl(trimmedSignaling);
+        } catch (InvalidServerException e) {
+            signalingSyntaxError = e.getMessage();
+        }
 
         var trimmedStun = trimOrEmpty(rawStunUrl);
         var normalizedStun = trimmedStun.isEmpty() ? null : StunServerValidator.normalizeUrl(trimmedStun);
@@ -256,11 +260,20 @@ public class SettingsViewModel extends ViewModel {
         return (!trimmed.isEmpty() && normalized == null) ? errorMessage : null;
     }
 
-    private CompletableFuture<SignalingServerValidator.ValidationResult> validateSignalingAsync(ParsedInputs inputs) {
+    private record SignalingOutcome(@Nullable String normalizedUrl, @Nullable String errorMessage) {
+    }
+
+    private CompletableFuture<SignalingOutcome> validateSignalingAsync(ParsedInputs inputs) {
         if (inputs.signalingSyntaxError() != null) {
-            return CompletableFuture.completedFuture(null);
+            return CompletableFuture.completedFuture(new SignalingOutcome(null, inputs.signalingSyntaxError()));
         }
-        return CompletableFuture.supplyAsync(() -> validator.validateServer(inputs.rawSignaling()), executor);
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                return new SignalingOutcome(validator.validateServer(inputs.rawSignaling()), null);
+            } catch (InvalidServerException e) {
+                return new SignalingOutcome(null, e.getMessage());
+            }
+        }, executor);
     }
 
     private CompletableFuture<StunServerValidator.ValidationResult> validateStunAsync(ParsedInputs inputs) {
@@ -281,11 +294,11 @@ public class SettingsViewModel extends ViewModel {
 
     private void onValidationComplete(
             ParsedInputs inputs,
-            @Nullable SignalingServerValidator.ValidationResult signalingResult,
+            @Nullable SignalingOutcome signalingOutcome,
             @Nullable StunServerValidator.ValidationResult stunResult,
             @Nullable TurnServerValidator.ValidationResult turnResult
     ) {
-        var sigErr = resolveSignalingError(inputs.signalingSyntaxError(), signalingResult);
+        var sigErr = resolveSignalingError(inputs.signalingSyntaxError(), signalingOutcome);
         var stunErr = resolveStunError(inputs, stunResult);
         var turnErr = resolveTurnError(inputs, turnResult);
 
@@ -296,7 +309,7 @@ public class SettingsViewModel extends ViewModel {
         }
 
         userPreferences.saveDisplayName(inputs.displayName());
-        userPreferences.saveSignalingUrl(signalingResult.normalizedUrl());
+        userPreferences.saveSignalingUrl(signalingOutcome != null ? signalingOutcome.normalizedUrl() : null);
         userPreferences.saveStunUrl(stunResult != null ? stunResult.normalizedUrl() : null);
         userPreferences.saveTurnServer(
                 turnResult != null ? turnResult.normalizedUrl() : null,
@@ -308,11 +321,11 @@ public class SettingsViewModel extends ViewModel {
 
     @Nullable
     private String resolveSignalingError(
-            @Nullable String syntaxError, @Nullable SignalingServerValidator.ValidationResult result
+            @Nullable String syntaxError, @Nullable SignalingOutcome outcome
     ) {
         if (syntaxError != null) return syntaxError;
-        if (result == null || !result.compatible() || result.normalizedUrl() == null) {
-            return result != null ? result.errorMessage() : SignalingServerValidator.INVALID_URL_MESSAGE;
+        if (outcome == null || outcome.normalizedUrl() == null) {
+            return outcome != null ? outcome.errorMessage() : SignalingServerValidator.INVALID_URL_MESSAGE;
         }
         return null;
     }

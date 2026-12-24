@@ -5,6 +5,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.radicall.app.data.local.preferences.UserPreferences;
+import com.radicall.app.remote.validation.InvalidServerException;
 import com.radicall.app.remote.validation.SignalingServerValidator;
 
 import org.jetbrains.annotations.NotNull;
@@ -100,8 +101,10 @@ public class SignalingServerViewModel extends ViewModel {
     }
 
     private void validate(@Nullable String rawUrl, boolean persistAndComplete) {
-        if (SignalingServerValidator.normalizeUrl(rawUrl) == null) {
-            uiState.setValue(new UiState.Error(SignalingServerValidator.INVALID_URL_MESSAGE));
+        try {
+            SignalingServerValidator.normalizeUrl(rawUrl);
+        } catch (InvalidServerException e) {
+            uiState.setValue(new UiState.Error(e.getMessage()));
             return;
         }
         uiState.setValue(new UiState.Validating());
@@ -109,13 +112,15 @@ public class SignalingServerViewModel extends ViewModel {
     }
 
     private void performValidation(@Nullable String rawUrl, boolean persistAndComplete) {
-        var result = validator.validateServer(rawUrl);
-        if (!result.compatible() || result.normalizedUrl() == null) {
-            uiState.postValue(new UiState.Error(result.errorMessage()));
+        String normalizedUrl;
+        try {
+            normalizedUrl = validator.validateServer(rawUrl);
+        } catch (InvalidServerException e) {
+            uiState.postValue(new UiState.Error(e.getMessage()));
             return;
         }
         if (persistAndComplete) {
-            userPreferences.saveSignalingUrl(result.normalizedUrl());
+            userPreferences.saveSignalingUrl(normalizedUrl);
             uiState.postValue(new UiState.Verified(true));
         } else {
             uiState.postValue(new UiState.Verified(false));
