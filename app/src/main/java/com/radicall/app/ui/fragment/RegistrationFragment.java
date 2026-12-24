@@ -55,8 +55,10 @@ public class RegistrationFragment extends Fragment {
 
     private void restoreSavedDisplayName() {
         String savedName = viewModel.getSavedDisplayName();
-        if (savedName != null && binding.etDisplayName.getText() != null
-                && binding.etDisplayName.getText().length() == 0) {
+        if (savedName != null
+            && binding.etDisplayName.getText() != null
+            && binding.etDisplayName.getText().length() == 0
+        ) {
             binding.etDisplayName.setText(savedName);
         }
     }
@@ -83,9 +85,11 @@ public class RegistrationFragment extends Fragment {
     private void observeViewModel() {
         viewModel.validationError().observe(getViewLifecycleOwner(), this::renderValidationError);
         viewModel.isRegistered().observe(getViewLifecycleOwner(), done -> {
+
             if (Boolean.TRUE.equals(done)) {
                 viewModel.resetRegistrationEvent();
-                NavHostFragment.findNavController(this).navigate(R.id.action_registration_to_profile_photo);
+                NavHostFragment.findNavController(this)
+                        .navigate(R.id.action_registration_to_profile_photo);
             }
         });
     }
