@@ -5,6 +5,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.radicall.app.data.local.preferences.UserPreferences;
+import com.radicall.app.remote.validation.InvalidServerException;
 import com.radicall.app.remote.validation.TurnServerValidator;
 
 import org.jetbrains.annotations.NotNull;
@@ -101,23 +102,21 @@ public class TurnServerViewModel extends ViewModel {
             uiState.setValue(new UiState.Error(TurnServerValidator.EMPTY_URL_MESSAGE));
             return;
         }
-        if (TurnServerValidator.normalizeUrl(trimmed) == null) {
-            uiState.setValue(new UiState.Error(TurnServerValidator.INVALID_URL_MESSAGE));
-            return;
-        }
         uiState.setValue(new UiState.Testing());
         executor.execute(() -> {
-            var result = validator.probeServer(trimmed);
-            if (result.reachable()) {
+            try {
+                var result = validator.probeServer(trimmed);
                 uiState.postValue(new UiState.Reachable(result.latencyMs()));
-            } else {
-                uiState.postValue(new UiState.Error(result.errorMessage()));
+            } catch (InvalidServerException e) {
+                uiState.postValue(new UiState.Error(e.getMessage()));
             }
         });
     }
 
     public void saveAndContinue(
-            @Nullable String rawUrl, @Nullable String rawUsername, @Nullable String rawCredential
+            @Nullable String rawUrl,
+            @Nullable String rawUsername,
+            @Nullable String rawCredential
     ) {
         String trimmed = rawUrl != null ? rawUrl.trim() : "";
         if (trimmed.isEmpty()) {
@@ -125,21 +124,20 @@ public class TurnServerViewModel extends ViewModel {
             uiState.setValue(new UiState.Completed());
             return;
         }
-        String normalized = TurnServerValidator.normalizeUrl(trimmed);
-        if (normalized == null) {
-            uiState.setValue(new UiState.Error(TurnServerValidator.INVALID_URL_MESSAGE));
-            return;
-        }
         uiState.setValue(new UiState.Testing());
-        executor.execute(() -> probeAndSave(normalized, rawUsername, rawCredential));
+        executor.execute(() -> probeAndSave(trimmed, rawUsername, rawCredential));
     }
 
     private void probeAndSave(
-            @NotNull String normalizedUrl, @Nullable String rawUsername, @Nullable String rawCredential
+            @NotNull String rawUrl,
+            @Nullable String rawUsername,
+            @Nullable String rawCredential
     ) {
-        var result = validator.probeServer(normalizedUrl);
-        if (!result.reachable() || result.normalizedUrl() == null) {
-            uiState.postValue(new UiState.Error(result.errorMessage()));
+        TurnServerValidator.ProbeResult result;
+        try {
+            result = validator.probeServer(rawUrl);
+        } catch (InvalidServerException e) {
+            uiState.postValue(new UiState.Error(e.getMessage()));
             return;
         }
         userPreferences.saveTurnServer(result.normalizedUrl(), rawUsername, rawCredential);

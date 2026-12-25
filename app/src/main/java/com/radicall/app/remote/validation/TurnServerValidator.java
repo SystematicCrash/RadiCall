@@ -29,32 +29,27 @@ public class TurnServerValidator {
     private static final int DEFAULT_TURNS_PORT = 5349;
     private static final int PROBE_TIMEOUT_MS = 3_000;
 
-    public record ValidationResult(
-            boolean reachable,
-            @Nullable String normalizedUrl,
-            long latencyMs,
-            @Nullable String errorMessage
-    ) {
+    public record ProbeResult(@NotNull String normalizedUrl, long latencyMs) {
     }
 
     @Inject
     public TurnServerValidator() {
     }
 
-    @Nullable
+    @NotNull
     public static String normalizeUrl(@Nullable String rawUrl) {
-        if (rawUrl == null) return null;
+        if (rawUrl == null) throw new InvalidServerException(INVALID_URL_MESSAGE);
         String trimmed = rawUrl.trim();
-        if (trimmed.isEmpty()) return null;
+        if (trimmed.isEmpty()) throw new InvalidServerException(INVALID_URL_MESSAGE);
 
         String lower = trimmed.toLowerCase(Locale.ROOT);
         if (!lower.startsWith("turn:") && !lower.startsWith("turns:")) {
-            return null;
+            throw new InvalidServerException(INVALID_URL_MESSAGE);
         }
         String scheme = lower.startsWith("turns:") ? "turns" : "turn";
         String remainder = trimmed.substring(scheme.length() + 1).trim();
         if (remainder.isEmpty() || remainder.contains("/") || remainder.contains(" ")) {
-            return null;
+            throw new InvalidServerException(INVALID_URL_MESSAGE);
         }
 
         int queryIndex = remainder.indexOf('?');
@@ -64,26 +59,29 @@ public class TurnServerValidator {
         try {
             var uri = URI.create("http://" + hostPart);
             String host = uri.getHost();
-            if (host == null || host.isBlank()) return null;
+            if (host == null || host.isBlank()) throw new InvalidServerException(INVALID_URL_MESSAGE);
             int port = uri.getPort();
-            if (port != -1 && (port < 1 || port > 65535)) return null;
+            if (port != -1 && (port < 1 || port > 65535)) {
+                throw new InvalidServerException(INVALID_URL_MESSAGE);
+            }
             String normalizedHost = port != -1 ? host + ":" + port : host;
             return scheme + ":" + normalizedHost + queryPart;
-        } catch (IllegalArgumentException ignored) {
-            return null;
+        } catch (IllegalArgumentException e) {
+            throw new InvalidServerException(INVALID_URL_MESSAGE, e);
         }
     }
 
+    /**
+     * Probes the TURN server endpoint and returns the normalized URL and connection latency in
+     * milliseconds, throwing {@link InvalidServerException} if empty, invalid, or unreachable.
+     */
     @NotNull
-    public ValidationResult probeServer(@Nullable String rawUrl) {
+    public ProbeResult probeServer(@Nullable String rawUrl) {
         String trimmed = rawUrl != null ? rawUrl.trim() : "";
         if (trimmed.isEmpty()) {
-            return new ValidationResult(false, null, 0L, EMPTY_URL_MESSAGE);
+            throw new InvalidServerException(EMPTY_URL_MESSAGE);
         }
         String normalized = normalizeUrl(trimmed);
-        if (normalized == null) {
-            return new ValidationResult(false, null, 0L, INVALID_URL_MESSAGE);
-        }
 
         boolean isTls = normalized.startsWith("turns:");
         String remainder = normalized.substring(normalized.indexOf(':') + 1);
@@ -98,9 +96,9 @@ public class TurnServerValidator {
         try (var socket = new Socket()) {
             socket.connect(new InetSocketAddress(host, port), PROBE_TIMEOUT_MS);
             long latencyMs = Math.max(1L, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos));
-            return new ValidationResult(true, normalized, latencyMs, null);
+            return new ProbeResult(normalized, latencyMs);
         } catch (IOException ex) {
-            return new ValidationResult(false, normalized, 0L, "Could not reach TURN relay server.");
+            throw new InvalidServerException("Could not reach TURN relay server.", ex);
         }
     }
 }

@@ -104,10 +104,10 @@ public class TurnServerFragment extends BaseFragment<FragmentTurnServerBinding, 
         binding.btnTestTurn.setEnabled(!isTesting);
         binding.btnSkip.setEnabled(!isTesting);
 
-        TransitionManager.beginDelayedTransition((ViewGroup) binding.getRoot());
+        TransitionManager.beginDelayedTransition(binding.getRoot());
 
         if (state instanceof TurnServerViewModel.UiState.Error error) {
-            renderErrorState(error);
+            binding.tilTurnUrl.setError(error.message());
             return;
         }
 
@@ -121,11 +121,6 @@ public class TurnServerFragment extends BaseFragment<FragmentTurnServerBinding, 
         } else {
             resetHelperText();
         }
-    }
-
-    private void renderErrorState(@NonNull TurnServerViewModel.UiState.Error error) {
-        binding.tilTurnUrl.setError(error.message());
-        resetHelperText();
     }
 
     private void renderTestingState() {

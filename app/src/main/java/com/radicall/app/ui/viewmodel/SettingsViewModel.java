@@ -234,10 +234,15 @@ public class SettingsViewModel extends ViewModel {
         }
 
         var trimmedTurn = trimOrEmpty(rawTurnUrl);
-        var normalizedTurn = trimmedTurn.isEmpty() ? null : TurnServerValidator.normalizeUrl(trimmedTurn);
-        var turnSyntaxError = syntaxErrorIfInvalid(
-                trimmedTurn, normalizedTurn, TurnServerValidator.INVALID_URL_MESSAGE
-        );
+        String normalizedTurn = null;
+        String turnSyntaxError = null;
+        if (!trimmedTurn.isEmpty()) {
+            try {
+                normalizedTurn = TurnServerValidator.normalizeUrl(trimmedTurn);
+            } catch (InvalidServerException e) {
+                turnSyntaxError = e.getMessage();
+            }
+        }
 
         return new ParsedInputs(
                 trimmedName,
@@ -296,23 +301,30 @@ public class SettingsViewModel extends ViewModel {
         }, executor);
     }
 
-    private CompletableFuture<TurnServerValidator.ValidationResult> validateTurnAsync(ParsedInputs inputs) {
+    private CompletableFuture<String> validateTurnAsync(ParsedInputs inputs) {
         var normalizedTurn = inputs.normalizedTurn();
         if (normalizedTurn == null) {
             return CompletableFuture.completedFuture(null);
         }
-        return CompletableFuture.supplyAsync(() -> turnValidator.probeServer(normalizedTurn), executor);
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                turnValidator.probeServer(normalizedTurn);
+                return null;
+            } catch (InvalidServerException e) {
+                return e.getMessage();
+            }
+        }, executor);
     }
 
     private void onValidationComplete(
             ParsedInputs inputs,
             @Nullable SignalingOutcome signalingOutcome,
             @Nullable String stunError,
-            @Nullable TurnServerValidator.ValidationResult turnResult
+            @Nullable String turnError
     ) {
         var sigErr = resolveSignalingError(inputs.signalingSyntaxError(), signalingOutcome);
         var stunErr = inputs.stunSyntaxError() != null ? inputs.stunSyntaxError() : stunError;
-        var turnErr = resolveTurnError(inputs, turnResult);
+        var turnErr = inputs.turnSyntaxError() != null ? inputs.turnSyntaxError() : turnError;
 
         var errors = new SaveState.ValidationErrors(inputs.nameEmpty(), sigErr, stunErr, turnErr);
         if (errors.hasAnyError()) {
@@ -324,7 +336,7 @@ public class SettingsViewModel extends ViewModel {
         userPreferences.saveSignalingUrl(signalingOutcome != null ? signalingOutcome.normalizedUrl() : null);
         userPreferences.saveStunUrl(inputs.normalizedStun());
         userPreferences.saveTurnServer(
-                turnResult != null ? turnResult.normalizedUrl() : null,
+                inputs.normalizedTurn(),
                 inputs.turnUsername(),
                 inputs.turnCredential()
         );
@@ -338,18 +350,6 @@ public class SettingsViewModel extends ViewModel {
         if (syntaxError != null) return syntaxError;
         if (outcome == null || outcome.normalizedUrl() == null) {
             return outcome != null ? outcome.errorMessage() : SignalingServerValidator.INVALID_URL_MESSAGE;
-        }
-        return null;
-    }
-
-    @Nullable
-    private String resolveTurnError(
-            ParsedInputs inputs, @Nullable TurnServerValidator.ValidationResult result
-    ) {
-        if (inputs.turnSyntaxError() != null) return inputs.turnSyntaxError();
-        if (inputs.normalizedTurn() == null) return null;
-        if (result == null || !result.reachable() || result.normalizedUrl() == null) {
-            return result != null ? result.errorMessage() : TurnServerValidator.INVALID_URL_MESSAGE;
         }
         return null;
     }

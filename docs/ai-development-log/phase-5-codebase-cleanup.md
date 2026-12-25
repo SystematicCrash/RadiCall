@@ -43,3 +43,17 @@ Related Issue: `#5` — *Codebase refactoring and cleanup*
 > - Updated `SignalingServerViewModel`, `SettingsViewModel`, and `SignalingServerValidatorTest` to handle `ServerInvalidException`. Verified `./gradlew testDebugUnitTest --offline` passed.
 
 **Resulting Commit:** `128df04` — `refactor(validation): throw ServerInvalidException from SignalingServerValidator`
+
+---
+
+### Entry 4 — Throw `InvalidServerException` from `StunServerValidator` & Remove Redundant Normalization
+
+> [!NOTE] **Developer Prompt**
+> Resolve the `TODO` items in `StunServerValidator`, `SignalingServerViewModel`, and `StunServerViewModel` by throwing `InvalidServerException` instead of returning `ValidationResult` or `null`, and by eliminating redundant `normalizeUrl(...)` calls before `validateServer(...)` / `probeServer(...)`. Then commit all changes.
+
+> [!TIP] **Agent Response**
+> - Removed `StunServerValidator.ValidationResult`, updated `normalizeUrl(...)` to return `@NotNull String` (throwing `InvalidServerException` on invalid input), and updated `probeServer(...)` to return `ProbeResult(normalizedUrl, latencyMs)` (throwing `InvalidServerException` on invalid or unreachable responses) so `normalizeUrl(...)` runs only once.
+> - Updated `StunServerViewModel` (`testStunServer`, `saveAndContinue`, `probeAndSave`), `SignalingServerViewModel` (`validate`), and `SettingsViewModel` (`parseInputs`, `validateStunAsync`) to catch `InvalidServerException` and removed all redundant pre-validation `normalizeUrl(...)` calls.
+> - Verified `./gradlew testDebugUnitTest --offline` passed.
+
+**Resulting Commit:** `c01e77a` — `refactor(validation): use InvalidServerException in StunServerValidator and remove redundant normalization`
