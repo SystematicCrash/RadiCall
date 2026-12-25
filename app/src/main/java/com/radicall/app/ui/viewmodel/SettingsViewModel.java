@@ -223,10 +223,15 @@ public class SettingsViewModel extends ViewModel {
         }
 
         var trimmedStun = trimOrEmpty(rawStunUrl);
-        var normalizedStun = trimmedStun.isEmpty() ? null : StunServerValidator.normalizeUrl(trimmedStun);
-        var stunSyntaxError = syntaxErrorIfInvalid(
-                trimmedStun, normalizedStun, StunServerValidator.INVALID_URL_MESSAGE
-        );
+        String normalizedStun = null;
+        String stunSyntaxError = null;
+        if (!trimmedStun.isEmpty()) {
+            try {
+                normalizedStun = StunServerValidator.normalizeUrl(trimmedStun);
+            } catch (InvalidServerException e) {
+                stunSyntaxError = e.getMessage();
+            }
+        }
 
         var trimmedTurn = trimOrEmpty(rawTurnUrl);
         var normalizedTurn = trimmedTurn.isEmpty() ? null : TurnServerValidator.normalizeUrl(trimmedTurn);
@@ -276,12 +281,19 @@ public class SettingsViewModel extends ViewModel {
         }, executor);
     }
 
-    private CompletableFuture<StunServerValidator.ValidationResult> validateStunAsync(ParsedInputs inputs) {
+    private CompletableFuture<String> validateStunAsync(ParsedInputs inputs) {
         var normalizedStun = inputs.normalizedStun();
         if (normalizedStun == null) {
             return CompletableFuture.completedFuture(null);
         }
-        return CompletableFuture.supplyAsync(() -> stunValidator.probeServer(normalizedStun), executor);
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                stunValidator.probeServer(normalizedStun);
+                return null;
+            } catch (InvalidServerException e) {
+                return e.getMessage();
+            }
+        }, executor);
     }
 
     private CompletableFuture<TurnServerValidator.ValidationResult> validateTurnAsync(ParsedInputs inputs) {
@@ -295,11 +307,11 @@ public class SettingsViewModel extends ViewModel {
     private void onValidationComplete(
             ParsedInputs inputs,
             @Nullable SignalingOutcome signalingOutcome,
-            @Nullable StunServerValidator.ValidationResult stunResult,
+            @Nullable String stunError,
             @Nullable TurnServerValidator.ValidationResult turnResult
     ) {
         var sigErr = resolveSignalingError(inputs.signalingSyntaxError(), signalingOutcome);
-        var stunErr = resolveStunError(inputs, stunResult);
+        var stunErr = inputs.stunSyntaxError() != null ? inputs.stunSyntaxError() : stunError;
         var turnErr = resolveTurnError(inputs, turnResult);
 
         var errors = new SaveState.ValidationErrors(inputs.nameEmpty(), sigErr, stunErr, turnErr);
@@ -310,7 +322,7 @@ public class SettingsViewModel extends ViewModel {
 
         userPreferences.saveDisplayName(inputs.displayName());
         userPreferences.saveSignalingUrl(signalingOutcome != null ? signalingOutcome.normalizedUrl() : null);
-        userPreferences.saveStunUrl(stunResult != null ? stunResult.normalizedUrl() : null);
+        userPreferences.saveStunUrl(inputs.normalizedStun());
         userPreferences.saveTurnServer(
                 turnResult != null ? turnResult.normalizedUrl() : null,
                 inputs.turnUsername(),
@@ -326,18 +338,6 @@ public class SettingsViewModel extends ViewModel {
         if (syntaxError != null) return syntaxError;
         if (outcome == null || outcome.normalizedUrl() == null) {
             return outcome != null ? outcome.errorMessage() : SignalingServerValidator.INVALID_URL_MESSAGE;
-        }
-        return null;
-    }
-
-    @Nullable
-    private String resolveStunError(
-            ParsedInputs inputs, @Nullable StunServerValidator.ValidationResult result
-    ) {
-        if (inputs.stunSyntaxError() != null) return inputs.stunSyntaxError();
-        if (inputs.normalizedStun() == null) return null;
-        if (result == null || !result.reachable() || result.normalizedUrl() == null) {
-            return result != null ? result.errorMessage() : StunServerValidator.INVALID_URL_MESSAGE;
         }
         return null;
     }

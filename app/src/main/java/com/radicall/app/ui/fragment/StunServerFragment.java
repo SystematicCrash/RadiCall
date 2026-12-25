@@ -91,7 +91,7 @@ public class StunServerFragment extends BaseFragment<FragmentStunServerBinding, 
         TransitionManager.beginDelayedTransition(binding.getRoot());
 
         if (state instanceof StunServerViewModel.UiState.Error error) {
-            renderErrorState(error);
+            binding.tilStunUrl.setError(error.message());
             return;
         }
 
@@ -105,11 +105,6 @@ public class StunServerFragment extends BaseFragment<FragmentStunServerBinding, 
         } else {
             resetHelperText();
         }
-    }
-
-    private void renderErrorState(@NonNull StunServerViewModel.UiState.Error error) {
-        binding.tilStunUrl.setError(error.message());
-        resetHelperText();
     }
 
     private void renderTestingState() {

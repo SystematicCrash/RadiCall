@@ -32,55 +32,56 @@ public class StunServerValidator {
     private static final byte[] MAGIC_COOKIE = new byte[]{0x21, 0x12, (byte) 0xA4, 0x42};
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    public record ValidationResult(
-            boolean reachable,
-            @Nullable String normalizedUrl,
-            long latencyMs,
-            @Nullable String errorMessage
-    ) {
-    }
-
     @Inject
     public StunServerValidator() {
     }
 
-    @Nullable
+    @NotNull
     public static String normalizeUrl(@Nullable String rawUrl) {
-        if (rawUrl == null) return null;
+        if (rawUrl == null) throw new InvalidServerException(INVALID_URL_MESSAGE);
         String trimmed = rawUrl.trim();
-        if (trimmed.isEmpty()) return null;
+        if (trimmed.isEmpty()) throw new InvalidServerException(INVALID_URL_MESSAGE);
 
         String lower = trimmed.toLowerCase(Locale.ROOT);
         if (!lower.startsWith("stun:") && !lower.startsWith("stuns:")) {
-            return null;
+            throw new InvalidServerException(INVALID_URL_MESSAGE);
         }
         String scheme = lower.startsWith("stuns:") ? "stuns" : "stun";
         String remainder = trimmed.substring(scheme.length() + 1).trim();
         if (remainder.isEmpty() || remainder.contains("/") || remainder.contains(" ")) {
-            return null;
+            throw new InvalidServerException(INVALID_URL_MESSAGE);
         }
 
         try {
             var uri = URI.create("http://" + remainder);
             String host = uri.getHost();
-            if (host == null || host.isBlank()) return null;
+            if (host == null || host.isBlank()) throw new InvalidServerException(INVALID_URL_MESSAGE);
             int port = uri.getPort();
-            if (port != -1 && (port < 1 || port > 65535)) return null;
-            return port != -1 ? scheme + ":" + host + ":" + port : scheme + ":" + host;
-        } catch (IllegalArgumentException ignored) {
-            return null;
+            if (port != -1 && (port < 1 || port > 65535)) {
+                throw new InvalidServerException(INVALID_URL_MESSAGE);
+            }
+            return port != -1
+                    ? (scheme + ":" + host + ":" + port)
+                    : (scheme + ":" + host);
+        } catch (IllegalArgumentException e) {
+            throw new InvalidServerException(INVALID_URL_MESSAGE, e);
         }
     }
 
+    public record ProbeResult(@NotNull String normalizedUrl, long latencyMs) {
+    }
+
+    /**
+     * Probes the STUN server with a UDP Binding Request and returns the normalized URL and
+     * round-trip latency in milliseconds, throwing {@link InvalidServerException} if invalid or
+     * unreachable.
+     */
     @NotNull
-    public ValidationResult probeServer(@Nullable String rawUrl) {
+    public ProbeResult probeServer(@Nullable String rawUrl) {
         String effectiveInput = (rawUrl == null || rawUrl.trim().isEmpty())
                 ? DEFAULT_STUN_URL
                 : rawUrl.trim();
         String normalized = normalizeUrl(effectiveInput);
-        if (normalized == null) {
-            return new ValidationResult(false, null, 0L, INVALID_URL_MESSAGE);
-        }
 
         String remainder = normalized.substring(normalized.indexOf(':') + 1);
         var uri = URI.create("http://" + remainder);
@@ -91,19 +92,19 @@ public class StunServerValidator {
         try (var socket = new DatagramSocket()) {
             socket.setSoTimeout(PROBE_TIMEOUT_MS);
             var address = InetAddress.getByName(host);
-            byte[] request = buildBindingRequest();
-            socket.send(new DatagramPacket(request, request.length, new InetSocketAddress(address, port)));
+            byte[] payload = buildBindingRequest();
+            socket.send(new DatagramPacket(payload, payload.length, new InetSocketAddress(address, port)));
 
             byte[] buffer = new byte[128];
             var response = new DatagramPacket(buffer, buffer.length);
             socket.receive(response);
             long latencyMs = Math.max(1L, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos));
             if (response.getLength() >= 20 && buffer[0] == 0x01 && buffer[1] == 0x01) {
-                return new ValidationResult(true, normalized, latencyMs, null);
+                return new ProbeResult(normalized, latencyMs);
             }
-            return new ValidationResult(false, normalized, 0L, "Server did not send a valid STUN response.");
+            throw new InvalidServerException("Server did not send a valid STUN response.");
         } catch (IOException ex) {
-            return new ValidationResult(false, normalized, 0L, "Could not reach STUN server.");
+            throw new InvalidServerException("Could not reach STUN server.", ex);
         }
     }
 

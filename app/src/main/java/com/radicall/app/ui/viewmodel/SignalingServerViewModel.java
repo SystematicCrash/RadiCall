@@ -101,12 +101,6 @@ public class SignalingServerViewModel extends ViewModel {
     }
 
     private void validate(@Nullable String rawUrl, boolean persistAndComplete) {
-        try {
-            SignalingServerValidator.normalizeUrl(rawUrl);
-        } catch (InvalidServerException e) {
-            uiState.setValue(new UiState.Error(e.getMessage()));
-            return;
-        }
         uiState.setValue(new UiState.Validating());
         executor.execute(() -> performValidation(rawUrl, persistAndComplete));
     }
