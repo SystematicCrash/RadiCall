@@ -136,4 +136,8 @@
     <color name="orchid_dark_outline_variant">#3D4542</color>
 
     <color name="status_success">#15803D</color>
+    <color name="call_control_active_bg">#FB2576</color>
+    <color name="call_control_active_fg">#14052E</color>
+    <color name="call_control_inactive_bg">#3F0071</color>
+    <color name="call_control_inactive_fg">#F8FAFC</color>
 </resources>

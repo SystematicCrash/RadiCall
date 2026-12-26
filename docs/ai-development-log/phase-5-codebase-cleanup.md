@@ -181,3 +181,17 @@ Related Issue: `#5` — *Codebase refactoring and cleanup*
 > - Verified `./gradlew testDebugUnitTest --offline` and `./gradlew compileDebugJavaWithJavac --offline` passed.
 
 **Resulting Commit:** `bf2c8d4` — `refactor(incoming-call): extract permission/listener helpers and disableActions()`
+
+---
+
+### Entry 13 — Align Settings Theme View IDs & Comments
+
+> [!NOTE] **Developer Prompt**
+> Check whether the Settings theme item names and texts match the actual themes, fix mismatches, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Renamed outdated `Cyberpunk`, `Crimson`, and `Arctic` view IDs in `fragment_settings.xml` and all 12 binding references in `SettingsFragment.java` to `Nordic`, `Ocean`, and `Orchid` to match `UserPreferences` / `ThemeManager`.
+> - Updated XML comments to `Twilight Berry`, `Crimson Obsidian`, and `Emerald Night`, and verified the displayed strings in `strings.xml` already match the actual palette colors in `colors.xml`.
+> - Verified `./gradlew compileDebugJavaWithJavac --offline` passed.
+
+**Resulting Commit:** `5b30d30` — `refactor(settings): align theme card view IDs and comments with UserPreferences`
