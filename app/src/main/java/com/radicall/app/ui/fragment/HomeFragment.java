@@ -1,6 +1,5 @@
 package com.radicall.app.ui.fragment;
 
-import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -58,7 +57,7 @@ public class HomeFragment extends BaseFragment<FragmentHomeBinding, HomeViewMode
     @Override
     protected void setupViews() {
         setupUserList();
-        viewModel.startSession(getString(R.string.signaling_server_url));
+        viewModel.startSession();
     }
 
     @Override
@@ -72,7 +71,6 @@ public class HomeFragment extends BaseFragment<FragmentHomeBinding, HomeViewMode
         adapter = new UserDirectoryAdapter(this::onCallUserClicked);
         binding.rvUsers.setAdapter(adapter);
         binding.rvUsers.setItemAnimator(new SmoothItemAnimator());
-
         binding.swipeRefresh.setColorSchemeColors(
                 MaterialColors.getColor(binding.swipeRefresh, androidx.appcompat.R.attr.colorPrimary)
         );
@@ -85,19 +83,20 @@ public class HomeFragment extends BaseFragment<FragmentHomeBinding, HomeViewMode
     @Override
     protected void observeViewModel() {
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
-        viewModel.connectionError().observe(getViewLifecycleOwner(), failed -> {
-            if (Boolean.TRUE.equals(failed)) {
-                binding.swipeRefresh.setRefreshing(false);
-                viewModel.resetConnectionError();
-                activeSnackbar = ServerSnackbar.show(
-                        binding.getRoot(),
-                        requireActivity().findViewById(R.id.bottomNavigation),
-                        getString(R.string.error_server_connection_failed),
-                        viewModel.getServerUrl(),
-                        viewModel::refresh
-                );
-            }
-        });
+        viewModel.hasConnectionError().observe(getViewLifecycleOwner(), this::onConnectionErrorChanged);
+    }
+
+    private void onConnectionErrorChanged(@Nullable Boolean hasError) {
+        if (!Boolean.TRUE.equals(hasError)) return;
+        binding.swipeRefresh.setRefreshing(false);
+        viewModel.resetConnectionError();
+        activeSnackbar = ServerSnackbar.show(
+                binding.getRoot(),
+                requireActivity().findViewById(R.id.bottomNavigation),
+                getString(R.string.error_server_connection_failed),
+                viewModel.getServerUrl(),
+                viewModel::refresh
+        );
     }
 
     @Override
@@ -132,16 +131,24 @@ public class HomeFragment extends BaseFragment<FragmentHomeBinding, HomeViewMode
                 getString(R.string.home_available_count_format, state.availableCount())
         );
         boolean isEmpty = state.users().isEmpty();
+        boolean delayEmptyState = shouldDelayEmptyState(isEmpty);
+        adapter.submitList(state.users());
+        updateEmptyState(isEmpty, delayEmptyState);
+    }
+
+    private boolean shouldDelayEmptyState(boolean isEmpty) {
+        return isEmpty && binding.rvUsers.getVisibility() == View.VISIBLE && adapter.getItemCount() > 0;
+    }
+
+    private void updateEmptyState(boolean isEmpty, boolean delayEmptyState) {
         binding.rvUsers.removeCallbacks(showEmptyStateRunnable);
         binding.emptyState.animate().cancel();
-        if (isEmpty && binding.rvUsers.getVisibility() == View.VISIBLE && adapter.getItemCount() > 0) {
-            adapter.submitList(state.users());
+        if (delayEmptyState) {
             binding.rvUsers.postDelayed(showEmptyStateRunnable, EMPTY_STATE_DELAY_MS);
-        } else {
-            adapter.submitList(state.users());
-            binding.emptyState.setAlpha(1f);
-            binding.emptyState.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
-            binding.rvUsers.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+            return;
         }
+        binding.emptyState.setAlpha(1f);
+        binding.emptyState.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+        binding.rvUsers.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
     }
 }

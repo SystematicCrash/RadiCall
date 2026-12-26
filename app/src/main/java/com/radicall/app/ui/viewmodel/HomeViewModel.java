@@ -47,7 +47,7 @@ public class HomeViewModel extends ViewModel {
     private final SocketIoClient socketIoClient;
     private final ExecutorService executor;
     private final MutableLiveData<UiState> uiState = new MutableLiveData<>(new UiState(List.of(), 0));
-    private final MutableLiveData<Boolean> connectionError = new MutableLiveData<>(false);
+    private final MutableLiveData<Boolean> hasConnectionError = new MutableLiveData<>(false);
     private final AtomicBoolean connectionErrorShown = new AtomicBoolean(false);
 
     private volatile List<User> allUsers = List.of();
@@ -109,8 +109,8 @@ public class HomeViewModel extends ViewModel {
     }
 
     @NotNull
-    public LiveData<Boolean> connectionError() {
-        return connectionError;
+    public LiveData<Boolean> hasConnectionError() {
+        return hasConnectionError;
     }
 
     @Nullable
@@ -118,31 +118,20 @@ public class HomeViewModel extends ViewModel {
         return serverUrl;
     }
     public void resetConnectionError() {
-        if (Boolean.TRUE.equals(connectionError.getValue())) connectionError.setValue(false);
+        if (Boolean.TRUE.equals(hasConnectionError.getValue())) hasConnectionError.setValue(false);
     }
 
-    @NotNull
-    public String getSelfDisplayName() {
-        String name = userPreferences.getDisplayName();
-        return name != null ? name : "";
-    }
-
-    @Nullable
-    public String getSelfImage() {
-        return userPreferences.getUserImage();
-    }
-
-    public void startSession(@NotNull String fallbackServerUrl) {
-        Objects.requireNonNull(fallbackServerUrl, "fallbackServerUrl must not be null");
+    public void startSession() {
         if (executor.isShutdown()) return;
         String configuredUrl = userPreferences.getSignalingUrl();
-        this.serverUrl = configuredUrl != null ? configuredUrl : fallbackServerUrl;
+        if (configuredUrl == null) return;
+        this.serverUrl = configuredUrl;
         executor.execute(() -> {
             if (!socketIoClient.isConnected()) {
                 userRepository.markAllOffline();
             }
             updateAllUsers(userRepository.getAllUsers());
-            connectAndRegister(this.serverUrl);
+            connectAndRegister(configuredUrl);
         });
     }
 
@@ -162,7 +151,7 @@ public class HomeViewModel extends ViewModel {
 
     public void setSearchQuery(@Nullable String rawQuery) {
         searchQuery = rawQuery != null ? rawQuery.trim().toLowerCase(Locale.ROOT) : "";
-        publishFilteredState();
+        uiState.postValue(buildUiState(allUsers, searchQuery));
     }
 
     @Override
@@ -175,7 +164,7 @@ public class HomeViewModel extends ViewModel {
 
     private void emitConnectionError() {
         if (connectionErrorShown.compareAndSet(false, true)) {
-            connectionError.postValue(true);
+            hasConnectionError.postValue(true);
         }
     }
 
@@ -193,15 +182,11 @@ public class HomeViewModel extends ViewModel {
 
     private void updateAllUsers(@NotNull List<User> users) {
         allUsers = filterAndSort(users, userPreferences.getUserId());
-        publishFilteredState();
-    }
-
-    private void publishFilteredState() {
         uiState.postValue(buildUiState(allUsers, searchQuery));
     }
 
     @NotNull
-    static List<User> filterAndSort(@NotNull List<User> users, @Nullable UUID selfId) {
+    List<User> filterAndSort(@NotNull List<User> users, @Nullable UUID selfId) {
         return users.stream()
                 .filter(user -> !user.userId().equals(selfId))
                 .sorted(Comparator.comparing(User::online).reversed()
@@ -210,7 +195,7 @@ public class HomeViewModel extends ViewModel {
     }
 
     @NotNull
-    static UiState buildUiState(@NotNull List<User> sortedUsers, @Nullable String rawQuery) {
+    UiState buildUiState(@NotNull List<User> sortedUsers, @Nullable String rawQuery) {
         String query = rawQuery != null ? rawQuery.trim().toLowerCase(Locale.ROOT) : "";
         List<User> filtered = query.isEmpty()
                 ? sortedUsers
