@@ -32,16 +32,13 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * RecyclerView adapter rendering call history rows with direction, timestamp, duration/outcome,
  * and quick video call-back action.
  */
 public class RecentsAdapter extends ListAdapter<CallHistoryItem, RecentsAdapter.CallHistoryViewHolder> {
-
-    public interface OnCallBackListener {
-        void onCallBackClicked(@NotNull CallHistoryItem item);
-    }
 
     private static final DiffUtil.ItemCallback<CallHistoryItem> DIFF_CALLBACK =
             new DiffUtil.ItemCallback<>() {
@@ -56,9 +53,9 @@ public class RecentsAdapter extends ListAdapter<CallHistoryItem, RecentsAdapter.
                 }
             };
 
-    private final OnCallBackListener onCallBackListener;
+    private final Consumer<CallHistoryItem> onCallBackListener;
 
-    public RecentsAdapter(@NotNull OnCallBackListener onCallBackListener) {
+    public RecentsAdapter(@NotNull Consumer<CallHistoryItem> onCallBackListener) {
         super(DIFF_CALLBACK);
         this.onCallBackListener = Objects.requireNonNull(
                 onCallBackListener, "onCallBackListener must not be null"
@@ -88,7 +85,7 @@ public class RecentsAdapter extends ListAdapter<CallHistoryItem, RecentsAdapter.
             this.binding = binding;
         }
 
-        void bind(@NotNull CallHistoryItem item, @NotNull OnCallBackListener listener) {
+        void bind(@NotNull CallHistoryItem item, @NotNull Consumer<CallHistoryItem> listener) {
             var context = binding.getRoot().getContext();
             binding.tvPeerName.setText(item.peerName());
             bindAvatar(context, item);
@@ -153,7 +150,7 @@ public class RecentsAdapter extends ListAdapter<CallHistoryItem, RecentsAdapter.
         private void bindCallBackButton(
                 @NonNull Context context,
                 @NotNull CallHistoryItem item,
-                @NotNull OnCallBackListener listener
+                @NotNull Consumer<CallHistoryItem> listener
         ) {
             int bgAttr = item.missed()
                     ? androidx.appcompat.R.attr.colorPrimary
@@ -168,7 +165,7 @@ public class RecentsAdapter extends ListAdapter<CallHistoryItem, RecentsAdapter.
             binding.btnCallBack.setContentDescription(
                     context.getString(R.string.recents_call_back_cd, item.peerName())
             );
-            binding.btnCallBack.setOnClickListener(v -> listener.onCallBackClicked(item));
+            binding.btnCallBack.setOnClickListener(v -> listener.accept(item));
         }
 
         @NotNull
@@ -189,9 +186,6 @@ public class RecentsAdapter extends ListAdapter<CallHistoryItem, RecentsAdapter.
             if (session.state() == CallState.RINGING) {
                 return context.getString(R.string.recents_status_ringing);
             }
-            if (session.state() == CallState.ACCEPTED) {
-                return context.getString(R.string.recents_status_active);
-            }
             if (session.acceptedAtMillis() != null && session.endedAtMillis() != null) {
                 long totalSeconds = Math.max(
                         0L, (session.endedAtMillis() - session.acceptedAtMillis()) / 1000L
@@ -199,6 +193,9 @@ public class RecentsAdapter extends ListAdapter<CallHistoryItem, RecentsAdapter.
                 long minutes = totalSeconds / 60L;
                 long seconds = totalSeconds % 60L;
                 return context.getString(R.string.recents_duration_format, minutes, seconds);
+            }
+            if (session.state() == CallState.ACCEPTED) {
+                return context.getString(R.string.recents_status_active);
             }
             if (session.outcome() == CallOutcome.CANCELED) {
                 return context.getString(R.string.recents_status_canceled);

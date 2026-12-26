@@ -195,3 +195,18 @@ Related Issue: `#5` — *Codebase refactoring and cleanup*
 > - Verified `./gradlew compileDebugJavaWithJavac --offline` passed.
 
 **Resulting Commit:** `5b30d30` — `refactor(settings): align theme card view IDs and comments with UserPreferences`
+
+---
+
+### Entry 14 — Refactor `OutgoingCallFragment` & `OutgoingCallViewModel`
+
+> [!NOTE] **Developer Prompt**
+> Resolve all `TODO` items in `OutgoingCallFragment` and `OutgoingCallViewModel`, then commit the changes.
+
+> [!TIP] **Agent Response**
+> - Moved the 4 hardcoded call control toggle colors from `OutgoingCallFragment` into `colors.xml` (`call_control_active_bg`, `call_control_active_fg`, `call_control_inactive_bg`, `call_control_inactive_fg`).
+> - In `OutgoingCallFragment`, extracted `onPermissionsGranted()` and `getMissingPermissions()`, renamed `requestPermissionsAndStartCall(UUID)` to `startCall(UUID)`, and included the developer's simplification of `observeConnectionError()` to an `onConnectionError(Boolean)` method reference.
+> - In `OutgoingCallViewModel`, replaced `implements CallRemoteService.Listener` with a private `callListener` field and replaced `final long[] elapsed = {0L}` with `AtomicLong`.
+> - Verified `./gradlew testDebugUnitTest --offline` passed.
+
+**Resulting Commit:** `9075dc8` — `refactor(outgoing-call): extract helpers, move toggle colors to resources, and use AtomicLong`
