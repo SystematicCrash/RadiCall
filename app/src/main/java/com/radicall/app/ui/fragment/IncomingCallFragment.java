@@ -56,14 +56,16 @@ public class IncomingCallFragment extends BaseFragment<FragmentIncomingCallBindi
     private Boolean pendingAcceptAudioOnly;
     private final ActivityResultLauncher<String[]> permissionLauncher = registerForActivityResult(
             new ActivityResultContracts.RequestMultiplePermissions(),
-            results -> {
-                Boolean audioOnly = pendingAcceptAudioOnly;
-                pendingAcceptAudioOnly = null;
-                if (audioOnly != null) {
-                    viewModel.acceptCall(audioOnly);
-                }
-            }
+            results -> onPermissionsGranted()
     );
+
+    private void onPermissionsGranted() {
+        Boolean audioOnly = pendingAcceptAudioOnly;
+        pendingAcceptAudioOnly = null;
+        if (audioOnly != null) {
+            viewModel.acceptCall(audioOnly);
+        }
+    }
 
     @NonNull
     public static Bundle createArgs(
@@ -118,8 +120,8 @@ public class IncomingCallFragment extends BaseFragment<FragmentIncomingCallBindi
     protected void setupListeners() {
         if (callId == null || callerId == null) return;
         binding.btnDecline.setOnClickListener(v -> viewModel.declineCall());
-        binding.btnAccept.setOnClickListener(v -> requestPermissionsAndAccept(mediaType == MediaType.AUDIO));
-        binding.btnAudioOnly.setOnClickListener(v -> requestPermissionsAndAccept(true));
+        binding.btnAccept.setOnClickListener(v -> acceptCall(mediaType == MediaType.AUDIO));
+        binding.btnAudioOnly.setOnClickListener(v -> acceptCall(true));
     }
 
     @Override
@@ -147,7 +149,18 @@ public class IncomingCallFragment extends BaseFragment<FragmentIncomingCallBindi
         return true;
     }
 
-    private void requestPermissionsAndAccept(boolean audioOnly) {
+    private void acceptCall(boolean audioOnly) {
+        var needed = getMissingPermissions(audioOnly);
+        if (needed.isEmpty()) {
+            viewModel.acceptCall(audioOnly);
+            return;
+        }
+        pendingAcceptAudioOnly = audioOnly;
+        permissionLauncher.launch(needed.toArray(new String[0]));
+    }
+
+    @NonNull
+    private List<String> getMissingPermissions(boolean audioOnly) {
         var needed = new ArrayList<String>();
         if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -157,12 +170,7 @@ public class IncomingCallFragment extends BaseFragment<FragmentIncomingCallBindi
                 != PackageManager.PERMISSION_GRANTED) {
             needed.add(Manifest.permission.CAMERA);
         }
-        if (needed.isEmpty()) {
-            viewModel.acceptCall(audioOnly);
-            return;
-        }
-        pendingAcceptAudioOnly = audioOnly;
-        permissionLauncher.launch(needed.toArray(new String[0]));
+        return needed;
     }
 
     private void renderUiState(@NonNull IncomingCallViewModel.UiState state) {
@@ -198,7 +206,7 @@ public class IncomingCallFragment extends BaseFragment<FragmentIncomingCallBindi
 
     private void renderConnectingStage(@NonNull Stage.Connecting connecting) {
         tonePlayer.stop();
-        setActionsEnabled(false);
+        disableActions();
         binding.tvCallBadge.setText(connecting.audioOnly()
                 ? R.string.incoming_call_connecting_audio
                 : R.string.incoming_call_connecting_video);
@@ -208,7 +216,9 @@ public class IncomingCallFragment extends BaseFragment<FragmentIncomingCallBindi
     }
 
     private void renderAcceptedStage(
-            @NonNull Stage.Accepted accepted, @NonNull String callerName, @Nullable String callerImage
+            @NonNull Stage.Accepted accepted,
+            @NonNull String callerName,
+            @Nullable String callerImage
     ) {
         tonePlayer.stop();
         if (callId == null || callerId == null) return;
@@ -226,16 +236,16 @@ public class IncomingCallFragment extends BaseFragment<FragmentIncomingCallBindi
 
     private void renderDeclinedStage() {
         tonePlayer.stop();
-        setActionsEnabled(false);
+        disableActions();
         binding.tvCallBadge.setText(R.string.incoming_call_declined);
         binding.tvCallStatus.setText(R.string.incoming_call_closed);
         NavHostFragment.findNavController(this).popBackStack();
     }
 
-    private void setActionsEnabled(boolean enabled) {
-        binding.btnAccept.setEnabled(enabled);
-        binding.btnDecline.setEnabled(enabled);
-        binding.btnAudioOnly.setEnabled(enabled);
+    private void disableActions() {
+        binding.btnAccept.setEnabled(false);
+        binding.btnDecline.setEnabled(false);
+        binding.btnAudioOnly.setEnabled(false);
     }
 
     private void renderCallerAvatar(@NonNull String name, @Nullable String base64Image) {

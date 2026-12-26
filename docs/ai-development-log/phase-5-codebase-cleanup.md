@@ -138,3 +138,32 @@ Related Issue: `#5` — *Codebase refactoring and cleanup*
 **Resulting Commits:**
 - `9f70411` — `refactor(ui): replace UserDirectoryAdapter.OnCallClickListener with Consumer<User>`
 - `dfb1b7f` — `refactor(home): simplify HomeViewModel and HomeFragment state/error handling`
+
+---
+
+### Entry 10 — Refactor `RecentsFragment` & Simplify `RecentsViewModel`
+
+> [!NOTE] **Developer Prompt**
+> Resolve the new `TODO` items in `RecentsFragment` and `RecentsViewModel`, then commit the changes.
+
+> [!TIP] **Agent Response**
+> - Split `RecentsFragment.renderUiState(...)` into `updateCallCount(...)`, `shouldDelayEmptyState(...)`, `updateEmptyState(...)`, and `updateClearButton(...)`, deduplicating `adapter.submitList(state.items())`.
+> - Updated `RecentsViewModel.loadSessionsForFilter(...)` to compute `System.currentTimeMillis()` internally instead of taking a `nowMillis` argument.
+> - Included the developer's removal of the unused `UserPreferences` dependency and unused `getSelfDisplayName()` / `getSelfImage()` methods in `RecentsViewModel`.
+> - Verified `./gradlew testDebugUnitTest --offline` passed.
+
+**Resulting Commit:** `bd00e45` — `refactor(recents): split RecentsFragment.renderUiState and simplify RecentsViewModel`
+
+---
+
+### Entry 11 — Require TURN Credentials & Guard Incomplete ICE Servers
+
+> [!NOTE] **Developer Prompt**
+> Diagnose why `PeerConnectionFactory.createPeerConnection(...)` returned `null` (TURN URLs without username/credential cause native libwebrtc to reject the config). Add guards requiring TURN username and credential with inline field errors, skip incomplete TURN entries in `WebRtcConfig`, and commit only those changes.
+
+> [!TIP] **Agent Response**
+> - Updated `WebRtcConfig.buildIceServers(...)` to append a `turn:` / `turns:` `IceServer` only when URL, username, and credential are all non-blank.
+> - Added `turn_username_error_required` and `turn_credential_error_required` strings and wired inline error display and text-change clearing on `tilTurnUsername` / `tilTurnCredential` across `TurnServerViewModel`, `TurnServerFragment`, `SettingsViewModel`, and `SettingsFragment`.
+> - Added a unit test in `WebRtcClientTest` verifying incomplete TURN entries are skipped. Verified `./gradlew testDebugUnitTest --offline` passed.
+
+**Resulting Commit:** `4e017f1` — `fix(webrtc): require TURN credentials and skip incomplete TURN ICE servers`
