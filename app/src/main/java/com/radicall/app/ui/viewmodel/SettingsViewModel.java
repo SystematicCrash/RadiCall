@@ -20,6 +20,7 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Supplier;
 
 import javax.inject.Inject;
 
@@ -162,18 +163,10 @@ public class SettingsViewModel extends ViewModel {
         }
     }
 
-    private record ParsedInputs(
-            @NotNull String displayName,
-            boolean nameEmpty,
-            @NotNull String rawSignaling,
-            @Nullable String signalingSyntaxError,
-            @Nullable String normalizedStun,
-            @Nullable String stunSyntaxError,
-            @Nullable String normalizedTurn,
-            @Nullable String turnSyntaxError,
-            @Nullable String turnUsername,
-            @Nullable String turnCredential
-    ) {
+    private record ValidationOutcome(@Nullable String normalizedUrl, @Nullable String errorMessage) {
+        static ValidationOutcome empty() {
+            return new ValidationOutcome(null, null);
+        }
     }
 
     public void saveSettings(
@@ -184,173 +177,68 @@ public class SettingsViewModel extends ViewModel {
             @Nullable String rawTurnUsername,
             @Nullable String rawTurnCredential
     ) {
-        var inputs = parseInputs(
-                rawDisplayName,
-                rawSignalingUrl,
-                rawStunUrl,
-                rawTurnUrl,
-                rawTurnUsername,
-                rawTurnCredential
-        );
+        var displayName = trimOrEmpty(rawDisplayName);
+        var rawSignaling = trimOrEmpty(rawSignalingUrl);
+        var rawStun = trimOrEmpty(rawStunUrl);
+        var rawTurn = trimOrEmpty(rawTurnUrl);
         saveState.setValue(new SaveState.Saving());
 
-        var signalingFuture = validateSignalingAsync(inputs);
-        var stunFuture = validateStunAsync(inputs);
-        var turnFuture = validateTurnAsync(inputs);
+        var sigFuture = validateAsync(() -> validator.validateServer(rawSignaling));
+        var stunFuture = rawStun.isEmpty()
+                ? CompletableFuture.completedFuture(ValidationOutcome.empty())
+                : validateAsync(() -> stunValidator.probeServer(rawStun).normalizedUrl());
+        var turnFuture = rawTurn.isEmpty()
+                ? CompletableFuture.completedFuture(ValidationOutcome.empty())
+                : validateAsync(() -> turnValidator.probeServer(rawTurn).normalizedUrl());
 
-        CompletableFuture.allOf(signalingFuture, stunFuture, turnFuture).whenComplete(
+        CompletableFuture.allOf(sigFuture, stunFuture, turnFuture).whenComplete(
                 (ignored, throwable) -> onValidationComplete(
-                        inputs, signalingFuture.join(), stunFuture.join(), turnFuture.join()
+                        displayName,
+                        rawTurnUsername,
+                        rawTurnCredential,
+                        sigFuture.join(),
+                        stunFuture.join(),
+                        turnFuture.join()
                 )
         );
     }
 
-    private ParsedInputs parseInputs(
-            @Nullable String rawDisplayName,
-            @Nullable String rawSignalingUrl,
-            @Nullable String rawStunUrl,
-            @Nullable String rawTurnUrl,
-            @Nullable String rawTurnUsername,
-            @Nullable String rawTurnCredential
-    ) {
-        var trimmedName = trimOrEmpty(rawDisplayName);
-        var trimmedSignaling = trimOrEmpty(rawSignalingUrl);
-        String signalingSyntaxError = null;
-        try {
-            SignalingServerValidator.normalizeUrl(trimmedSignaling);
-        } catch (InvalidServerException e) {
-            signalingSyntaxError = e.getMessage();
-        }
-
-        var trimmedStun = trimOrEmpty(rawStunUrl);
-        String normalizedStun = null;
-        String stunSyntaxError = null;
-        if (!trimmedStun.isEmpty()) {
-            try {
-                normalizedStun = StunServerValidator.normalizeUrl(trimmedStun);
-            } catch (InvalidServerException e) {
-                stunSyntaxError = e.getMessage();
-            }
-        }
-
-        var trimmedTurn = trimOrEmpty(rawTurnUrl);
-        String normalizedTurn = null;
-        String turnSyntaxError = null;
-        if (!trimmedTurn.isEmpty()) {
-            try {
-                normalizedTurn = TurnServerValidator.normalizeUrl(trimmedTurn);
-            } catch (InvalidServerException e) {
-                turnSyntaxError = e.getMessage();
-            }
-        }
-
-        return new ParsedInputs(
-                trimmedName,
-                trimmedName.isEmpty(),
-                trimmedSignaling,
-                signalingSyntaxError,
-                normalizedStun,
-                stunSyntaxError,
-                normalizedTurn,
-                turnSyntaxError,
-                rawTurnUsername,
-                rawTurnCredential
-        );
-    }
-
-    @NotNull
-    private static String trimOrEmpty(@Nullable String value) {
-        return value != null ? value.trim() : "";
-    }
-
-    private record SignalingOutcome(@Nullable String normalizedUrl, @Nullable String errorMessage) {
-    }
-
-    private CompletableFuture<SignalingOutcome> validateSignalingAsync(ParsedInputs inputs) {
-        if (inputs.signalingSyntaxError() != null) {
-            return CompletableFuture.completedFuture(new SignalingOutcome(null, inputs.signalingSyntaxError()));
-        }
+    private CompletableFuture<ValidationOutcome> validateAsync(@NotNull Supplier<String> task) {
         return CompletableFuture.supplyAsync(() -> {
             try {
-                return new SignalingOutcome(validator.validateServer(inputs.rawSignaling()), null);
+                return new ValidationOutcome(task.get(), null);
             } catch (InvalidServerException e) {
-                return new SignalingOutcome(null, e.getMessage());
-            }
-        }, executor);
-    }
-
-    private CompletableFuture<String> validateStunAsync(ParsedInputs inputs) {
-        var normalizedStun = inputs.normalizedStun();
-        if (normalizedStun == null) {
-            return CompletableFuture.completedFuture(null);
-        }
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                stunValidator.probeServer(normalizedStun);
-                return null;
-            } catch (InvalidServerException e) {
-                return e.getMessage();
-            }
-        }, executor);
-    }
-
-    private CompletableFuture<String> validateTurnAsync(ParsedInputs inputs) {
-        var normalizedTurn = inputs.normalizedTurn();
-        if (normalizedTurn == null) {
-            return CompletableFuture.completedFuture(null);
-        }
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                turnValidator.probeServer(normalizedTurn);
-                return null;
-            } catch (InvalidServerException e) {
-                return e.getMessage();
+                return new ValidationOutcome(null, e.getMessage());
             }
         }, executor);
     }
 
     private void onValidationComplete(
-            ParsedInputs inputs,
-            @Nullable SignalingOutcome signalingOutcome,
-            @Nullable String stunError,
-            @Nullable String turnError
+            @NotNull String displayName,
+            @Nullable String turnUsername,
+            @Nullable String turnCredential,
+            @NotNull ValidationOutcome sig,
+            @NotNull ValidationOutcome stun,
+            @NotNull ValidationOutcome turn
     ) {
-        var sigErr = resolveSignalingError(inputs.signalingSyntaxError(), signalingOutcome);
-        var stunErr = inputs.stunSyntaxError() != null ? inputs.stunSyntaxError() : stunError;
-        var turnErr = inputs.turnSyntaxError() != null ? inputs.turnSyntaxError() : turnError;
-
-        var errors = new SaveState.ValidationErrors(inputs.nameEmpty(), sigErr, stunErr, turnErr);
+        var errors = new SaveState.ValidationErrors(
+                displayName.isEmpty(), sig.errorMessage(), stun.errorMessage(), turn.errorMessage()
+        );
         if (errors.hasAnyError()) {
             saveState.postValue(errors);
             return;
         }
 
-        userPreferences.saveDisplayName(inputs.displayName());
-        userPreferences.saveSignalingUrl(signalingOutcome != null ? signalingOutcome.normalizedUrl() : null);
-        userPreferences.saveStunUrl(inputs.normalizedStun());
-        userPreferences.saveTurnServer(
-                inputs.normalizedTurn(),
-                inputs.turnUsername(),
-                inputs.turnCredential()
-        );
+        userPreferences.saveDisplayName(displayName);
+        userPreferences.saveSignalingUrl(sig.normalizedUrl());
+        userPreferences.saveStunUrl(stun.normalizedUrl());
+        userPreferences.saveTurnServer(turn.normalizedUrl(), turnUsername, turnCredential);
         saveState.postValue(new SaveState.Saved());
     }
 
-    @Nullable
-    private String resolveSignalingError(
-            @Nullable String syntaxError, @Nullable SignalingOutcome outcome
-    ) {
-        if (syntaxError != null) return syntaxError;
-        if (outcome == null || outcome.normalizedUrl() == null) {
-            return outcome != null ? outcome.errorMessage() : SignalingServerValidator.INVALID_URL_MESSAGE;
-        }
-        return null;
-    }
-
-    public void resetSaveEvent() {
-        if (saveState.getValue() instanceof SaveState.Saved) {
-            saveState.setValue(new SaveState.Idle());
-        }
+    @NotNull
+    private static String trimOrEmpty(@Nullable String value) {
+        return value != null ? value.trim() : "";
     }
 
     @Override

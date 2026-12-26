@@ -277,7 +277,6 @@ public class SettingsFragment extends BaseFragment<FragmentSettingsBinding, Sett
     }
 
     private void renderSavedState() {
-        viewModel.resetSaveEvent();
         String updatedName = viewModel.getDisplayName();
         binding.tvProfileName.setText(updatedName);
         renderAvatar(updatedName, viewModel.getUserImage());
