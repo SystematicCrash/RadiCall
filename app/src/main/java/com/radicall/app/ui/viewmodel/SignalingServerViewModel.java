@@ -5,8 +5,8 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.radicall.app.data.local.preferences.UserPreferences;
-import com.radicall.app.remote.validation.InvalidServerException;
-import com.radicall.app.remote.validation.SignalingServerValidator;
+import com.radicall.app.remote.probe.ServerProbeException;
+import com.radicall.app.remote.probe.SignalingServerProber;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -41,21 +41,21 @@ public class SignalingServerViewModel extends ViewModel {
     }
 
     private final UserPreferences userPreferences;
-    private final SignalingServerValidator validator;
+    private final SignalingServerProber validator;
     private final ExecutorService executor;
     private final MutableLiveData<UiState> uiState = new MutableLiveData<>(new UiState.Idle());
 
     @Inject
     public SignalingServerViewModel(
             @NotNull UserPreferences userPreferences,
-            @NotNull SignalingServerValidator validator
+            @NotNull SignalingServerProber validator
     ) {
         this(userPreferences, validator, Executors.newSingleThreadExecutor());
     }
 
     SignalingServerViewModel(
             @NotNull UserPreferences userPreferences,
-            @NotNull SignalingServerValidator validator,
+            @NotNull SignalingServerProber validator,
             @NotNull ExecutorService executor
     ) {
         this.userPreferences = Objects.requireNonNull(userPreferences, "userPreferences must not be null");
@@ -109,7 +109,7 @@ public class SignalingServerViewModel extends ViewModel {
         String normalizedUrl;
         try {
             normalizedUrl = validator.validateServer(rawUrl);
-        } catch (InvalidServerException e) {
+        } catch (ServerProbeException e) {
             uiState.postValue(new UiState.Error(e.getMessage()));
             return;
         }

@@ -1,4 +1,4 @@
-package com.radicall.app.remote.validation;
+package com.radicall.app.remote.probe;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -21,7 +21,7 @@ import javax.inject.Singleton;
  * Binding Request.
  */
 @Singleton
-public class StunServerValidator {
+public class StunServerProber {
 
     public static final String DEFAULT_STUN_URL = "stun:stun.l.google.com:19302";
     public static final String INVALID_URL_MESSAGE =
@@ -33,39 +33,65 @@ public class StunServerValidator {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     @Inject
-    public StunServerValidator() {
+    public StunServerProber() {
     }
 
     @NotNull
     public static String normalizeUrl(@Nullable String rawUrl) {
-        if (rawUrl == null) throw new InvalidServerException(INVALID_URL_MESSAGE);
+        return normalizeIceUrl(rawUrl, "stun", "stuns", false, INVALID_URL_MESSAGE);
+    }
+
+    static String normalizeIceUrl(
+            @Nullable String rawUrl,
+            @NotNull String baseScheme,
+            @NotNull String tlsScheme,
+            boolean allowQuery,
+            @NotNull String invalidUrlMessage
+    ) {
+        if (rawUrl == null) throw new ServerProbeException(invalidUrlMessage);
         String trimmed = rawUrl.trim();
-        if (trimmed.isEmpty()) throw new InvalidServerException(INVALID_URL_MESSAGE);
+        if (trimmed.isEmpty()) throw new ServerProbeException(invalidUrlMessage);
 
         String lower = trimmed.toLowerCase(Locale.ROOT);
-        if (!lower.startsWith("stun:") && !lower.startsWith("stuns:")) {
-            throw new InvalidServerException(INVALID_URL_MESSAGE);
+        if (!lower.startsWith(baseScheme + ":") && !lower.startsWith(tlsScheme + ":")) {
+            throw new ServerProbeException(invalidUrlMessage);
         }
-        String scheme = lower.startsWith("stuns:") ? "stuns" : "stun";
+        String scheme = lower.startsWith(tlsScheme + ":") ? tlsScheme : baseScheme;
         String remainder = trimmed.substring(scheme.length() + 1).trim();
         if (remainder.isEmpty() || remainder.contains("/") || remainder.contains(" ")) {
-            throw new InvalidServerException(INVALID_URL_MESSAGE);
+            throw new ServerProbeException(invalidUrlMessage);
         }
 
+        int queryIndex = allowQuery ? remainder.indexOf('?') : -1;
+        String hostPart = queryIndex >= 0 ? remainder.substring(0, queryIndex) : remainder;
+        String queryPart = queryIndex >= 0 ? remainder.substring(queryIndex) : "";
+
         try {
-            var uri = URI.create("http://" + remainder);
+            var uri = URI.create("http://" + hostPart);
             String host = uri.getHost();
-            if (host == null || host.isBlank()) throw new InvalidServerException(INVALID_URL_MESSAGE);
+            if (host == null || host.isBlank()) throw new ServerProbeException(invalidUrlMessage);
             int port = uri.getPort();
             if (port != -1 && (port < 1 || port > 65535)) {
-                throw new InvalidServerException(INVALID_URL_MESSAGE);
+                throw new ServerProbeException(invalidUrlMessage);
             }
-            return port != -1
-                    ? (scheme + ":" + host + ":" + port)
-                    : (scheme + ":" + host);
+            String normalizedHost = port != -1 ? host + ":" + port : host;
+            return scheme + ":" + normalizedHost + queryPart;
         } catch (IllegalArgumentException e) {
-            throw new InvalidServerException(INVALID_URL_MESSAGE, e);
+            throw new ServerProbeException(invalidUrlMessage, e);
         }
+    }
+
+    record Endpoint(@NotNull String host, int port) {
+    }
+
+    static Endpoint parseEndpoint(@NotNull String normalizedUrl, int defaultPort, int defaultTlsPort) {
+        boolean isTls = normalizedUrl.startsWith("stuns:") || normalizedUrl.startsWith("turns:");
+        String remainder = normalizedUrl.substring(normalizedUrl.indexOf(':') + 1);
+        int queryIndex = remainder.indexOf('?');
+        String hostPart = queryIndex >= 0 ? remainder.substring(0, queryIndex) : remainder;
+        var uri = URI.create("http://" + hostPart);
+        int port = uri.getPort() != -1 ? uri.getPort() : (isTls ? defaultTlsPort : defaultPort);
+        return new Endpoint(uri.getHost(), port);
     }
 
     public record ProbeResult(@NotNull String normalizedUrl, long latencyMs) {
@@ -73,7 +99,7 @@ public class StunServerValidator {
 
     /**
      * Probes the STUN server with a UDP Binding Request and returns the normalized URL and
-     * round-trip latency in milliseconds, throwing {@link InvalidServerException} if invalid or
+     * round-trip latency in milliseconds, throwing {@link ServerProbeException} if invalid or
      * unreachable.
      */
     @NotNull
@@ -82,13 +108,8 @@ public class StunServerValidator {
                 ? DEFAULT_STUN_URL
                 : rawUrl.trim();
         String normalized = normalizeUrl(effectiveInput);
-
-        String remainder = normalized.substring(normalized.indexOf(':') + 1);
-        var uri = URI.create("http://" + remainder);
-        String host = uri.getHost();
-        int port = uri.getPort() != -1 ? uri.getPort() : DEFAULT_STUN_PORT;
-
-        long latencyMs = probeUdpBinding(host, port);
+        var endpoint = parseEndpoint(normalized, DEFAULT_STUN_PORT, DEFAULT_STUN_PORT);
+        long latencyMs = probeUdpBinding(endpoint.host(), endpoint.port());
         return new ProbeResult(normalized, latencyMs);
     }
 
@@ -107,9 +128,9 @@ public class StunServerValidator {
             if (response.getLength() >= 20 && buffer[0] == 0x01 && buffer[1] == 0x01) {
                 return latencyMs;
             }
-            throw new InvalidServerException("Server did not send a valid STUN response.");
+            throw new ServerProbeException("Server did not send a valid STUN response.");
         } catch (IOException ex) {
-            throw new InvalidServerException("Could not reach STUN server.", ex);
+            throw new ServerProbeException("Could not reach STUN server.", ex);
         }
     }
 

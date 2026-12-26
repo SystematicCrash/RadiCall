@@ -5,8 +5,8 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.radicall.app.data.local.preferences.UserPreferences;
-import com.radicall.app.remote.validation.InvalidServerException;
-import com.radicall.app.remote.validation.StunServerValidator;
+import com.radicall.app.remote.probe.ServerProbeException;
+import com.radicall.app.remote.probe.StunServerProber;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -45,21 +45,21 @@ public class StunServerViewModel extends ViewModel {
     }
 
     private final UserPreferences userPreferences;
-    private final StunServerValidator validator;
+    private final StunServerProber validator;
     private final ExecutorService executor;
     private final MutableLiveData<UiState> uiState = new MutableLiveData<>(new UiState.Idle());
 
     @Inject
     public StunServerViewModel(
             @NotNull UserPreferences userPreferences,
-            @NotNull StunServerValidator validator
+            @NotNull StunServerProber validator
     ) {
         this(userPreferences, validator, Executors.newSingleThreadExecutor());
     }
 
     StunServerViewModel(
             @NotNull UserPreferences userPreferences,
-            @NotNull StunServerValidator validator,
+            @NotNull StunServerProber validator,
             @NotNull ExecutorService executor
     ) {
         this.userPreferences = Objects.requireNonNull(
@@ -92,7 +92,7 @@ public class StunServerViewModel extends ViewModel {
             try {
                 var result = validator.probeServer(rawUrl);
                 uiState.postValue(new UiState.Reachable(result.latencyMs()));
-            } catch (InvalidServerException e) {
+            } catch (ServerProbeException e) {
                 uiState.postValue(new UiState.Error(e.getMessage()));
             }
         });
@@ -110,10 +110,10 @@ public class StunServerViewModel extends ViewModel {
     }
 
     private void probeAndSave(@NotNull String rawUrl) {
-        StunServerValidator.ProbeResult result;
+        StunServerProber.ProbeResult result;
         try {
             result = validator.probeServer(rawUrl);
-        } catch (InvalidServerException e) {
+        } catch (ServerProbeException e) {
             uiState.postValue(new UiState.Error(e.getMessage()));
             return;
         }

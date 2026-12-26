@@ -1,4 +1,4 @@
-package com.radicall.app.remote.validation;
+package com.radicall.app.remote.probe;
 
 import androidx.annotation.NonNull;
 
@@ -29,7 +29,7 @@ import javax.inject.Singleton;
  * server by checking {@code /health} and verifying the {@code /openapi.json} contract.
  */
 @Singleton
-public class SignalingServerValidator {
+public class SignalingServerProber {
 
     public static final String INVALID_URL_MESSAGE =
             "Enter a valid RadiCall signaling server URL (e.g. https://signal.radicall.app:8443).";
@@ -83,11 +83,11 @@ public class SignalingServerValidator {
     private final HttpFetcher httpFetcher;
 
     @Inject
-    public SignalingServerValidator() {
-        this(SignalingServerValidator::fetchUrl);
+    public SignalingServerProber() {
+        this(SignalingServerProber::fetchUrl);
     }
 
-    public SignalingServerValidator(@NotNull HttpFetcher httpFetcher) {
+    public SignalingServerProber(@NotNull HttpFetcher httpFetcher) {
         this.httpFetcher = Objects.requireNonNull(httpFetcher, "httpFetcher must not be null");
     }
 
@@ -98,7 +98,7 @@ public class SignalingServerValidator {
         try {
             String healthJson = httpFetcher.get(normalizedUrl + "/health");
             if (!isHealthy(healthJson)) {
-                throw new InvalidServerException(
+                throw new ServerProbeException(
                         "Server health check failed. Make sure this is a running RadiCall signaling server."
                 );
             }
@@ -107,7 +107,7 @@ public class SignalingServerValidator {
             validateOpenApiSpec(openApiJson);
             return normalizedUrl;
         } catch (IOException e) {
-            throw new InvalidServerException(
+            throw new ServerProbeException(
                     "Unable to reach RadiCall signaling server (" + e.getMessage() + ").", e
             );
         }
@@ -115,9 +115,9 @@ public class SignalingServerValidator {
 
     @NotNull
     public static String normalizeUrl(@Nullable String rawUrl) {
-        if (rawUrl == null) throw new InvalidServerException(INVALID_URL_MESSAGE);
+        if (rawUrl == null) throw new ServerProbeException(INVALID_URL_MESSAGE);
         String trimmed = rawUrl.trim();
-        if (trimmed.isEmpty()) throw new InvalidServerException(INVALID_URL_MESSAGE);
+        if (trimmed.isEmpty()) throw new ServerProbeException(INVALID_URL_MESSAGE);
 
         try {
             URI parsed = new URI(trimmed);
@@ -126,19 +126,19 @@ public class SignalingServerValidator {
             var normalized = getUri(scheme, host, parsed);
             return normalized.toString().replaceAll("/+$", "");
         } catch (URISyntaxException e) {
-            throw new InvalidServerException(INVALID_URL_MESSAGE, e);
+            throw new ServerProbeException(INVALID_URL_MESSAGE, e);
         }
     }
 
     @NonNull
     private static URI getUri(String scheme, String host, URI parsed) throws URISyntaxException {
         if (scheme == null || host == null || host.isBlank()) {
-            throw new InvalidServerException(INVALID_URL_MESSAGE);
+            throw new ServerProbeException(INVALID_URL_MESSAGE);
         }
 
         String lowerScheme = scheme.toLowerCase(Locale.ROOT);
         if (!SUPPORTED_SCHEMES.contains(lowerScheme)) {
-            throw new InvalidServerException(INVALID_URL_MESSAGE);
+            throw new ServerProbeException(INVALID_URL_MESSAGE);
         }
 
         String httpScheme = switch (lowerScheme) {
@@ -164,7 +164,7 @@ public class SignalingServerValidator {
 
     public static void validateOpenApiSpec(@Nullable String openApiJson) {
         if (openApiJson == null || openApiJson.isBlank()) {
-            throw new InvalidServerException("Server returned an empty OpenAPI document.");
+            throw new ServerProbeException("Server returned an empty OpenAPI document.");
         }
         try {
             JsonNode root = OBJECT_MAPPER.readTree(openApiJson);
@@ -174,14 +174,14 @@ public class SignalingServerValidator {
             );
             validateSocketIoExtension(root.path("x-socket-io-events"));
         } catch (IOException e) {
-            throw new InvalidServerException("Invalid OpenAPI JSON returned by server.", e);
+            throw new ServerProbeException("Invalid OpenAPI JSON returned by server.", e);
         }
     }
 
     private static void validateSocketIoExtension(@NotNull JsonNode socketExtension) {
         String endpoint = socketExtension.path("connection").path("endpoint").asText();
         if (!"/socket.io".equals(endpoint)) {
-            throw new InvalidServerException(
+            throw new ServerProbeException(
                     "Incompatible server: expected Socket.IO endpoint '/socket.io'."
             );
         }
@@ -195,7 +195,7 @@ public class SignalingServerValidator {
     ) {
         for (String key : requiredKeys) {
             if (!container.has(key)) {
-                throw new InvalidServerException("Incompatible server: " + label + " '" + key + "'.");
+                throw new ServerProbeException("Incompatible server: " + label + " '" + key + "'.");
             }
         }
     }

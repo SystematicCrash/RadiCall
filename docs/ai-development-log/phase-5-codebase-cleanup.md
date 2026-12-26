@@ -90,3 +90,20 @@ Related Issue: `#5` — *Codebase refactoring and cleanup*
 - `9034586` — `fix(validation): probe TURN server via shared UDP Binding Request`
 - `21aa2fd` — `refactor(ui): make BaseFragment ViewModel optional and migrate MainTabsFragment`
 - `63fc54e` — `chore(settings): remove redundant ViewGroup cast and unused syntaxErrorIfInvalid helper`
+
+---
+
+### Entry 7 — Simplify `SettingsViewModel` & Use `Runnable` in `TextObserver`
+
+> [!NOTE] **Developer Prompt**
+> Simplify `SettingsViewModel` by removing unnecessary pre-validation URL normalization and the `ParsedInputs` record, replace the custom `TextObserver.OnChange` interface with `Runnable`, and commit the changes in separate commits.
+
+> [!TIP] **Agent Response**
+> - Simplified `SettingsViewModel` by removing `ParsedInputs`, `parseInputs(...)`, `SignalingOutcome`, `resolveSignalingError(...)`, and redundant pre-validation `normalizeUrl(...)` calls in favor of a shared `ValidationOutcome` record and `validateAsync(Supplier<String>)` helper.
+> - Included the developer's removal of `resetSaveEvent()` in `SettingsViewModel` and its call in `SettingsFragment.renderSavedState()`.
+> - Replaced `TextObserver.OnChange` with `java.lang.Runnable` in `TextObserver.java`.
+> - Verified `./gradlew testDebugUnitTest --offline` passed.
+
+**Resulting Commits:**
+- `5c15862` — `refactor(settings): simplify parallel server validation and remove resetSaveEvent call`
+- `972681d` — `refactor(ui): replace custom TextObserver.OnChange interface with Runnable`

@@ -5,8 +5,9 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.radicall.app.data.local.preferences.UserPreferences;
-import com.radicall.app.remote.validation.InvalidServerException;
-import com.radicall.app.remote.validation.TurnServerValidator;
+import com.radicall.app.remote.probe.ServerProbeException;
+import com.radicall.app.remote.probe.StunServerProber;
+import com.radicall.app.remote.probe.TurnServerProber;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -45,21 +46,21 @@ public class TurnServerViewModel extends ViewModel {
     }
 
     private final UserPreferences userPreferences;
-    private final TurnServerValidator validator;
+    private final TurnServerProber validator;
     private final ExecutorService executor;
     private final MutableLiveData<UiState> uiState = new MutableLiveData<>(new UiState.Idle());
 
     @Inject
     public TurnServerViewModel(
             @NotNull UserPreferences userPreferences,
-            @NotNull TurnServerValidator validator
+            @NotNull TurnServerProber validator
     ) {
         this(userPreferences, validator, Executors.newSingleThreadExecutor());
     }
 
     TurnServerViewModel(
             @NotNull UserPreferences userPreferences,
-            @NotNull TurnServerValidator validator,
+            @NotNull TurnServerProber validator,
             @NotNull ExecutorService executor
     ) {
         this.userPreferences = Objects.requireNonNull(
@@ -99,7 +100,7 @@ public class TurnServerViewModel extends ViewModel {
     public void testTurnServer(@Nullable String rawUrl) {
         String trimmed = rawUrl != null ? rawUrl.trim() : "";
         if (trimmed.isEmpty()) {
-            uiState.setValue(new UiState.Error(TurnServerValidator.EMPTY_URL_MESSAGE));
+            uiState.setValue(new UiState.Error(TurnServerProber.EMPTY_URL_MESSAGE));
             return;
         }
         uiState.setValue(new UiState.Testing());
@@ -107,7 +108,7 @@ public class TurnServerViewModel extends ViewModel {
             try {
                 var result = validator.probeServer(trimmed);
                 uiState.postValue(new UiState.Reachable(result.latencyMs()));
-            } catch (InvalidServerException e) {
+            } catch (ServerProbeException e) {
                 uiState.postValue(new UiState.Error(e.getMessage()));
             }
         });
@@ -133,10 +134,10 @@ public class TurnServerViewModel extends ViewModel {
             @Nullable String rawUsername,
             @Nullable String rawCredential
     ) {
-        TurnServerValidator.ProbeResult result;
+        StunServerProber.ProbeResult result;
         try {
             result = validator.probeServer(rawUrl);
-        } catch (InvalidServerException e) {
+        } catch (ServerProbeException e) {
             uiState.postValue(new UiState.Error(e.getMessage()));
             return;
         }

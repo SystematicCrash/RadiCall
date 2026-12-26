@@ -7,10 +7,10 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.radicall.app.data.local.preferences.UserPreferences;
-import com.radicall.app.remote.validation.InvalidServerException;
-import com.radicall.app.remote.validation.SignalingServerValidator;
-import com.radicall.app.remote.validation.StunServerValidator;
-import com.radicall.app.remote.validation.TurnServerValidator;
+import com.radicall.app.remote.probe.ServerProbeException;
+import com.radicall.app.remote.probe.SignalingServerProber;
+import com.radicall.app.remote.probe.StunServerProber;
+import com.radicall.app.remote.probe.TurnServerProber;
 import com.radicall.app.ui.util.AvatarUtils;
 
 import org.jetbrains.annotations.NotNull;
@@ -57,27 +57,27 @@ public class SettingsViewModel extends ViewModel {
     }
 
     private final UserPreferences userPreferences;
-    private final SignalingServerValidator validator;
-    private final StunServerValidator stunValidator;
-    private final TurnServerValidator turnValidator;
+    private final SignalingServerProber validator;
+    private final StunServerProber stunValidator;
+    private final TurnServerProber turnValidator;
     private final ExecutorService executor;
     private final MutableLiveData<SaveState> saveState = new MutableLiveData<>(new SaveState.Idle());
 
     @Inject
     public SettingsViewModel(
             @NotNull UserPreferences userPreferences,
-            @NotNull SignalingServerValidator validator,
-            @NotNull StunServerValidator stunValidator,
-            @NotNull TurnServerValidator turnValidator
+            @NotNull SignalingServerProber validator,
+            @NotNull StunServerProber stunValidator,
+            @NotNull TurnServerProber turnValidator
     ) {
         this(userPreferences, validator, stunValidator, turnValidator, Executors.newFixedThreadPool(3));
     }
 
     SettingsViewModel(
             @NotNull UserPreferences userPreferences,
-            @NotNull SignalingServerValidator validator,
-            @NotNull StunServerValidator stunValidator,
-            @NotNull TurnServerValidator turnValidator,
+            @NotNull SignalingServerProber validator,
+            @NotNull StunServerProber stunValidator,
+            @NotNull TurnServerProber turnValidator,
             @NotNull ExecutorService executor
     ) {
         this.userPreferences = Objects.requireNonNull(
@@ -207,7 +207,7 @@ public class SettingsViewModel extends ViewModel {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 return new ValidationOutcome(task.get(), null);
-            } catch (InvalidServerException e) {
+            } catch (ServerProbeException e) {
                 return new ValidationOutcome(null, e.getMessage());
             }
         }, executor);
