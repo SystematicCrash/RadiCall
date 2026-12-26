@@ -167,3 +167,17 @@ Related Issue: `#5` — *Codebase refactoring and cleanup*
 > - Added a unit test in `WebRtcClientTest` verifying incomplete TURN entries are skipped. Verified `./gradlew testDebugUnitTest --offline` passed.
 
 **Resulting Commit:** `4e017f1` — `fix(webrtc): require TURN credentials and skip incomplete TURN ICE servers`
+
+---
+
+### Entry 12 — Refactor `IncomingCallFragment` & `IncomingCallViewModel`
+
+> [!NOTE] **Developer Prompt**
+> Resolve all `TODO` items in `IncomingCallFragment` and `IncomingCallViewModel`, then commit the changes.
+
+> [!TIP] **Agent Response**
+> - In `IncomingCallFragment`, renamed `setActionsEnabled(boolean)` to `disableActions()`, extracted `onPermissionsGranted()` from the `permissionLauncher` callback, renamed `requestPermissionsAndAccept(boolean)` to `acceptCall(boolean)`, and extracted `getMissingPermissions(boolean)`.
+> - In `IncomingCallViewModel`, explained why keeping the initial `updateState(new Stage.Ringing(), "", null, mediaType)` prevents showing stale `VIDEO` defaults while the caller lookup runs asynchronously, and replaced `implements CallRemoteService.Listener` with a private `callListener` field.
+> - Verified `./gradlew testDebugUnitTest --offline` and `./gradlew compileDebugJavaWithJavac --offline` passed.
+
+**Resulting Commit:** `bf2c8d4` — `refactor(incoming-call): extract permission/listener helpers and disableActions()`

@@ -111,13 +111,13 @@ public class SettingsFragment extends BaseFragment<FragmentSettingsBinding, Sett
     }
 
     private void setupThemeListeners() {
-        binding.cardThemeCyberpunk.setOnClickListener(
+        binding.cardThemeNordic.setOnClickListener(
                 v -> onThemePaletteSelected(UserPreferences.THEME_NORDIC)
         );
-        binding.cardThemeCrimson.setOnClickListener(
+        binding.cardThemeOcean.setOnClickListener(
                 v -> onThemePaletteSelected(UserPreferences.THEME_OCEAN)
         );
-        binding.cardThemeArctic.setOnClickListener(
+        binding.cardThemeOrchid.setOnClickListener(
                 v -> onThemePaletteSelected(UserPreferences.THEME_ORCHID)
         );
 
@@ -169,21 +169,21 @@ public class SettingsFragment extends BaseFragment<FragmentSettingsBinding, Sett
 
     private void renderThemeSelection(@NonNull String activePalette) {
         applyThemeOptionStyle(
-                binding.cardThemeCyberpunk,
-                binding.tvThemeCyberpunk,
-                binding.ivCheckCyberpunk,
+                binding.cardThemeNordic,
+                binding.tvThemeNordic,
+                binding.ivCheckNordic,
                 UserPreferences.THEME_NORDIC.equals(activePalette)
         );
         applyThemeOptionStyle(
-                binding.cardThemeCrimson,
-                binding.tvThemeCrimson,
-                binding.ivCheckCrimson,
+                binding.cardThemeOcean,
+                binding.tvThemeOcean,
+                binding.ivCheckOcean,
                 UserPreferences.THEME_OCEAN.equals(activePalette)
         );
         applyThemeOptionStyle(
-                binding.cardThemeArctic,
-                binding.tvThemeArctic,
-                binding.ivCheckArctic,
+                binding.cardThemeOrchid,
+                binding.tvThemeOrchid,
+                binding.ivCheckOrchid,
                 UserPreferences.THEME_ORCHID.equals(activePalette)
         );
     }
