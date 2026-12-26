@@ -107,3 +107,17 @@ Related Issue: `#5` — *Codebase refactoring and cleanup*
 **Resulting Commits:**
 - `5c15862` — `refactor(settings): simplify parallel server validation and remove resetSaveEvent call`
 - `972681d` — `refactor(ui): replace custom TextObserver.OnChange interface with Runnable`
+
+---
+
+### Entry 8 — Deduplicate ICE Probing & Rename `remote.validation` to `remote.probe`
+
+> [!NOTE] **Developer Prompt**
+> Extract all duplicated logic between the STUN and TURN validators into the STUN class so TURN reuses it cleanly, rename the `validation` package to `probe`, rename `*ServerValidator` classes to `*ServerProber` and `InvalidServerException` to `ServerProbeException`, and commit the changes.
+
+> [!TIP] **Agent Response**
+> - Extracted package-private `normalizeIceUrl(...)`, `Endpoint(host, port)`, and `parseEndpoint(...)` into `StunServerProber`, and updated `TurnServerProber` to reuse them along with `StunServerProber.ProbeResult`.
+> - Renamed `remote.validation` → `remote.probe`, `SignalingServerValidator` → `SignalingServerProber`, `StunServerValidator` → `StunServerProber`, `TurnServerValidator` → `TurnServerProber`, `InvalidServerException` → `ServerProbeException`, and `SignalingServerValidatorTest` → `SignalingServerProberTest`, updating all ViewModel callers.
+> - Verified zero old references remain and `./gradlew testDebugUnitTest --offline` passed.
+
+**Resulting Commit:** `369eed0` — `refactor(probe): deduplicate ICE probing and rename validation package to probe`
