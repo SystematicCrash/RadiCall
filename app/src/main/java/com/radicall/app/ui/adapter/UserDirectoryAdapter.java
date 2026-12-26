@@ -23,16 +23,13 @@ import com.radicall.app.ui.util.AvatarUtils;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * RecyclerView adapter displaying the P2P user directory with online/offline states and call
  * action buttons.
  */
 public class UserDirectoryAdapter extends ListAdapter<User, UserDirectoryAdapter.UserViewHolder> {
-
-    public interface OnCallClickListener {
-        void onCallClicked(@NotNull User user);
-    }
 
     private static final DiffUtil.ItemCallback<User> DIFF_CALLBACK = new DiffUtil.ItemCallback<>() {
         @Override
@@ -46,9 +43,9 @@ public class UserDirectoryAdapter extends ListAdapter<User, UserDirectoryAdapter
         }
     };
 
-    private final OnCallClickListener onCallClickListener;
+    private final Consumer<User> onCallClickListener;
 
-    public UserDirectoryAdapter(@NotNull OnCallClickListener onCallClickListener) {
+    public UserDirectoryAdapter(@NotNull Consumer<User> onCallClickListener) {
         super(DIFF_CALLBACK);
         this.onCallClickListener = Objects.requireNonNull(
                 onCallClickListener, "onCallClickListener must not be null"
@@ -76,7 +73,7 @@ public class UserDirectoryAdapter extends ListAdapter<User, UserDirectoryAdapter
             this.binding = binding;
         }
 
-        void bind(@NotNull User user, @NotNull OnCallClickListener listener) {
+        void bind(@NotNull User user, @NotNull Consumer<User> listener) {
             var context = binding.getRoot().getContext();
             binding.tvDisplayName.setText(user.displayName());
             bindAvatar(context, user);
@@ -107,17 +104,14 @@ public class UserDirectoryAdapter extends ListAdapter<User, UserDirectoryAdapter
         }
 
         private void bindAvailability(
-                @NonNull Context context, @NotNull User user, @NotNull OnCallClickListener listener
+                @NonNull Context context, @NotNull User user, @NotNull Consumer<User> listener
         ) {
-            if (user.online()) {
-                bindOnlineState(context, user, listener);
-                return;
-            }
-            bindOfflineState(context);
+            if (user.online()) bindOnlineState(context, user, listener);
+            else bindOfflineState(context);
         }
 
         private void bindOnlineState(
-                @NonNull Context context, @NotNull User user, @NotNull OnCallClickListener listener
+                @NonNull Context context, @NotNull User user, @NotNull Consumer<User> listener
         ) {
             binding.tvStatus.setText(R.string.home_status_available);
             binding.tvStatus.setTextColor(
@@ -133,7 +127,7 @@ public class UserDirectoryAdapter extends ListAdapter<User, UserDirectoryAdapter
             int onPrimary = resolveColor(context, com.google.android.material.R.attr.colorOnPrimary);
             binding.btnCall.setTextColor(onPrimary);
             binding.btnCall.setIconTint(ColorStateList.valueOf(onPrimary));
-            binding.btnCall.setOnClickListener(v -> listener.onCallClicked(user));
+            binding.btnCall.setOnClickListener(v -> listener.accept(user));
         }
 
         private void bindOfflineState(@NonNull Context context) {
