@@ -233,7 +233,7 @@ public class SettingsFragment extends BaseFragment<FragmentSettingsBinding, Sett
         boolean isSaving = state instanceof SettingsViewModel.SaveState.Saving;
         binding.btnSaveSettings.setEnabled(!isSaving);
 
-        TransitionManager.beginDelayedTransition((ViewGroup) binding.getRoot());
+        TransitionManager.beginDelayedTransition(binding.getRoot());
 
         if (state instanceof SettingsViewModel.SaveState.ValidationErrors errors) {
             renderValidationErrors(errors);

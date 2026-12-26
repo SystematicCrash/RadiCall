@@ -263,13 +263,6 @@ public class SettingsViewModel extends ViewModel {
         return value != null ? value.trim() : "";
     }
 
-    @Nullable
-    private static String syntaxErrorIfInvalid(
-            @NotNull String trimmed, @Nullable String normalized, @NotNull String errorMessage
-    ) {
-        return (!trimmed.isEmpty() && normalized == null) ? errorMessage : null;
-    }
-
     private record SignalingOutcome(@Nullable String normalizedUrl, @Nullable String errorMessage) {
     }
 
