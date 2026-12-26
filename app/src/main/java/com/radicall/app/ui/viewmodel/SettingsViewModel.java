@@ -48,10 +48,17 @@ public class SettingsViewModel extends ViewModel {
                 boolean displayNameEmpty,
                 @Nullable String signalingError,
                 @Nullable String stunError,
-                @Nullable String turnError
+                @Nullable String turnError,
+                boolean turnUsernameEmpty,
+                boolean turnCredentialEmpty
         ) implements SaveState {
             public boolean hasAnyError() {
-                return displayNameEmpty || signalingError != null || stunError != null || turnError != null;
+                return displayNameEmpty
+                        || signalingError != null
+                        || stunError != null
+                        || turnError != null
+                        || turnUsernameEmpty
+                        || turnCredentialEmpty;
             }
         }
     }
@@ -191,11 +198,16 @@ public class SettingsViewModel extends ViewModel {
                 ? CompletableFuture.completedFuture(ValidationOutcome.empty())
                 : validateAsync(() -> turnValidator.probeServer(rawTurn).normalizedUrl());
 
+        boolean turnUsernameEmpty = !rawTurn.isEmpty() && (rawTurnUsername == null || rawTurnUsername.isBlank());
+        boolean turnCredentialEmpty = !rawTurn.isEmpty() && (rawTurnCredential == null || rawTurnCredential.isBlank());
+
         CompletableFuture.allOf(sigFuture, stunFuture, turnFuture).whenComplete(
                 (ignored, throwable) -> onValidationComplete(
                         displayName,
                         rawTurnUsername,
                         rawTurnCredential,
+                        turnUsernameEmpty,
+                        turnCredentialEmpty,
                         sigFuture.join(),
                         stunFuture.join(),
                         turnFuture.join()
@@ -217,12 +229,19 @@ public class SettingsViewModel extends ViewModel {
             @NotNull String displayName,
             @Nullable String turnUsername,
             @Nullable String turnCredential,
+            boolean turnUsernameEmpty,
+            boolean turnCredentialEmpty,
             @NotNull ValidationOutcome sig,
             @NotNull ValidationOutcome stun,
             @NotNull ValidationOutcome turn
     ) {
         var errors = new SaveState.ValidationErrors(
-                displayName.isEmpty(), sig.errorMessage(), stun.errorMessage(), turn.errorMessage()
+                displayName.isEmpty(),
+                sig.errorMessage(),
+                stun.errorMessage(),
+                turn.errorMessage(),
+                turnUsernameEmpty,
+                turnCredentialEmpty
         );
         if (errors.hasAnyError()) {
             saveState.postValue(errors);

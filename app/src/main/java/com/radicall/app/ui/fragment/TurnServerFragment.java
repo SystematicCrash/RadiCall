@@ -66,7 +66,10 @@ public class TurnServerFragment extends BaseFragment<FragmentTurnServerBinding, 
         binding.btnSaveContinue.setOnClickListener(v -> submit());
         binding.btnTestTurn.setOnClickListener(v -> viewModel.testTurnServer(getText(binding.etTurnUrl)));
         binding.etTurnCredential.setOnEditorActionListener(this::onCredentialEditorAction);
-        binding.etTurnUrl.addTextChangedListener(TextObserver.onTextChanged(viewModel::clearError));
+        var clearErrorWatcher = TextObserver.onTextChanged(viewModel::clearError);
+        binding.etTurnUrl.addTextChangedListener(clearErrorWatcher);
+        binding.etTurnUsername.addTextChangedListener(clearErrorWatcher);
+        binding.etTurnCredential.addTextChangedListener(clearErrorWatcher);
     }
 
     private void onBackClicked(@NonNull View view) {
@@ -108,10 +111,18 @@ public class TurnServerFragment extends BaseFragment<FragmentTurnServerBinding, 
 
         if (state instanceof TurnServerViewModel.UiState.Error error) {
             binding.tilTurnUrl.setError(error.message());
+            binding.tilTurnUsername.setError(
+                    error.usernameEmpty() ? getString(R.string.turn_username_error_required) : null
+            );
+            binding.tilTurnCredential.setError(
+                    error.credentialEmpty() ? getString(R.string.turn_credential_error_required) : null
+            );
             return;
         }
 
         binding.tilTurnUrl.setError(null);
+        binding.tilTurnUsername.setError(null);
+        binding.tilTurnCredential.setError(null);
         if (isTesting) {
             renderTestingState();
         } else if (state instanceof TurnServerViewModel.UiState.Reachable reachable) {

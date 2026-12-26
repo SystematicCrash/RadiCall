@@ -62,6 +62,8 @@
     <string name="turn_username_hint">relay-user</string>
     <string name="turn_credential_label">Credential</string>
     <string name="turn_credential_hint">••••••••••••</string>
+    <string name="turn_username_error_required">Username is required for TURN servers.</string>
+    <string name="turn_credential_error_required">Credential is required for TURN servers.</string>
     <string name="turn_optional_badge">Optional</string>
     <string name="turn_url_hint">turn:turn.radicall.app:3478</string>
     <string name="turn_url_helper">Supports turn: or turns: endpoints (UDP, TCP, or TLS).</string>

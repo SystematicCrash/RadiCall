@@ -38,7 +38,10 @@ public class TurnServerViewModel extends ViewModel {
         record Reachable(long latencyMs) implements UiState {
         }
 
-        record Error(@Nullable String message) implements UiState {
+        record Error(@Nullable String message, boolean usernameEmpty, boolean credentialEmpty) implements UiState {
+            public Error(@Nullable String message) {
+                this(message, false, false);
+            }
         }
 
         record Completed() implements UiState {
@@ -123,6 +126,12 @@ public class TurnServerViewModel extends ViewModel {
         if (trimmed.isEmpty()) {
             userPreferences.saveTurnServer(null, null, null);
             uiState.setValue(new UiState.Completed());
+            return;
+        }
+        boolean usernameEmpty = rawUsername == null || rawUsername.isBlank();
+        boolean credentialEmpty = rawCredential == null || rawCredential.isBlank();
+        if (usernameEmpty || credentialEmpty) {
+            uiState.setValue(new UiState.Error(null, usernameEmpty, credentialEmpty));
             return;
         }
         uiState.setValue(new UiState.Testing());

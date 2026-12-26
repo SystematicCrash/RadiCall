@@ -106,6 +106,8 @@ public class SettingsFragment extends BaseFragment<FragmentSettingsBinding, Sett
         binding.etSignalingUrl.addTextChangedListener(clearErrorWatcher);
         binding.etStunUrl.addTextChangedListener(clearErrorWatcher);
         binding.etTurnUrl.addTextChangedListener(clearErrorWatcher);
+        binding.etTurnUsername.addTextChangedListener(clearErrorWatcher);
+        binding.etTurnCredential.addTextChangedListener(clearErrorWatcher);
     }
 
     private void setupThemeListeners() {
@@ -257,6 +259,12 @@ public class SettingsFragment extends BaseFragment<FragmentSettingsBinding, Sett
         binding.tilSignalingUrl.setError(errors.signalingError());
         binding.tilStunUrl.setError(errors.stunError());
         binding.tilTurnUrl.setError(errors.turnError());
+        binding.tilTurnUsername.setError(
+                errors.turnUsernameEmpty() ? getString(R.string.turn_username_error_required) : null
+        );
+        binding.tilTurnCredential.setError(
+                errors.turnCredentialEmpty() ? getString(R.string.turn_credential_error_required) : null
+        );
         binding.tvValidationStatus.setVisibility(View.GONE);
     }
 
@@ -265,6 +273,8 @@ public class SettingsFragment extends BaseFragment<FragmentSettingsBinding, Sett
         binding.tilSignalingUrl.setError(null);
         binding.tilStunUrl.setError(null);
         binding.tilTurnUrl.setError(null);
+        binding.tilTurnUsername.setError(null);
+        binding.tilTurnCredential.setError(null);
     }
 
     private void renderSavingState() {
