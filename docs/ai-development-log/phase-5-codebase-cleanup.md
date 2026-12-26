@@ -72,3 +72,21 @@ Related Issue: `#5` — *Codebase refactoring and cleanup*
 > - Verified `./gradlew testDebugUnitTest --offline` passed.
 
 **Resulting Commit:** `c5198ca` — `refactor(validation): use InvalidServerException in TurnServerValidator and simplify TurnServerFragment`
+
+---
+
+### Entry 6 — UDP TURN Probing, `MainTabsFragment` Migration & Settings Cleanup
+
+> [!NOTE] **Developer Prompt**
+> Resolve the `FIXME` items in `TurnServerValidator` and `StunServerValidator` to probe TURN servers with a real UDP RFC 5389 Binding Request (without passing error message strings), migrate `MainTabsFragment` to extend `BaseFragment`, and commit all changes into separate related commits.
+
+> [!TIP] **Agent Response**
+> - Extracted package-private `StunServerValidator.probeUdpBinding(host, port)` throwing STUN-specific `InvalidServerException`s directly, and updated `TurnServerValidator` to call it and rethrow with TURN-specific messages (preserving cause).
+> - Made `BaseFragment.viewModelClass()` optional (`@Nullable`, returning `null` by default) and migrated `MainTabsFragment` to extend `BaseFragment`.
+> - Committed the developer's cleanup in `SettingsFragment` (removed redundant `(ViewGroup)` cast) and `SettingsViewModel` (removed unused `syntaxErrorIfInvalid` helper).
+> - Verified `./gradlew testDebugUnitTest --offline` passed.
+
+**Resulting Commits:**
+- `9034586` — `fix(validation): probe TURN server via shared UDP Binding Request`
+- `21aa2fd` — `refactor(ui): make BaseFragment ViewModel optional and migrate MainTabsFragment`
+- `63fc54e` — `chore(settings): remove redundant ViewGroup cast and unused syntaxErrorIfInvalid helper`
