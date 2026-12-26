@@ -25,8 +25,10 @@ public abstract class BaseFragment<VB extends ViewBinding, VM extends ViewModel>
     @NonNull
     protected abstract VB inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container);
 
-    @NonNull
-    protected abstract Class<VM> viewModelClass();
+    @Nullable
+    protected Class<VM> viewModelClass() {
+        return null;
+    }
 
     @NonNull
     protected ViewModelStoreOwner viewModelStoreOwner() {
@@ -55,7 +57,10 @@ public abstract class BaseFragment<VB extends ViewBinding, VM extends ViewModel>
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(viewModelStoreOwner()).get(viewModelClass());
+        var vmClass = viewModelClass();
+        if (vmClass != null) {
+            viewModel = new ViewModelProvider(viewModelStoreOwner()).get(vmClass);
+        }
         restoreState(savedInstanceState);
         setupViews();
         setupListeners();

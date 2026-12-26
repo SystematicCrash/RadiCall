@@ -1,15 +1,13 @@
 package com.radicall.app.ui.fragment;
 
-import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
-import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModel;
 import androidx.navigation.NavController;
 import androidx.navigation.NavDestination;
 import androidx.navigation.NavOptions;
@@ -17,6 +15,7 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentMainTabsBinding;
+import com.radicall.app.ui.contract.BaseFragment;
 import com.radicall.app.ui.navigation.AppNavGraph;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -26,30 +25,22 @@ import dagger.hilt.android.AndroidEntryPoint;
  * and a single shared {@link com.google.android.material.bottomnavigation.BottomNavigationView}.
  */
 @AndroidEntryPoint
-public class MainTabsFragment extends Fragment {
+public class MainTabsFragment extends BaseFragment<FragmentMainTabsBinding, ViewModel> {
 
-    private FragmentMainTabsBinding binding;
     private NavController tabsNavController;
     private boolean isSyncingSelection;
 
     private final NavController.OnDestinationChangedListener destinationListener =
             (controller, destination, arguments) -> syncBottomNavSelection(destination);
 
-    @Nullable
+    @NonNull
     @Override
-    public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState
-    ) {
-        binding = FragmentMainTabsBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    protected FragmentMainTabsBinding inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
+        return FragmentMainTabsBinding.inflate(inflater, container, false);
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-
+    protected void setupViews() {
         var navHostFragment = (NavHostFragment) getChildFragmentManager()
                 .findFragmentById(R.id.tabsNavHost);
         if (navHostFragment != null) {
@@ -57,7 +48,10 @@ public class MainTabsFragment extends Fragment {
             tabsNavController.setGraph(AppNavGraph.createTabsGraph(tabsNavController));
             tabsNavController.addOnDestinationChangedListener(destinationListener);
         }
+    }
 
+    @Override
+    protected void setupListeners() {
         binding.bottomNavigation.setOnItemSelectedListener(this::onNavItemSelected);
     }
 
@@ -68,7 +62,6 @@ public class MainTabsFragment extends Fragment {
             tabsNavController = null;
         }
         super.onDestroyView();
-        binding = null;
     }
 
     private boolean onNavItemSelected(@NonNull MenuItem item) {
