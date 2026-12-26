@@ -17,25 +17,20 @@ public class TextObserver implements TextWatcher {
     @Nullable
     private final Consumer<CharSequence> onChanged;
     @Nullable
-    private final OnChange afterChanged;
+    private final Runnable afterChanged;
     @Nullable
-    private final OnChange beforeChanged;
-
-    @FunctionalInterface
-    public interface OnChange {
-        void perform();
-    }
+    private final Runnable beforeChanged;
 
     public TextObserver(
-            @Nullable OnChange onChanged, @Nullable OnChange afterChanged, @Nullable OnChange beforeChanged
+            @Nullable Runnable onChanged, @Nullable Runnable afterChanged, @Nullable Runnable beforeChanged
     ) {
-        this(onChanged != null ? s -> onChanged.perform() : null, afterChanged, beforeChanged);
+        this(onChanged != null ? s -> onChanged.run() : null, afterChanged, beforeChanged);
     }
 
     private TextObserver(
             @Nullable Consumer<CharSequence> onChanged,
-            @Nullable OnChange afterChanged,
-            @Nullable OnChange beforeChanged
+            @Nullable Runnable afterChanged,
+            @Nullable Runnable beforeChanged
     ) {
         this.onChanged = onChanged;
         this.afterChanged = afterChanged;
@@ -43,7 +38,7 @@ public class TextObserver implements TextWatcher {
     }
 
     @NonNull
-    public static TextObserver onTextChanged(@NonNull OnChange fn) {
+    public static TextObserver onTextChanged(@NonNull Runnable fn) {
         return new TextObserver(fn, null, null);
     }
 
@@ -53,23 +48,23 @@ public class TextObserver implements TextWatcher {
     }
 
     @NonNull
-    public static TextObserver afterTextChanged(@NonNull OnChange fn) {
+    public static TextObserver afterTextChanged(@NonNull Runnable fn) {
         return new TextObserver((Consumer<CharSequence>) null, fn, null);
     }
 
     @NonNull
-    public static TextObserver beforeTextChanged(@NonNull OnChange fn) {
+    public static TextObserver beforeTextChanged(@NonNull Runnable fn) {
         return new TextObserver((Consumer<CharSequence>) null, null, fn);
     }
 
     @Override
     public void afterTextChanged(Editable s) {
-        if (afterChanged != null) afterChanged.perform();
+        if (afterChanged != null) afterChanged.run();
     }
 
     @Override
     public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-        if (beforeChanged != null) beforeChanged.perform();
+        if (beforeChanged != null) beforeChanged.run();
     }
 
     @Override
