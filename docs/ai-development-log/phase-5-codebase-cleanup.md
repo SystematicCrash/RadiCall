@@ -121,3 +121,20 @@ Related Issue: `#5` — *Codebase refactoring and cleanup*
 > - Verified zero old references remain and `./gradlew testDebugUnitTest --offline` passed.
 
 **Resulting Commit:** `369eed0` — `refactor(probe): deduplicate ICE probing and rename validation package to probe`
+
+---
+
+### Entry 9 — Simplify `UserDirectoryAdapter`, `HomeFragment` & `HomeViewModel`
+
+> [!NOTE] **Developer Prompt**
+> Resolve or answer the `TODO` and `FIXME` items across `UserDirectoryAdapter`, `HomeFragment`, and `HomeViewModel`, then commit the changes separately.
+
+> [!TIP] **Agent Response**
+> - Replaced `UserDirectoryAdapter.OnCallClickListener` with `java.util.function.Consumer<User>` and tightened `bindAvailability(...)` to single-line `if/else`.
+> - In `HomeFragment`, answered that `SwipeRefreshLayout` has no XML attributes for spinner/progress background colors (removed the `TODO`), extracted `onConnectionErrorChanged(...)`, `shouldDelayEmptyState(...)`, and `updateEmptyState(...)` (deduplicating `adapter.submitList(...)`), updated `viewModel.startSession()`, and removed the unused `Bundle` import.
+> - In `HomeViewModel`, removed the `fallbackServerUrl` argument from `startSession()`, removed `publishFilteredState()`, made `filterAndSort(...)` and `buildUiState(...)` instance methods, and included the developer's `connectionError` → `hasConnectionError` rename and removal of unused `getSelfDisplayName()` / `getSelfImage()` methods.
+> - Updated `HomeViewModelTest` to test the instance methods with mocked dependencies. Verified `./gradlew testDebugUnitTest --offline` passed.
+
+**Resulting Commits:**
+- `9f70411` — `refactor(ui): replace UserDirectoryAdapter.OnCallClickListener with Consumer<User>`
+- `dfb1b7f` — `refactor(home): simplify HomeViewModel and HomeFragment state/error handling`

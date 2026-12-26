@@ -127,22 +127,37 @@ public class RecentsFragment extends BaseFragment<FragmentRecentsBinding, Recent
     private void renderUiState(@NonNull RecentsViewModel.UiState state) {
         binding.swipeRefresh.setRefreshing(false);
         updateFilterChips(state.activeFilter());
-        int count = state.items().size();
+        updateCallCount(state.items().size());
+        boolean isEmpty = state.items().isEmpty();
+        boolean delayEmptyState = shouldDelayEmptyState(isEmpty);
+        adapter.submitList(state.items());
+        updateEmptyState(isEmpty, delayEmptyState);
+        updateClearButton(isEmpty);
+    }
+
+    private void updateCallCount(int count) {
         binding.tvCallCount.setText(count == 1
                 ? getString(R.string.recents_count_single)
                 : getString(R.string.recents_count_plural, count));
-        boolean isEmpty = state.items().isEmpty();
+    }
+
+    private boolean shouldDelayEmptyState(boolean isEmpty) {
+        return isEmpty && binding.rvRecents.getVisibility() == View.VISIBLE && adapter.getItemCount() > 0;
+    }
+
+    private void updateEmptyState(boolean isEmpty, boolean delayEmptyState) {
         binding.rvRecents.removeCallbacks(showEmptyStateRunnable);
         binding.emptyState.animate().cancel();
-        if (isEmpty && binding.rvRecents.getVisibility() == View.VISIBLE && adapter.getItemCount() > 0) {
-            adapter.submitList(state.items());
+        if (delayEmptyState) {
             binding.rvRecents.postDelayed(showEmptyStateRunnable, EMPTY_STATE_DELAY_MS);
-        } else {
-            adapter.submitList(state.items());
-            binding.emptyState.setAlpha(1f);
-            binding.emptyState.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
-            binding.rvRecents.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+            return;
         }
+        binding.emptyState.setAlpha(1f);
+        binding.emptyState.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+        binding.rvRecents.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+    }
+
+    private void updateClearButton(boolean isEmpty) {
         binding.btnClearHistory.setEnabled(!isEmpty);
         binding.btnClearHistory.setAlpha(isEmpty ? 0.4f : 1f);
     }
