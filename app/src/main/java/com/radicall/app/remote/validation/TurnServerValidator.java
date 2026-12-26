@@ -3,19 +3,15 @@ package com.radicall.app.remote.validation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.net.URI;
 import java.util.Locale;
-import java.util.concurrent.TimeUnit;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
 /**
- * Validates TURN server URLs ({@code turn:} / {@code turns:}) and probes TCP/TLS endpoint
- * reachability.
+ * Validates TURN server URLs ({@code turn:} / {@code turns:}) and probes UDP endpoint
+ * reachability using a lightweight RFC 5389 Binding Request.
  */
 @Singleton
 public class TurnServerValidator {
@@ -27,7 +23,6 @@ public class TurnServerValidator {
 
     private static final int DEFAULT_TURN_PORT = 3478;
     private static final int DEFAULT_TURNS_PORT = 5349;
-    private static final int PROBE_TIMEOUT_MS = 3_000;
 
     public record ProbeResult(@NotNull String normalizedUrl, long latencyMs) {
     }
@@ -92,13 +87,14 @@ public class TurnServerValidator {
         String host = uri.getHost();
         int port = uri.getPort() != -1 ? uri.getPort() : (isTls ? DEFAULT_TURNS_PORT : DEFAULT_TURN_PORT);
 
-        long startNanos = System.nanoTime();
-        try (var socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), PROBE_TIMEOUT_MS);
-            long latencyMs = Math.max(1L, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos));
+        try {
+            long latencyMs = StunServerValidator.probeUdpBinding(host, port);
             return new ProbeResult(normalized, latencyMs);
-        } catch (IOException ex) {
-            throw new InvalidServerException("Could not reach TURN relay server.", ex);
+        } catch (InvalidServerException ex) {
+            String message = ex.getCause() != null
+                    ? "Could not reach TURN relay server."
+                    : "Server did not send a valid TURN response.";
+            throw new InvalidServerException(message, ex.getCause() != null ? ex.getCause() : ex);
         }
     }
 }

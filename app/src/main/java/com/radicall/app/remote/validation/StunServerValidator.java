@@ -88,6 +88,11 @@ public class StunServerValidator {
         String host = uri.getHost();
         int port = uri.getPort() != -1 ? uri.getPort() : DEFAULT_STUN_PORT;
 
+        long latencyMs = probeUdpBinding(host, port);
+        return new ProbeResult(normalized, latencyMs);
+    }
+
+    static long probeUdpBinding(@NotNull String host, int port) {
         long startNanos = System.nanoTime();
         try (var socket = new DatagramSocket()) {
             socket.setSoTimeout(PROBE_TIMEOUT_MS);
@@ -100,7 +105,7 @@ public class StunServerValidator {
             socket.receive(response);
             long latencyMs = Math.max(1L, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos));
             if (response.getLength() >= 20 && buffer[0] == 0x01 && buffer[1] == 0x01) {
-                return new ProbeResult(normalized, latencyMs);
+                return latencyMs;
             }
             throw new InvalidServerException("Server did not send a valid STUN response.");
         } catch (IOException ex) {
