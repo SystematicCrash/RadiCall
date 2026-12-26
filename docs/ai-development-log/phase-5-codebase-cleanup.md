@@ -57,3 +57,18 @@ Related Issue: `#5` — *Codebase refactoring and cleanup*
 > - Verified `./gradlew testDebugUnitTest --offline` passed.
 
 **Resulting Commit:** `c01e77a` — `refactor(validation): use InvalidServerException in StunServerValidator and remove redundant normalization`
+
+---
+
+### Entry 5 — Throw `InvalidServerException` from `TurnServerValidator` & Simplify `TurnServerFragment`
+
+> [!NOTE] **Developer Prompt**
+> Resolve the remaining `TODO` items in `TurnServerValidator` and `TurnServerViewModel` using the same `InvalidServerException` + `ProbeResult` pattern as `StunServerValidator`, and commit all changes.
+
+> [!TIP] **Agent Response**
+> - Replaced `TurnServerValidator.ValidationResult` with `ProbeResult(normalizedUrl, latencyMs)` and updated `normalizeUrl(...)` and `probeServer(...)` to throw `InvalidServerException` (calling `normalizeUrl(...)` only once).
+> - Updated `TurnServerViewModel` and `SettingsViewModel` to catch `InvalidServerException` and removed redundant `normalizeUrl(...)` and `resolveTurnError(...)` calls.
+> - Included the developer's cleanup in `TurnServerFragment`: inlined `renderErrorState` (dropping `resetHelperText()`) and removed the redundant `(ViewGroup)` cast on `binding.getRoot()`.
+> - Verified `./gradlew testDebugUnitTest --offline` passed.
+
+**Resulting Commit:** `c5198ca` — `refactor(validation): use InvalidServerException in TurnServerValidator and simplify TurnServerFragment`
