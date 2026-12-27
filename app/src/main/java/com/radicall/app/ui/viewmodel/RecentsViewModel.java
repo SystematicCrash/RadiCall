@@ -62,7 +62,6 @@ public class RecentsViewModel extends ViewModel {
 
     private final CallSessionRepository callSessionRepository;
     private final UserRepository userRepository;
-    private final UserPreferences userPreferences;
     private final UserRemoteService userRemoteService;
     private final ExecutorService executor;
     private final MutableLiveData<UiState> uiState =
@@ -86,13 +85,11 @@ public class RecentsViewModel extends ViewModel {
     public RecentsViewModel(
             @NotNull CallSessionRepository callSessionRepository,
             @NotNull UserRepository userRepository,
-            @NotNull UserPreferences userPreferences,
             @NotNull UserRemoteService userRemoteService
     ) {
         this(
                 callSessionRepository,
                 userRepository,
-                userPreferences,
                 userRemoteService,
                 Executors.newSingleThreadExecutor()
         );
@@ -101,7 +98,6 @@ public class RecentsViewModel extends ViewModel {
     RecentsViewModel(
             @NotNull CallSessionRepository callSessionRepository,
             @NotNull UserRepository userRepository,
-            @NotNull UserPreferences userPreferences,
             @NotNull UserRemoteService userRemoteService,
             @NotNull ExecutorService executor
     ) {
@@ -110,9 +106,6 @@ public class RecentsViewModel extends ViewModel {
         );
         this.userRepository = Objects.requireNonNull(
                 userRepository, "userRepository must not be null"
-        );
-        this.userPreferences = Objects.requireNonNull(
-                userPreferences, "userPreferences must not be null"
         );
         this.userRemoteService = Objects.requireNonNull(
                 userRemoteService, "userRemoteService must not be null"
@@ -126,17 +119,6 @@ public class RecentsViewModel extends ViewModel {
         return uiState;
     }
 
-    @NotNull
-    public String getSelfDisplayName() {
-        String name = userPreferences.getDisplayName();
-        return name != null ? name : "";
-    }
-
-    @Nullable
-    public String getSelfImage() {
-        return userPreferences.getUserImage();
-    }
-
     public void setFilter(@NotNull TimeFilter filter) {
         currentFilter = Objects.requireNonNull(filter, "filter must not be null");
         refresh();
@@ -145,8 +127,7 @@ public class RecentsViewModel extends ViewModel {
     public void refresh() {
         TimeFilter filter = currentFilter;
         executor.execute(() -> {
-            long now = System.currentTimeMillis();
-            List<CallSession> sessions = loadSessionsForFilter(filter, now);
+            List<CallSession> sessions = loadSessionsForFilter(filter);
             Map<UUID, User> usersById = userRepository.getAllUsers().stream()
                     .collect(Collectors.toMap(User::userId, Function.identity(), (a, b) -> a));
             List<CallHistoryItem> items = sessions.stream()
@@ -170,10 +151,11 @@ public class RecentsViewModel extends ViewModel {
     }
 
     @NotNull
-    private List<CallSession> loadSessionsForFilter(@NotNull TimeFilter filter, long nowMillis) {
+    private List<CallSession> loadSessionsForFilter(@NotNull TimeFilter filter) {
         if (filter == TimeFilter.ALL) {
             return callSessionRepository.getCallHistory();
         }
+        long nowMillis = System.currentTimeMillis();
         long fromMillis = computeStartMillis(filter, nowMillis);
         return callSessionRepository.getCallHistoryByDateRange(fromMillis, nowMillis);
     }

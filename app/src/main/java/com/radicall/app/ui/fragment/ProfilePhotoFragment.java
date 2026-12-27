@@ -8,12 +8,11 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentProfilePhotoBinding;
+import com.radicall.app.ui.contract.BaseFragment;
 import com.radicall.app.ui.util.AvatarPicker;
 import com.radicall.app.ui.viewmodel.ProfilePhotoViewModel;
 
@@ -24,48 +23,44 @@ import dagger.hilt.android.AndroidEntryPoint;
  * skip before entering the main application.
  */
 @AndroidEntryPoint
-public class ProfilePhotoFragment extends Fragment {
+public class ProfilePhotoFragment extends BaseFragment<FragmentProfilePhotoBinding, ProfilePhotoViewModel> {
 
-    private FragmentProfilePhotoBinding binding;
-    private ProfilePhotoViewModel viewModel;
     private final AvatarPicker avatarPicker = new AvatarPicker(
             this, bitmap -> viewModel.setAvatarBitmap(bitmap)
     );
 
-    @Nullable
+    @NonNull
     @Override
-    public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState
-    ) {
-        binding = FragmentProfilePhotoBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    protected FragmentProfilePhotoBinding inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
+        return FragmentProfilePhotoBinding.inflate(inflater, container, false);
+    }
+
+    @NonNull
+    @Override
+    protected Class<ProfilePhotoViewModel> viewModelClass() {
+        return ProfilePhotoViewModel.class;
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(this).get(ProfilePhotoViewModel.class);
-
+    protected void setupViews() {
         binding.tvDisplayName.setText(viewModel.getDisplayName());
         binding.tvAvatarInitials.setText(viewModel.getInitials());
+    }
 
+    @Override
+    protected void setupListeners() {
         binding.btnBack.setOnClickListener(this::onBackClicked);
         binding.btnSkip.setOnClickListener(this::onSkipClicked);
         binding.btnEditAvatar.setOnClickListener(this::onGalleryClicked);
         binding.cardGallery.setOnClickListener(this::onGalleryClicked);
         binding.cardCamera.setOnClickListener(this::onCameraClicked);
         binding.btnSaveContinue.setOnClickListener(this::onSaveContinueClicked);
-
-        viewModel.selectedAvatar().observe(getViewLifecycleOwner(), this::renderAvatar);
-        viewModel.isCompleted().observe(getViewLifecycleOwner(), this::onCompletedChanged);
     }
 
     @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
+    protected void observeViewModel() {
+        viewModel.selectedAvatar().observe(getViewLifecycleOwner(), this::renderAvatar);
+        viewModel.isCompleted().observe(getViewLifecycleOwner(), this::onCompletedChanged);
     }
 
     private void onBackClicked(@NonNull View view) {
@@ -105,7 +100,8 @@ public class ProfilePhotoFragment extends Fragment {
     private void onCompletedChanged(@Nullable Boolean completed) {
         if (Boolean.TRUE.equals(completed)) {
             viewModel.resetCompletedEvent();
-            NavHostFragment.findNavController(this).navigate(R.id.action_profile_photo_to_signaling_server);
+            NavHostFragment.findNavController(this)
+                    .navigate(R.id.action_profile_photo_to_signaling_server);
         }
     }
 }

@@ -5,7 +5,8 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.radicall.app.data.local.preferences.UserPreferences;
-import com.radicall.app.remote.validation.StunServerValidator;
+import com.radicall.app.remote.probe.ServerProbeException;
+import com.radicall.app.remote.probe.StunServerProber;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -44,21 +45,21 @@ public class StunServerViewModel extends ViewModel {
     }
 
     private final UserPreferences userPreferences;
-    private final StunServerValidator validator;
+    private final StunServerProber validator;
     private final ExecutorService executor;
     private final MutableLiveData<UiState> uiState = new MutableLiveData<>(new UiState.Idle());
 
     @Inject
     public StunServerViewModel(
             @NotNull UserPreferences userPreferences,
-            @NotNull StunServerValidator validator
+            @NotNull StunServerProber validator
     ) {
         this(userPreferences, validator, Executors.newSingleThreadExecutor());
     }
 
     StunServerViewModel(
             @NotNull UserPreferences userPreferences,
-            @NotNull StunServerValidator validator,
+            @NotNull StunServerProber validator,
             @NotNull ExecutorService executor
     ) {
         this.userPreferences = Objects.requireNonNull(
@@ -86,18 +87,13 @@ public class StunServerViewModel extends ViewModel {
     }
 
     public void testStunServer(@Nullable String rawUrl) {
-        String trimmed = rawUrl != null ? rawUrl.trim() : "";
-        if (!trimmed.isEmpty() && StunServerValidator.normalizeUrl(trimmed) == null) {
-            uiState.setValue(new UiState.Error(StunServerValidator.INVALID_URL_MESSAGE));
-            return;
-        }
         uiState.setValue(new UiState.Testing());
         executor.execute(() -> {
-            var result = validator.probeServer(trimmed);
-            if (result.reachable()) {
+            try {
+                var result = validator.probeServer(rawUrl);
                 uiState.postValue(new UiState.Reachable(result.latencyMs()));
-            } else {
-                uiState.postValue(new UiState.Error(result.errorMessage()));
+            } catch (ServerProbeException e) {
+                uiState.postValue(new UiState.Error(e.getMessage()));
             }
         });
     }
@@ -109,19 +105,16 @@ public class StunServerViewModel extends ViewModel {
             uiState.setValue(new UiState.Completed());
             return;
         }
-        String normalized = StunServerValidator.normalizeUrl(trimmed);
-        if (normalized == null) {
-            uiState.setValue(new UiState.Error(StunServerValidator.INVALID_URL_MESSAGE));
-            return;
-        }
         uiState.setValue(new UiState.Testing());
-        executor.execute(() -> probeAndSave(normalized));
+        executor.execute(() -> probeAndSave(trimmed));
     }
 
-    private void probeAndSave(@NotNull String normalizedUrl) {
-        var result = validator.probeServer(normalizedUrl);
-        if (!result.reachable() || result.normalizedUrl() == null) {
-            uiState.postValue(new UiState.Error(result.errorMessage()));
+    private void probeAndSave(@NotNull String rawUrl) {
+        StunServerProber.ProbeResult result;
+        try {
+            result = validator.probeServer(rawUrl);
+        } catch (ServerProbeException e) {
+            uiState.postValue(new UiState.Error(e.getMessage()));
             return;
         }
         userPreferences.saveStunUrl(result.normalizedUrl());

@@ -1,4 +1,6 @@
-package com.radicall.app.remote.validation;
+package com.radicall.app.remote.probe;
+
+import androidx.annotation.NonNull;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -27,7 +29,7 @@ import javax.inject.Singleton;
  * server by checking {@code /health} and verifying the {@code /openapi.json} contract.
  */
 @Singleton
-public class SignalingServerValidator {
+public class SignalingServerProber {
 
     public static final String INVALID_URL_MESSAGE =
             "Enter a valid RadiCall signaling server URL (e.g. https://signal.radicall.app:8443).";
@@ -71,20 +73,6 @@ public class SignalingServerValidator {
             "ice_candidate"
     );
 
-    public record ValidationResult(
-            boolean compatible,
-            @Nullable String normalizedUrl,
-            @Nullable String errorMessage
-    ) {
-        public static ValidationResult success(@NotNull String normalizedUrl) {
-            return new ValidationResult(true, normalizedUrl, null);
-        }
-
-        public static ValidationResult failure(@NotNull String errorMessage) {
-            return new ValidationResult(false, null, errorMessage);
-        }
-    }
-
     @FunctionalInterface
     public interface HttpFetcher {
         @NotNull
@@ -95,70 +83,73 @@ public class SignalingServerValidator {
     private final HttpFetcher httpFetcher;
 
     @Inject
-    public SignalingServerValidator() {
-        this(SignalingServerValidator::fetchUrl);
+    public SignalingServerProber() {
+        this(SignalingServerProber::fetchUrl);
     }
 
-    public SignalingServerValidator(@NotNull HttpFetcher httpFetcher) {
+    public SignalingServerProber(@NotNull HttpFetcher httpFetcher) {
         this.httpFetcher = Objects.requireNonNull(httpFetcher, "httpFetcher must not be null");
     }
 
     @NotNull
-    public ValidationResult validateServer(@Nullable String rawUrl) {
+    public String validateServer(@Nullable String rawUrl) {
         String normalizedUrl = normalizeUrl(rawUrl);
-        if (normalizedUrl == null) {
-            return ValidationResult.failure(INVALID_URL_MESSAGE);
-        }
 
         try {
             String healthJson = httpFetcher.get(normalizedUrl + "/health");
             if (!isHealthy(healthJson)) {
-                return ValidationResult.failure(
+                throw new ServerProbeException(
                         "Server health check failed. Make sure this is a running RadiCall signaling server."
                 );
             }
 
             String openApiJson = httpFetcher.get(normalizedUrl + "/openapi.json");
-            String specError = validateOpenApiSpec(openApiJson);
-            if (specError != null) {
-                return ValidationResult.failure(specError);
-            }
-            return ValidationResult.success(normalizedUrl);
+            validateOpenApiSpec(openApiJson);
+            return normalizedUrl;
         } catch (IOException e) {
-            return ValidationResult.failure(
-                    "Unable to reach RadiCall signaling server (" + e.getMessage() + ")."
+            throw new ServerProbeException(
+                    "Unable to reach RadiCall signaling server (" + e.getMessage() + ").", e
             );
         }
     }
 
-    @Nullable
+    @NotNull
     public static String normalizeUrl(@Nullable String rawUrl) {
-        if (rawUrl == null) return null;
+        if (rawUrl == null) throw new ServerProbeException(INVALID_URL_MESSAGE);
         String trimmed = rawUrl.trim();
-        if (trimmed.isEmpty()) return null;
+        if (trimmed.isEmpty()) throw new ServerProbeException(INVALID_URL_MESSAGE);
 
         try {
             URI parsed = new URI(trimmed);
             String scheme = parsed.getScheme();
             String host = parsed.getHost();
-            if (scheme == null || host == null || host.isBlank()) return null;
-
-            String lowerScheme = scheme.toLowerCase(Locale.ROOT);
-            if (!SUPPORTED_SCHEMES.contains(lowerScheme)) return null;
-
-            String httpScheme = switch (lowerScheme) {
-                case "wss" -> "https";
-                case "ws" -> "http";
-                default -> lowerScheme;
-            };
-
-            String path = parsed.getPath();
-            if (path != null) path = path.replaceAll("/+$", "");
-            var normalized = new URI(httpScheme, null, host, parsed.getPort(), path, null, null);
+            var normalized = getUri(scheme, host, parsed);
             return normalized.toString().replaceAll("/+$", "");
-        } catch (URISyntaxException ignored) {
-            return null;
+        } catch (URISyntaxException e) {
+            throw new ServerProbeException(INVALID_URL_MESSAGE, e);
         }
+    }
+
+    @NonNull
+    private static URI getUri(String scheme, String host, URI parsed) throws URISyntaxException {
+        if (scheme == null || host == null || host.isBlank()) {
+            throw new ServerProbeException(INVALID_URL_MESSAGE);
+        }
+
+        String lowerScheme = scheme.toLowerCase(Locale.ROOT);
+        if (!SUPPORTED_SCHEMES.contains(lowerScheme)) {
+            throw new ServerProbeException(INVALID_URL_MESSAGE);
+        }
+
+        String httpScheme = switch (lowerScheme) {
+            case "wss" -> "https";
+            case "ws" -> "http";
+            default -> lowerScheme;
+        };
+
+        String path = parsed.getPath();
+        if (path != null) path = path.replaceAll("/+$", "");
+        return new URI(httpScheme, null, host, parsed.getPort(), path, null, null);
     }
 
     static boolean isHealthy(@Nullable String healthJson) {
@@ -171,50 +162,42 @@ public class SignalingServerValidator {
         }
     }
 
-    @Nullable
-    public static String validateOpenApiSpec(@Nullable String openApiJson) {
+    public static void validateOpenApiSpec(@Nullable String openApiJson) {
         if (openApiJson == null || openApiJson.isBlank()) {
-            return "Server returned an empty OpenAPI document.";
+            throw new ServerProbeException("Server returned an empty OpenAPI document.");
         }
         try {
             JsonNode root = OBJECT_MAPPER.readTree(openApiJson);
-            String pathError = validateRequiredKeys(
-                    root.path("paths"), REQUIRED_PATHS, "missing OpenAPI path"
-            );
-            if (pathError != null) return pathError;
-
-            String schemaError = validateRequiredKeys(
+            validateRequiredKeys(root.path("paths"), REQUIRED_PATHS, "missing OpenAPI path");
+            validateRequiredKeys(
                     root.path("components").path("schemas"), REQUIRED_SCHEMAS, "missing schema"
             );
-            if (schemaError != null) return schemaError;
-
-            return validateSocketIoExtension(root.path("x-socket-io-events"));
+            validateSocketIoExtension(root.path("x-socket-io-events"));
         } catch (IOException e) {
-            return "Invalid OpenAPI JSON returned by server.";
+            throw new ServerProbeException("Invalid OpenAPI JSON returned by server.", e);
         }
     }
 
-    @Nullable
-    private static String validateSocketIoExtension(@NotNull JsonNode socketExtension) {
+    private static void validateSocketIoExtension(@NotNull JsonNode socketExtension) {
         String endpoint = socketExtension.path("connection").path("endpoint").asText();
         if (!"/socket.io".equals(endpoint)) {
-            return "Incompatible server: expected Socket.IO endpoint '/socket.io'.";
+            throw new ServerProbeException(
+                    "Incompatible server: expected Socket.IO endpoint '/socket.io'."
+            );
         }
-        return validateRequiredKeys(
+        validateRequiredKeys(
                 socketExtension.path("events"), REQUIRED_SOCKET_EVENTS, "missing Socket.IO event"
         );
     }
 
-    @Nullable
-    private static String validateRequiredKeys(
+    private static void validateRequiredKeys(
             @NotNull JsonNode container, @NotNull List<String> requiredKeys, @NotNull String label
     ) {
         for (String key : requiredKeys) {
             if (!container.has(key)) {
-                return "Incompatible server: " + label + " '" + key + "'.";
+                throw new ServerProbeException("Incompatible server: " + label + " '" + key + "'.");
             }
         }
-        return null;
     }
 
     @NotNull

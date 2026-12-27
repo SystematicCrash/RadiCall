@@ -1,9 +1,6 @@
 package com.radicall.app.ui.fragment;
 
 import android.content.res.ColorStateList;
-import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,13 +11,13 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.transition.TransitionManager;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentStunServerBinding;
+import com.radicall.app.ui.contract.BaseFragment;
+import com.radicall.app.ui.util.TextObserver;
 import com.radicall.app.ui.viewmodel.StunServerViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -29,57 +26,39 @@ import dagger.hilt.android.AndroidEntryPoint;
  * Onboarding step where the user optionally configures and tests a custom STUN server URL.
  */
 @AndroidEntryPoint
-public class StunServerFragment extends Fragment {
+public class StunServerFragment extends BaseFragment<FragmentStunServerBinding, StunServerViewModel> {
 
-    private FragmentStunServerBinding binding;
-    private StunServerViewModel viewModel;
-
-    @Nullable
+    @NonNull
     @Override
-    public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState
-    ) {
-        binding = FragmentStunServerBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    protected FragmentStunServerBinding inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
+        return FragmentStunServerBinding.inflate(inflater, container, false);
+    }
+
+    @NonNull
+    @Override
+    protected Class<StunServerViewModel> viewModelClass() {
+        return StunServerViewModel.class;
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(this).get(StunServerViewModel.class);
-
+    protected void setupViews() {
         String savedUrl = viewModel.getSavedUrl();
         if (savedUrl != null) binding.etStunUrl.setText(savedUrl);
+    }
 
+    @Override
+    protected void setupListeners() {
         binding.btnBack.setOnClickListener(this::onBackClicked);
         binding.btnSkip.setOnClickListener(v -> viewModel.skip());
         binding.btnSaveContinue.setOnClickListener(v -> viewModel.saveAndContinue(getCurrentUrlInput()));
         binding.btnTestStun.setOnClickListener(v -> viewModel.testStunServer(getCurrentUrlInput()));
         binding.etStunUrl.setOnEditorActionListener(this::onUrlEditorAction);
-        binding.etStunUrl.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                viewModel.clearError();
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        });
-
-        viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
+        binding.etStunUrl.addTextChangedListener(TextObserver.onTextChanged(viewModel::clearError));
     }
 
     @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
+    protected void observeViewModel() {
+        viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
     }
 
     private void onBackClicked(@NonNull View view) {
@@ -112,7 +91,7 @@ public class StunServerFragment extends Fragment {
         TransitionManager.beginDelayedTransition(binding.getRoot());
 
         if (state instanceof StunServerViewModel.UiState.Error error) {
-            renderErrorState(error);
+            binding.tilStunUrl.setError(error.message());
             return;
         }
 
@@ -126,11 +105,6 @@ public class StunServerFragment extends Fragment {
         } else {
             resetHelperText();
         }
-    }
-
-    private void renderErrorState(@NonNull StunServerViewModel.UiState.Error error) {
-        binding.tilStunUrl.setError(error.message());
-        resetHelperText();
     }
 
     private void renderTestingState() {

@@ -4,7 +4,6 @@ import android.Manifest;
 import android.animation.Animator;
 import android.content.Context;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -19,8 +18,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.card.MaterialCardView;
@@ -30,6 +27,7 @@ import com.radicall.app.domain.calls.MediaType;
 import com.radicall.app.remote.webrtc.WebRtcClient;
 import com.radicall.app.remote.webrtc.WebRtcListener;
 import com.radicall.app.ui.CallOverlayHost;
+import com.radicall.app.ui.contract.BaseFragment;
 import com.radicall.app.ui.util.AvatarUtils;
 import com.radicall.app.ui.util.CallAnimations;
 import com.radicall.app.ui.util.CallTonePlayer;
@@ -54,7 +52,7 @@ import dagger.hilt.android.AndroidEntryPoint;
  * rings, self-view PiP, and live call control dock.
  */
 @AndroidEntryPoint
-public class OutgoingCallFragment extends Fragment {
+public class OutgoingCallFragment extends BaseFragment<FragmentOutgoingCallBinding, OutgoingCallViewModel> {
 
     public static final String TAG = "outgoing_call_overlay";
     public static final String ARG_PEER_ID = "peer_id";
@@ -63,16 +61,9 @@ public class OutgoingCallFragment extends Fragment {
     public static final String ARG_CALL_ID = "call_id";
     public static final String ARG_CAMERA_ENABLED = "camera_enabled";
 
-    private static final int COLOR_ACTIVE_BG = Color.parseColor("#FB2576");
-    private static final int COLOR_ACTIVE_FG = Color.parseColor("#14052E");
-    private static final int COLOR_INACTIVE_BG = Color.parseColor("#3F0071");
-    private static final int COLOR_INACTIVE_FG = Color.parseColor("#F8FAFC");
-
     private final List<Animator> runningAnimators = new ArrayList<>();
     @Inject
     WebRtcClient webRtcClient;
-    private FragmentOutgoingCallBinding binding;
-    private OutgoingCallViewModel viewModel;
     private CallTonePlayer tonePlayer;
     @Nullable
     private VideoTrack localVideoTrack;
@@ -86,19 +77,27 @@ public class OutgoingCallFragment extends Fragment {
     private UUID pendingOutgoingPeerId;
     private final ActivityResultLauncher<String[]> permissionLauncher = registerForActivityResult(
             new ActivityResultContracts.RequestMultiplePermissions(),
-            results -> {
-                UUID peerId = pendingOutgoingPeerId;
-                pendingOutgoingPeerId = null;
-                if (peerId != null) {
-                    viewModel.startOutgoingCall(peerId, MediaType.VIDEO);
-                }
-            }
+            results -> onPermissionsGranted()
     );
+
+    private void onPermissionsGranted() {
+        UUID peerId = pendingOutgoingPeerId;
+        pendingOutgoingPeerId = null;
+        if (peerId != null) {
+            viewModel.startOutgoingCall(peerId, MediaType.VIDEO);
+        }
+    }
     private final WebRtcListener webRtcListener = new WebRtcListener() {
         @Override
         public void onLocalVideoTrack(@NonNull VideoTrack videoTrack) {
             if (!isAdded()) return;
             requireActivity().runOnUiThread(() -> attachLocalVideoTrack(videoTrack));
+        }
+
+        @Override
+        public void onLocalVideoEnabledChanged(boolean enabled) {
+            if (!isAdded()) return;
+            requireActivity().runOnUiThread(() -> updateLocalVideoVisibility(enabled));
         }
 
         @Override
@@ -144,26 +143,22 @@ public class OutgoingCallFragment extends Fragment {
         return args;
     }
 
-    @Nullable
+    @NonNull
     @Override
-    public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState
-    ) {
-        binding = FragmentOutgoingCallBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    protected FragmentOutgoingCallBinding inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
+        return FragmentOutgoingCallBinding.inflate(inflater, container, false);
+    }
+
+    @NonNull
+    @Override
+    protected Class<OutgoingCallViewModel> viewModelClass() {
+        return OutgoingCallViewModel.class;
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(this).get(OutgoingCallViewModel.class);
+    protected void setupViews() {
         tonePlayer = new CallTonePlayer(requireContext());
-
         bindPeerAndSelfInfo();
-        setupClickListeners();
-        setupBackHandler();
         configureCommunicationAudioMode();
         initializeVideoRenderers();
         webRtcClient.registerListener(webRtcListener);
@@ -173,25 +168,32 @@ public class OutgoingCallFragment extends Fragment {
         CallAnimations.startPulseRings(
                 binding.ringPulse1, binding.ringPulse2, 2600L, 1300L, 1.26f, 0.55f, runningAnimators
         );
+    }
 
+    @Override
+    protected void setupListeners() {
+        setupClickListeners();
+        setupBackHandler();
+    }
+
+    @Override
+    protected void observeViewModel() {
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
-        observeConnectionError();
+        viewModel.connectionError().observe(getViewLifecycleOwner(), this::onConnectionError);
         initializeCallFromArgs();
     }
 
-    private void observeConnectionError() {
-        viewModel.connectionError().observe(getViewLifecycleOwner(), failed -> {
-            if (Boolean.TRUE.equals(failed)) {
-                viewModel.resetConnectionError();
-                ServerSnackbar.show(
-                        requireActivity().findViewById(R.id.fragmentContainer),
-                        requireActivity().findViewById(R.id.bottomNavigation),
-                        getString(R.string.error_call_connection_failed),
-                        null,
-                        null
-                );
-            }
-        });
+    private void onConnectionError(Boolean hasError) {
+        if (Boolean.TRUE.equals(hasError)) {
+            viewModel.resetConnectionError();
+            ServerSnackbar.show(
+                    requireActivity().findViewById(R.id.fragmentContainer),
+                    requireActivity().findViewById(R.id.bottomNavigation),
+                    getString(R.string.error_call_connection_failed),
+                    null,
+                    null
+            );
+        }
     }
 
     private void initializeCallFromArgs() {
@@ -201,13 +203,24 @@ public class OutgoingCallFragment extends Fragment {
             boolean cameraEnabled = getArguments() == null || getArguments().getBoolean(ARG_CAMERA_ENABLED, true);
             viewModel.attachActiveCall(activeCallId, cameraEnabled);
         } else if (peerId != null) {
-            requestPermissionsAndStartCall(peerId);
+            startCall(peerId);
         } else {
             dismissSelf();
         }
     }
 
-    private void requestPermissionsAndStartCall(@NonNull UUID peerId) {
+    private void startCall(@NonNull UUID peerId) {
+        var needed = getMissingPermissions();
+        if (needed.isEmpty()) {
+            viewModel.startOutgoingCall(peerId, MediaType.VIDEO);
+            return;
+        }
+        pendingOutgoingPeerId = peerId;
+        permissionLauncher.launch(needed.toArray(new String[0]));
+    }
+
+    @NonNull
+    private List<String> getMissingPermissions() {
         var needed = new ArrayList<String>();
         if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -217,14 +230,10 @@ public class OutgoingCallFragment extends Fragment {
                 != PackageManager.PERMISSION_GRANTED) {
             needed.add(Manifest.permission.CAMERA);
         }
-        if (needed.isEmpty()) {
-            viewModel.startOutgoingCall(peerId, MediaType.VIDEO);
-            return;
-        }
-        pendingOutgoingPeerId = peerId;
-        permissionLauncher.launch(needed.toArray(new String[0]));
+        return needed;
     }
 
+    /** Initializes the local and remote {@link org.webrtc.SurfaceViewRenderer} instances once with the WebRTC EGL context. */
     private void initializeVideoRenderers() {
         webRtcClient.initialize();
         var eglContext = webRtcClient.eglBaseContext();
@@ -235,30 +244,24 @@ public class OutgoingCallFragment extends Fragment {
         binding.remoteVideoView.setEnableHardwareScaler(true);
         binding.remoteVideoView.setMirror(false);
 
-        binding.localVideoView.init(eglContext, null);
-        binding.localVideoView.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);
-        binding.localVideoView.setEnableHardwareScaler(true);
+        binding.localVideoView.init(eglContext);
         binding.localVideoView.setMirror(true);
-        binding.localVideoView.setZOrderMediaOverlay(true);
         renderersInitialized = true;
     }
 
+    /** Attaches {@code videoTrack} to the local PiP renderer. */
     private void attachLocalVideoTrack(@NonNull VideoTrack videoTrack) {
-        if (binding == null) return;
-        initializeVideoRenderers();
-        if (!renderersInitialized) return;
+        if (binding == null || !renderersInitialized) return;
         if (localVideoTrack != null && localVideoTrack != videoTrack) {
             localVideoTrack.removeSink(binding.localVideoView);
         }
         localVideoTrack = videoTrack;
         videoTrack.addSink(binding.localVideoView);
-        updateLocalVideoVisibility(videoTrack.enabled());
     }
 
+    /** Attaches {@code videoTrack} to the full-screen remote renderer and syncs its visibility with remote camera state. */
     private void attachRemoteVideoTrack(@NonNull VideoTrack videoTrack) {
-        if (binding == null) return;
-        initializeVideoRenderers();
-        if (!renderersInitialized) return;
+        if (binding == null || !renderersInitialized) return;
         if (remoteVideoTrack != null && remoteVideoTrack != videoTrack) {
             remoteVideoTrack.removeSink(binding.remoteVideoView);
         }
@@ -272,6 +275,7 @@ public class OutgoingCallFragment extends Fragment {
         return state == null || state.cameraEnabled();
     }
 
+    /** Toggles the remote video renderer and hides or restores {@code centerStage} accordingly. */
     private void updateRemoteVideoVisibility(boolean visible) {
         if (binding == null) return;
         boolean showVideo = visible && remoteVideoTrack != null;
@@ -279,6 +283,7 @@ public class OutgoingCallFragment extends Fragment {
         binding.centerStage.setVisibility(showVideo ? View.GONE : View.VISIBLE);
     }
 
+    /** Toggles the local PiP video renderer and hides or restores the self avatar/initials placeholder. */
     private void updateLocalVideoVisibility(boolean visible) {
         if (binding == null) return;
         boolean showVideo = visible && localVideoTrack != null;
@@ -313,7 +318,9 @@ public class OutgoingCallFragment extends Fragment {
         renderersInitialized = false;
     }
 
-    /** Crossfades between the expanded call stage and minimized card based on overlay progress. */
+    /**
+     * Crossfades between the expanded call stage and minimized card based on overlay progress.
+     */
     public void onOverlayMinimizedProgress(float progress) {
         if (binding == null) return;
         float expandedAlpha = Math.max(0f, 1f - (progress * 1.6f));
@@ -357,7 +364,6 @@ public class OutgoingCallFragment extends Fragment {
         }
         CallAnimations.cancelAll(runningAnimators);
         super.onDestroyView();
-        binding = null;
     }
 
     @Nullable
@@ -424,7 +430,9 @@ public class OutgoingCallFragment extends Fragment {
         binding.btnEndCall.setOnClickListener(v -> viewModel.endOrCancelCall());
     }
 
-    /** Intercepts system back presses to minimize the expanded call overlay instead of closing it. */
+    /**
+     * Intercepts system back presses to minimize the expanded call overlay instead of closing it.
+     */
     private void setupBackHandler() {
         requireActivity().getOnBackPressedDispatcher().addCallback(
                 getViewLifecycleOwner(),
@@ -449,7 +457,9 @@ public class OutgoingCallFragment extends Fragment {
         return getActivity() instanceof CallOverlayHost host ? host : null;
     }
 
-    /** Dismisses the call overlay via the host activity or pops the navigation back stack. */
+    /**
+     * Dismisses the call overlay via the host activity or pops the navigation back stack.
+     */
     private void dismissSelf() {
         var host = getOverlayHost();
         if (host != null) {
@@ -507,7 +517,9 @@ public class OutgoingCallFragment extends Fragment {
         binding.tvMiniStatus.setText(statusResId);
     }
 
-    /** Updates the microphone, camera, and speaker control styles, icons, and labels. */
+    /**
+     * Updates the microphone, camera, and speaker control styles, icons, and labels.
+     */
     private void renderCallControls(@NonNull OutgoingCallViewModel.UiState state) {
         applyToggleStyle(binding.btnMic, binding.ivMicIcon, binding.tvMicLabel, state.muted());
         binding.ivMicIcon.setImageResource(state.muted() ? R.drawable.ic_mic_off : R.drawable.ic_mic);
@@ -522,7 +534,6 @@ public class OutgoingCallFragment extends Fragment {
         binding.tvVideoLabel.setText(
                 camOff ? R.string.call_control_cam_off : R.string.call_control_video
         );
-        updateLocalVideoVisibility(state.cameraEnabled());
 
         applyToggleStyle(binding.btnSpeaker, binding.ivSpeakerIcon, binding.tvSpeakerLabel, state.speakerOn());
         binding.ivSpeakerIcon.setImageResource(
@@ -533,21 +544,29 @@ public class OutgoingCallFragment extends Fragment {
         );
     }
 
-    /** Applies active or inactive background, icon tint, and label colors to a call control button. */
+    /**
+     * Applies active or inactive background, icon tint, and label colors to a call control button.
+     */
     private void applyToggleStyle(
             @NonNull MaterialCardView card,
             @NonNull ImageView icon,
             @NonNull TextView label,
             boolean active
     ) {
-        int bg = active ? COLOR_ACTIVE_BG : COLOR_INACTIVE_BG;
-        int fg = active ? COLOR_ACTIVE_FG : COLOR_INACTIVE_FG;
+        int bg = ContextCompat.getColor(
+                requireContext(), active ? R.color.call_control_active_bg : R.color.call_control_inactive_bg
+        );
+        int fg = ContextCompat.getColor(
+                requireContext(), active ? R.color.call_control_active_fg : R.color.call_control_inactive_fg
+        );
         card.setCardBackgroundColor(bg);
         icon.setColorFilter(fg);
         label.setTextColor(fg);
     }
 
-    /** Switches the system audio mode to communication mode for bidirectional call audio. */
+    /**
+     * Switches the system audio mode to communication mode for bidirectional call audio.
+     */
     private void configureCommunicationAudioMode() {
         var audioManager = (AudioManager) requireContext().getSystemService(Context.AUDIO_SERVICE);
         if (audioManager != null) {
@@ -557,7 +576,9 @@ public class OutgoingCallFragment extends Fragment {
         }
     }
 
-    /** Restores the system audio mode captured before the call started. */
+    /**
+     * Restores the system audio mode captured before the call started.
+     */
     private void restoreAudioMode() {
         if (!audioModeChanged) return;
         var audioManager = (AudioManager) requireContext().getSystemService(Context.AUDIO_SERVICE);
@@ -568,7 +589,9 @@ public class OutgoingCallFragment extends Fragment {
         audioModeChanged = false;
     }
 
-    /** Routes call audio to the loudspeaker when {@code speakerOn} is {@code true}. */
+    /**
+     * Routes call audio to the loudspeaker when {@code speakerOn} is {@code true}.
+     */
     private void applySpeakerphone(boolean speakerOn) {
         var audioManager = (AudioManager) requireContext().getSystemService(Context.AUDIO_SERVICE);
         if (audioManager != null) {

@@ -269,7 +269,7 @@
         app:strokeColor="#5A4045"
         app:strokeWidth="1dp">
 
-        <org.webrtc.SurfaceViewRenderer
+        <com.radicall.app.ui.view.VideoTextureViewRenderer
             android:id="@+id/localVideoView"
             android:layout_width="match_parent"
             android:layout_height="match_parent"

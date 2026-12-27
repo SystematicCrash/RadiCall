@@ -1,8 +1,7 @@
-package com.radicall.app.remote.validation;
+package com.radicall.app.remote.probe;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -10,7 +9,7 @@ import org.junit.Test;
 import java.io.IOException;
 import java.util.Map;
 
-public class SignalingServerValidatorTest {
+public class SignalingServerProberTest {
 
     private static final String VALID_OPENAPI_JSON = """
             {
@@ -64,14 +63,20 @@ public class SignalingServerValidatorTest {
     public void normalizeUrlConvertsWebSocketSchemesAndStripsTrailingSlash() {
         assertEquals(
                 "https://signal.radicall.app:8443",
-                SignalingServerValidator.normalizeUrl("  wss://signal.radicall.app:8443/ ")
+                SignalingServerProber.normalizeUrl("  wss://signal.radicall.app:8443/ ")
         );
         assertEquals(
                 "http://192.168.1.10:3000",
-                SignalingServerValidator.normalizeUrl("ws://192.168.1.10:3000/")
+                SignalingServerProber.normalizeUrl("ws://192.168.1.10:3000/")
         );
-        assertNull(SignalingServerValidator.normalizeUrl("ftp://example.com"));
-        assertNull(SignalingServerValidator.normalizeUrl("   "));
+        assertThrows(
+                ServerProbeException.class,
+                () -> SignalingServerProber.normalizeUrl("ftp://example.com")
+        );
+        assertThrows(
+                ServerProbeException.class,
+                () -> SignalingServerProber.normalizeUrl("   ")
+        );
     }
 
     @Test
@@ -80,38 +85,44 @@ public class SignalingServerValidatorTest {
                 "https://signal.radicall.app:8443/health", "{\"status\":\"OK\"}",
                 "https://signal.radicall.app:8443/openapi.json", VALID_OPENAPI_JSON
         );
-        var validator = new SignalingServerValidator(url -> {
+        var validator = new SignalingServerProber(url -> {
             String body = responses.get(url);
             if (body == null) throw new IOException("404");
             return body;
         });
 
-        var result = validator.validateServer("wss://signal.radicall.app:8443/");
-        assertTrue(result.compatible());
-        assertEquals("https://signal.radicall.app:8443", result.normalizedUrl());
-        assertNull(result.errorMessage());
+        String normalizedUrl = validator.validateServer("wss://signal.radicall.app:8443/");
+        assertEquals("https://signal.radicall.app:8443", normalizedUrl);
     }
 
     @Test
     public void validateServerRejectsIncompatibleOpenApiSpec() {
         String missingEventJson = VALID_OPENAPI_JSON.replace("\"ice_candidate\": {}", "\"other\": {}");
-        var validator = new SignalingServerValidator(url ->
+        var validator = new SignalingServerProber(url ->
                 url.endsWith("/health") ? "{\"status\":\"OK\"}" : missingEventJson
         );
 
-        var result = validator.validateServer("http://10.0.2.2:3000");
-        assertFalse(result.compatible());
-        assertTrue(result.errorMessage() != null && result.errorMessage().contains("ice_candidate"));
+        var ex = assertThrows(
+                ServerProbeException.class,
+                () -> validator.validateServer("http://10.0.2.2:3000")
+        );
+        assertTrue(ex.getMessage() != null && ex.getMessage().contains("ice_candidate"));
     }
 
     @Test
     public void validateServerRejectsUnhealthyOrUnreachableServer() {
-        var unhealthy = new SignalingServerValidator(url -> "{\"status\":\"DOWN\"}");
-        assertFalse(unhealthy.validateServer("http://10.0.2.2:3000").compatible());
+        var unhealthy = new SignalingServerProber(url -> "{\"status\":\"DOWN\"}");
+        assertThrows(
+                ServerProbeException.class,
+                () -> unhealthy.validateServer("http://10.0.2.2:3000")
+        );
 
-        var unreachable = new SignalingServerValidator(url -> {
+        var unreachable = new SignalingServerProber(url -> {
             throw new IOException("Connection refused");
         });
-        assertFalse(unreachable.validateServer("http://10.0.2.2:3000").compatible());
+        assertThrows(
+                ServerProbeException.class,
+                () -> unreachable.validateServer("http://10.0.2.2:3000")
+        );
     }
 }

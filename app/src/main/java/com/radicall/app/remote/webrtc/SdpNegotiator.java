@@ -13,7 +13,6 @@ import java.util.UUID;
 
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
-
 /**
  * Handles WebRTC SDP offer/answer creation, local/remote description application, and
  * {@link SocketIoEvent#OFFER} / {@link SocketIoEvent#ANSWER} signaling over {@link SocketIoClient}.
@@ -28,6 +27,7 @@ final class SdpNegotiator {
     @NonNull
     private final List<WebRtcListener> listeners;
 
+    /** Creates an SDP offer, sets it as the local description, and emits {@link SocketIoEvent#OFFER}. */
     void createOffer(
             @NotNull PeerConnection peerConnection,
             @NotNull UUID callId,
@@ -48,6 +48,7 @@ final class SdpNegotiator {
         }, constraints);
     }
 
+    /** Applies {@code offerSdp} as the remote description, flushes buffered ICE candidates, and creates an SDP answer. */
     void handleRemoteOffer(
             @NotNull PeerConnection peerConnection,
             @NotNull UUID callId,
@@ -71,6 +72,7 @@ final class SdpNegotiator {
         }, remoteOffer);
     }
 
+    /** Applies {@code answerSdp} as the remote description, flushes buffered ICE candidates, and notifies listeners. */
     void handleRemoteAnswer(
             @NotNull PeerConnection peerConnection,
             @NotNull UUID callId,
@@ -93,6 +95,7 @@ final class SdpNegotiator {
         }, remoteAnswer);
     }
 
+    /** Creates an SDP answer for an already applied remote offer, sets it locally, and emits {@link SocketIoEvent#ANSWER}. */
     private void createAnswer(
             @NotNull PeerConnection peerConnection,
             @NotNull UUID callId,
@@ -113,6 +116,7 @@ final class SdpNegotiator {
         }, constraints);
     }
 
+    /** Sets {@code localSdp} as the local description, emits it over {@link SocketIoClient}, and notifies listeners. */
     private void setLocalDescriptionAndEmit(
             @NotNull PeerConnection peerConnection,
             @NotNull UUID callId,
@@ -139,6 +143,7 @@ final class SdpNegotiator {
         }, localSdp);
     }
 
+    /** Dispatches an SDP negotiation error message to all registered {@link WebRtcListener}s. */
     private void notifyError(@NotNull String message) {
         listeners.forEach(listener -> listener.onError(message));
     }

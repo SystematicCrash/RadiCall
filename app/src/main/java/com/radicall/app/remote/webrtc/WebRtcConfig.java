@@ -104,15 +104,15 @@ public final class WebRtcConfig {
             servers.addAll(defaultIceServers());
         }
 
-        if (turnUrl != null && !turnUrl.isBlank()) {
-            var turnBuilder = PeerConnection.IceServer.builder(turnUrl.trim());
-            if (turnUsername != null && !turnUsername.isBlank()) {
-                turnBuilder.setUsername(turnUsername.trim());
-            }
-            if (turnCredential != null && !turnCredential.isBlank()) {
-                turnBuilder.setPassword(turnCredential);
-            }
-            servers.add(turnBuilder.createIceServer());
+        boolean hasTurnUrl = turnUrl != null && !turnUrl.isBlank();
+        boolean hasTurnUsername = turnUsername != null && !turnUsername.isBlank();
+        boolean hasTurnCredential = turnCredential != null && !turnCredential.isBlank();
+        if (hasTurnUrl && hasTurnUsername && hasTurnCredential) {
+            var turnServer = PeerConnection.IceServer.builder(turnUrl.trim())
+                    .setUsername(turnUsername.trim())
+                    .setPassword(turnCredential)
+                    .createIceServer();
+            servers.add(turnServer);
         }
         return Collections.unmodifiableList(servers);
     }

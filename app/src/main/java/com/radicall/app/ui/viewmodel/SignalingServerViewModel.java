@@ -5,7 +5,8 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.radicall.app.data.local.preferences.UserPreferences;
-import com.radicall.app.remote.validation.SignalingServerValidator;
+import com.radicall.app.remote.probe.ServerProbeException;
+import com.radicall.app.remote.probe.SignalingServerProber;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -40,21 +41,21 @@ public class SignalingServerViewModel extends ViewModel {
     }
 
     private final UserPreferences userPreferences;
-    private final SignalingServerValidator validator;
+    private final SignalingServerProber validator;
     private final ExecutorService executor;
     private final MutableLiveData<UiState> uiState = new MutableLiveData<>(new UiState.Idle());
 
     @Inject
     public SignalingServerViewModel(
             @NotNull UserPreferences userPreferences,
-            @NotNull SignalingServerValidator validator
+            @NotNull SignalingServerProber validator
     ) {
         this(userPreferences, validator, Executors.newSingleThreadExecutor());
     }
 
     SignalingServerViewModel(
             @NotNull UserPreferences userPreferences,
-            @NotNull SignalingServerValidator validator,
+            @NotNull SignalingServerProber validator,
             @NotNull ExecutorService executor
     ) {
         this.userPreferences = Objects.requireNonNull(userPreferences, "userPreferences must not be null");
@@ -100,22 +101,20 @@ public class SignalingServerViewModel extends ViewModel {
     }
 
     private void validate(@Nullable String rawUrl, boolean persistAndComplete) {
-        if (SignalingServerValidator.normalizeUrl(rawUrl) == null) {
-            uiState.setValue(new UiState.Error(SignalingServerValidator.INVALID_URL_MESSAGE));
-            return;
-        }
         uiState.setValue(new UiState.Validating());
         executor.execute(() -> performValidation(rawUrl, persistAndComplete));
     }
 
     private void performValidation(@Nullable String rawUrl, boolean persistAndComplete) {
-        var result = validator.validateServer(rawUrl);
-        if (!result.compatible() || result.normalizedUrl() == null) {
-            uiState.postValue(new UiState.Error(result.errorMessage()));
+        String normalizedUrl;
+        try {
+            normalizedUrl = validator.validateServer(rawUrl);
+        } catch (ServerProbeException e) {
+            uiState.postValue(new UiState.Error(e.getMessage()));
             return;
         }
         if (persistAndComplete) {
-            userPreferences.saveSignalingUrl(result.normalizedUrl());
+            userPreferences.saveSignalingUrl(normalizedUrl);
             uiState.postValue(new UiState.Verified(true));
         } else {
             uiState.postValue(new UiState.Verified(false));

@@ -28,7 +28,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel;
  * lookup, call acceptance (video or audio-only), rejection, and remote cancellation events.
  */
 @HiltViewModel
-public class IncomingCallViewModel extends ViewModel implements CallRemoteService.Listener {
+public class IncomingCallViewModel extends ViewModel {
 
     public sealed interface Stage
             permits Stage.Ringing, Stage.Connecting, Stage.Accepted, Stage.Declined {
@@ -66,6 +66,14 @@ public class IncomingCallViewModel extends ViewModel implements CallRemoteServic
     private UUID callId;
     private boolean initialized;
 
+    private final CallRemoteService.Listener callListener = new CallRemoteService.Listener() {
+        @Override
+        public void onCallEnded(@NotNull UUID endedCallId, @NotNull CallOutcome outcome) {
+            if (callId == null || !callId.equals(endedCallId)) return;
+            updateStage(new Stage.Declined());
+        }
+    };
+
     @Inject
     public IncomingCallViewModel(
             @NotNull CallRemoteService callRemoteService,
@@ -94,7 +102,7 @@ public class IncomingCallViewModel extends ViewModel implements CallRemoteServic
         );
         this.webRtcClient = Objects.requireNonNull(webRtcClient, "webRtcClient must not be null");
         this.executor = Objects.requireNonNull(executor, "executor must not be null");
-        this.callRemoteService.registerListener(this);
+        this.callRemoteService.registerListener(callListener);
     }
 
     @NotNull
@@ -151,14 +159,8 @@ public class IncomingCallViewModel extends ViewModel implements CallRemoteServic
     }
 
     @Override
-    public void onCallEnded(@NotNull UUID endedCallId, @NotNull CallOutcome outcome) {
-        if (callId == null || !callId.equals(endedCallId)) return;
-        updateStage(new Stage.Declined());
-    }
-
-    @Override
     protected void onCleared() {
-        callRemoteService.unregisterListener(this);
+        callRemoteService.unregisterListener(callListener);
         executor.shutdownNow();
     }
 

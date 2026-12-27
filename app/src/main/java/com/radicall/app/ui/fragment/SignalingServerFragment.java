@@ -1,9 +1,6 @@
 package com.radicall.app.ui.fragment;
 
 import android.content.res.ColorStateList;
-import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,13 +11,13 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.transition.TransitionManager;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentSignalingServerBinding;
+import com.radicall.app.ui.contract.BaseFragment;
+import com.radicall.app.ui.util.TextObserver;
 import com.radicall.app.ui.viewmodel.SignalingServerViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -29,56 +26,38 @@ import dagger.hilt.android.AndroidEntryPoint;
  * Onboarding step where the user enters and validates a compatible RadiCall signaling server URL.
  */
 @AndroidEntryPoint
-public class SignalingServerFragment extends Fragment {
+public class SignalingServerFragment extends BaseFragment<FragmentSignalingServerBinding, SignalingServerViewModel> {
 
-    private FragmentSignalingServerBinding binding;
-    private SignalingServerViewModel viewModel;
-
-    @Nullable
+    @NonNull
     @Override
-    public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState
-    ) {
-        binding = FragmentSignalingServerBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    protected FragmentSignalingServerBinding inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
+        return FragmentSignalingServerBinding.inflate(inflater, container, false);
+    }
+
+    @NonNull
+    @Override
+    protected Class<SignalingServerViewModel> viewModelClass() {
+        return SignalingServerViewModel.class;
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(this).get(SignalingServerViewModel.class);
-
+    protected void setupViews() {
         String savedUrl = viewModel.getSavedUrl();
         if (savedUrl != null) binding.etSignalingUrl.setText(savedUrl);
+    }
 
+    @Override
+    protected void setupListeners() {
         binding.btnBack.setOnClickListener(this::onBackClicked);
         binding.btnConnect.setOnClickListener(this::onConnectClicked);
         binding.btnTestConnection.setOnClickListener(this::onTestClicked);
         binding.etSignalingUrl.setOnEditorActionListener(this::onUrlEditorAction);
-        binding.etSignalingUrl.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                viewModel.clearError();
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        });
-
-        viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
+        binding.etSignalingUrl.addTextChangedListener(TextObserver.onTextChanged(viewModel::clearError));
     }
 
     @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
+    protected void observeViewModel() {
+        viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
     }
 
     private void onBackClicked(@NonNull View view) {
@@ -115,10 +94,10 @@ public class SignalingServerFragment extends Fragment {
         binding.btnConnect.setEnabled(!isValidating);
         binding.btnTestConnection.setEnabled(!isValidating);
 
-        TransitionManager.beginDelayedTransition((ViewGroup) binding.getRoot());
+        TransitionManager.beginDelayedTransition(binding.getRoot());
 
         if (state instanceof SignalingServerViewModel.UiState.Error error) {
-            renderErrorState(error);
+            binding.tilSignalingUrl.setError(error.message());
             return;
         }
 
@@ -130,11 +109,6 @@ public class SignalingServerFragment extends Fragment {
         } else {
             resetHelperText();
         }
-    }
-
-    private void renderErrorState(@NonNull SignalingServerViewModel.UiState.Error error) {
-        binding.tilSignalingUrl.setError(error.message());
-        resetHelperText();
     }
 
     private void renderValidatingState() {

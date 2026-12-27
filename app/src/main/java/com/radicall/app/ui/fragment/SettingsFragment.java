@@ -4,8 +4,6 @@ import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,7 +14,6 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.transition.TransitionManager;
 
@@ -27,8 +24,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.radicall.app.R;
 import com.radicall.app.data.local.preferences.UserPreferences;
 import com.radicall.app.databinding.FragmentSettingsBinding;
+import com.radicall.app.ui.contract.BaseFragment;
 import com.radicall.app.ui.util.AvatarPicker;
 import com.radicall.app.ui.util.AvatarUtils;
+import com.radicall.app.ui.util.TextObserver;
 import com.radicall.app.ui.util.ThemeManager;
 import com.radicall.app.ui.viewmodel.SettingsViewModel;
 import com.radicall.app.ui.viewmodel.TopBarViewModel;
@@ -40,40 +39,32 @@ import dagger.hilt.android.AndroidEntryPoint;
  * palettes and appearance modes, and configure the WebRTC signaling server address.
  */
 @AndroidEntryPoint
-public class SettingsFragment extends Fragment {
+public class SettingsFragment extends BaseFragment<FragmentSettingsBinding, SettingsViewModel> {
 
-    private FragmentSettingsBinding binding;
-    private SettingsViewModel viewModel;
     private TopBarViewModel topBarViewModel;
     private final AvatarPicker avatarPicker = new AvatarPicker(this, this::onNewAvatarBitmap);
 
-    @Nullable
+    @NonNull
     @Override
-    public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState
-    ) {
-        binding = FragmentSettingsBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    protected FragmentSettingsBinding inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
+        return FragmentSettingsBinding.inflate(inflater, container, false);
+    }
+
+    @NonNull
+    @Override
+    protected Class<SettingsViewModel> viewModelClass() {
+        return SettingsViewModel.class;
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(this).get(SettingsViewModel.class);
+    protected void restoreState(@Nullable Bundle savedInstanceState) {
         topBarViewModel = new ViewModelProvider(requireActivity()).get(TopBarViewModel.class);
-
         bindInitialState(savedInstanceState == null);
-        setupListeners();
-
-        viewModel.saveState().observe(getViewLifecycleOwner(), this::renderSaveState);
     }
 
     @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
+    protected void observeViewModel() {
+        viewModel.saveState().observe(getViewLifecycleOwner(), this::renderSaveState);
     }
 
     private void bindInitialState(boolean populateInputs) {
@@ -100,7 +91,8 @@ public class SettingsFragment extends Fragment {
         renderAppearanceSelection(viewModel.getAppearanceMode());
     }
 
-    private void setupListeners() {
+    @Override
+    protected void setupListeners() {
         binding.btnChangePhoto.setOnClickListener(v -> showPhotoSourceDialog());
         binding.btnRemovePhoto.setOnClickListener(v -> onRemoveAvatar());
         setupValidationWatchers();
@@ -109,34 +101,23 @@ public class SettingsFragment extends Fragment {
     }
 
     private void setupValidationWatchers() {
-        var clearErrorWatcher = new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                viewModel.clearValidationErrors();
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        };
+        var clearErrorWatcher = TextObserver.onTextChanged(viewModel::clearValidationErrors);
         binding.etDisplayName.addTextChangedListener(clearErrorWatcher);
         binding.etSignalingUrl.addTextChangedListener(clearErrorWatcher);
         binding.etStunUrl.addTextChangedListener(clearErrorWatcher);
         binding.etTurnUrl.addTextChangedListener(clearErrorWatcher);
+        binding.etTurnUsername.addTextChangedListener(clearErrorWatcher);
+        binding.etTurnCredential.addTextChangedListener(clearErrorWatcher);
     }
 
     private void setupThemeListeners() {
-        binding.cardThemeCyberpunk.setOnClickListener(
+        binding.cardThemeNordic.setOnClickListener(
                 v -> onThemePaletteSelected(UserPreferences.THEME_NORDIC)
         );
-        binding.cardThemeCrimson.setOnClickListener(
+        binding.cardThemeOcean.setOnClickListener(
                 v -> onThemePaletteSelected(UserPreferences.THEME_OCEAN)
         );
-        binding.cardThemeArctic.setOnClickListener(
+        binding.cardThemeOrchid.setOnClickListener(
                 v -> onThemePaletteSelected(UserPreferences.THEME_ORCHID)
         );
 
@@ -188,21 +169,21 @@ public class SettingsFragment extends Fragment {
 
     private void renderThemeSelection(@NonNull String activePalette) {
         applyThemeOptionStyle(
-                binding.cardThemeCyberpunk,
-                binding.tvThemeCyberpunk,
-                binding.ivCheckCyberpunk,
+                binding.cardThemeNordic,
+                binding.tvThemeNordic,
+                binding.ivCheckNordic,
                 UserPreferences.THEME_NORDIC.equals(activePalette)
         );
         applyThemeOptionStyle(
-                binding.cardThemeCrimson,
-                binding.tvThemeCrimson,
-                binding.ivCheckCrimson,
+                binding.cardThemeOcean,
+                binding.tvThemeOcean,
+                binding.ivCheckOcean,
                 UserPreferences.THEME_OCEAN.equals(activePalette)
         );
         applyThemeOptionStyle(
-                binding.cardThemeArctic,
-                binding.tvThemeArctic,
-                binding.ivCheckArctic,
+                binding.cardThemeOrchid,
+                binding.tvThemeOrchid,
+                binding.ivCheckOrchid,
                 UserPreferences.THEME_ORCHID.equals(activePalette)
         );
     }
@@ -254,7 +235,7 @@ public class SettingsFragment extends Fragment {
         boolean isSaving = state instanceof SettingsViewModel.SaveState.Saving;
         binding.btnSaveSettings.setEnabled(!isSaving);
 
-        TransitionManager.beginDelayedTransition((ViewGroup) binding.getRoot());
+        TransitionManager.beginDelayedTransition(binding.getRoot());
 
         if (state instanceof SettingsViewModel.SaveState.ValidationErrors errors) {
             renderValidationErrors(errors);
@@ -278,6 +259,12 @@ public class SettingsFragment extends Fragment {
         binding.tilSignalingUrl.setError(errors.signalingError());
         binding.tilStunUrl.setError(errors.stunError());
         binding.tilTurnUrl.setError(errors.turnError());
+        binding.tilTurnUsername.setError(
+                errors.turnUsernameEmpty() ? getString(R.string.turn_username_error_required) : null
+        );
+        binding.tilTurnCredential.setError(
+                errors.turnCredentialEmpty() ? getString(R.string.turn_credential_error_required) : null
+        );
         binding.tvValidationStatus.setVisibility(View.GONE);
     }
 
@@ -286,6 +273,8 @@ public class SettingsFragment extends Fragment {
         binding.tilSignalingUrl.setError(null);
         binding.tilStunUrl.setError(null);
         binding.tilTurnUrl.setError(null);
+        binding.tilTurnUsername.setError(null);
+        binding.tilTurnCredential.setError(null);
     }
 
     private void renderSavingState() {
@@ -298,7 +287,6 @@ public class SettingsFragment extends Fragment {
     }
 
     private void renderSavedState() {
-        viewModel.resetSaveEvent();
         String updatedName = viewModel.getDisplayName();
         binding.tvProfileName.setText(updatedName);
         renderAvatar(updatedName, viewModel.getUserImage());

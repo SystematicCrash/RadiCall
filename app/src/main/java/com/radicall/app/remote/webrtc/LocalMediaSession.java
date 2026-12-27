@@ -116,6 +116,7 @@ class LocalMediaSession {
         if (audioSource != null) audioSource.dispose();
     }
 
+    /** Creates the local audio source and track, enables it, and attaches it to {@code peerConnection}. */
     @NotNull
     private static AudioBundle createAudio(
             @NotNull PeerConnectionFactory factory,
@@ -129,6 +130,7 @@ class LocalMediaSession {
         return new AudioBundle(source, track);
     }
 
+    /** Starts camera capture and attaches the local video track, returning {@code null} if capture fails or no camera exists. */
     @Nullable
     private static VideoBundle createVideo(
             @NotNull Context applicationContext,
@@ -159,6 +161,7 @@ class LocalMediaSession {
         return new VideoBundle(textureHelper, capturer, source, track);
     }
 
+    /** Selects the front camera capturer when available, falling back to a rear camera capturer. */
     @Nullable
     private static CameraVideoCapturer createCameraCapturer(@NotNull Context context) {
         CameraEnumerator enumerator = Camera2Enumerator.isSupported(context)
@@ -172,6 +175,7 @@ class LocalMediaSession {
                 : findCameraCapturer(enumerator, deviceNames, false);
     }
 
+    /** Returns the first capturer matching {@code frontFacing} from {@code deviceNames}, or {@code null} if none matches. */
     @Nullable
     private static CameraVideoCapturer findCameraCapturer(
             @NotNull CameraEnumerator enumerator,

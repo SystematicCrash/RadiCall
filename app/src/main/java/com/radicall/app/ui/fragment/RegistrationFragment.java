@@ -1,8 +1,6 @@
 package com.radicall.app.ui.fragment;
 
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,12 +10,12 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentRegistrationBinding;
+import com.radicall.app.ui.contract.BaseFragment;
+import com.radicall.app.ui.util.TextObserver;
 import com.radicall.app.ui.viewmodel.RegistrationViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -26,74 +24,57 @@ import dagger.hilt.android.AndroidEntryPoint;
  * First-time user registration screen capturing and persisting the user's display name.
  */
 @AndroidEntryPoint
-public class RegistrationFragment extends Fragment {
+public class RegistrationFragment extends BaseFragment<FragmentRegistrationBinding, RegistrationViewModel> {
 
-    private FragmentRegistrationBinding binding;
-    private RegistrationViewModel viewModel;
-
-    @Nullable
+    @NonNull
     @Override
-    public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState
-    ) {
-        binding = FragmentRegistrationBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    protected FragmentRegistrationBinding inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
+        return FragmentRegistrationBinding.inflate(inflater, container, false);
+    }
+
+    @NonNull
+    @Override
+    protected Class<RegistrationViewModel> viewModelClass() {
+        return RegistrationViewModel.class;
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(this).get(RegistrationViewModel.class);
+    protected void restoreState(@Nullable Bundle savedInstanceState) {
         if (savedInstanceState == null) {
             restoreSavedDisplayName();
         }
-        setupInputListeners();
-        observeViewModel();
     }
 
     private void restoreSavedDisplayName() {
         String savedName = viewModel.getSavedDisplayName();
-        if (savedName != null && binding.etDisplayName.getText() != null
-                && binding.etDisplayName.getText().length() == 0) {
+        if (savedName != null
+            && binding.etDisplayName.getText() != null
+            && binding.etDisplayName.getText().length() == 0
+        ) {
             binding.etDisplayName.setText(savedName);
         }
     }
 
-    private void setupInputListeners() {
+    @Override
+    protected void setupListeners() {
         binding.btnContinue.setOnClickListener(this::onContinueClicked);
         binding.etDisplayName.setOnEditorActionListener(this::onDisplayNameEditorAction);
-        binding.etDisplayName.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                viewModel.clearValidationError();
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        });
-    }
-
-    private void observeViewModel() {
-        viewModel.validationError().observe(getViewLifecycleOwner(), this::renderValidationError);
-        viewModel.isRegistered().observe(getViewLifecycleOwner(), done -> {
-            if (Boolean.TRUE.equals(done)) {
-                viewModel.resetRegistrationEvent();
-                NavHostFragment.findNavController(this).navigate(R.id.action_registration_to_profile_photo);
-            }
-        });
+        binding.etDisplayName.addTextChangedListener(
+                TextObserver.onTextChanged(viewModel::clearValidationError)
+        );
     }
 
     @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
+    protected void observeViewModel() {
+        viewModel.validationError().observe(getViewLifecycleOwner(), this::renderValidationError);
+        viewModel.isRegistered().observe(getViewLifecycleOwner(), done -> {
+
+            if (Boolean.TRUE.equals(done)) {
+                viewModel.resetRegistrationEvent();
+                NavHostFragment.findNavController(this)
+                        .navigate(R.id.action_registration_to_profile_photo);
+            }
+        });
     }
 
     private void onContinueClicked(@NonNull View view) {

@@ -20,6 +20,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicLong;
 
 import javax.inject.Inject;
 
@@ -30,7 +32,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel;
  * initiation, signaling lifecycle events, media controls, and active call duration.
  */
 @HiltViewModel
-public class OutgoingCallViewModel extends ViewModel implements CallRemoteService.Listener {
+public class OutgoingCallViewModel extends ViewModel {
 
     public sealed interface CallStage
             permits CallStage.Calling, CallStage.Ringing, CallStage.Active, CallStage.Ended {
@@ -71,6 +73,23 @@ public class OutgoingCallViewModel extends ViewModel implements CallRemoteServic
     private ScheduledFuture<?> durationFuture;
     private boolean started;
 
+    private final CallRemoteService.Listener callListener = new CallRemoteService.Listener() {
+        @Override
+        public void onCallAccepted(@NotNull UUID callId) {
+            if (activeCallId != null && !activeCallId.equals(callId)) return;
+            activeCallId = callId;
+            updateStage(new CallStage.Active(0L));
+            startDurationTimer();
+        }
+
+        @Override
+        public void onCallEnded(@NotNull UUID callId, @NotNull CallOutcome outcome) {
+            if (activeCallId != null && !activeCallId.equals(callId)) return;
+            stopDurationTimer();
+            updateStage(new CallStage.Ended());
+        }
+    };
+
     @Inject
     public OutgoingCallViewModel(
             @NotNull CallRemoteService callRemoteService,
@@ -99,7 +118,7 @@ public class OutgoingCallViewModel extends ViewModel implements CallRemoteServic
         );
         this.webRtcClient = Objects.requireNonNull(webRtcClient, "webRtcClient must not be null");
         this.executor = Objects.requireNonNull(executor, "executor must not be null");
-        this.callRemoteService.registerListener(this);
+        this.callRemoteService.registerListener(callListener);
     }
 
     @NotNull
@@ -127,6 +146,7 @@ public class OutgoingCallViewModel extends ViewModel implements CallRemoteServic
         return userPreferences.getUserImage();
     }
 
+    /** Attaches to an already accepted incoming call, applies {@code cameraEnabled}, and starts the duration timer. */
     public void attachActiveCall(@NotNull UUID callId, boolean cameraEnabled) {
         Objects.requireNonNull(callId, "callId must not be null");
         if (started) return;
@@ -137,6 +157,7 @@ public class OutgoingCallViewModel extends ViewModel implements CallRemoteServic
         startDurationTimer();
     }
 
+    /** Starts a new outgoing call to {@code calleeId} on a background thread if no call has been started yet. */
     public void startOutgoingCall(@NotNull UUID calleeId, @NotNull MediaType mediaType) {
         Objects.requireNonNull(calleeId, "calleeId must not be null");
         Objects.requireNonNull(mediaType, "mediaType must not be null");
@@ -152,6 +173,7 @@ public class OutgoingCallViewModel extends ViewModel implements CallRemoteServic
         executor.execute(() -> initiateCall(callerId, calleeId, mediaType));
     }
 
+    /** Sends the call initiation request via {@link CallRemoteService} and transitions to ringing or ended state. */
     private void initiateCall(@NotNull UUID callerId, @NotNull UUID calleeId, @NotNull MediaType mediaType) {
         try {
             CallSession session = callRemoteService.startCall(callerId, calleeId, mediaType);
@@ -215,24 +237,9 @@ public class OutgoingCallViewModel extends ViewModel implements CallRemoteServic
     }
 
     @Override
-    public void onCallAccepted(@NotNull UUID callId) {
-        if (activeCallId != null && !activeCallId.equals(callId)) return;
-        activeCallId = callId;
-        updateStage(new CallStage.Active(0L));
-        startDurationTimer();
-    }
-
-    @Override
-    public void onCallEnded(@NotNull UUID callId, @NotNull CallOutcome outcome) {
-        if (activeCallId != null && !activeCallId.equals(callId)) return;
-        stopDurationTimer();
-        updateStage(new CallStage.Ended());
-    }
-
-    @Override
     protected void onCleared() {
         stopDurationTimer();
-        callRemoteService.unregisterListener(this);
+        callRemoteService.unregisterListener(callListener);
         executor.shutdownNow();
     }
 
@@ -251,11 +258,13 @@ public class OutgoingCallViewModel extends ViewModel implements CallRemoteServic
 
     private synchronized void startDurationTimer() {
         stopDurationTimer();
-        final long[] elapsed = {0L};
-        durationFuture = executor.scheduleWithFixedDelay(() -> {
-            elapsed[0]++;
-            updateStage(new CallStage.Active(elapsed[0]));
-        }, 1L, 1L, TimeUnit.SECONDS);
+        var elapsed = new AtomicLong(0L);
+        durationFuture = executor.scheduleWithFixedDelay(
+                () -> updateStage(new CallStage.Active(elapsed.incrementAndGet())),
+                1L,
+                1L,
+                TimeUnit.SECONDS
+        );
     }
 
     private synchronized void stopDurationTimer() {

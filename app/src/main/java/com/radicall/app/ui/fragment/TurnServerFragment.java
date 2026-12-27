@@ -1,9 +1,6 @@
 package com.radicall.app.ui.fragment;
 
 import android.content.res.ColorStateList;
-import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,13 +11,13 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.transition.TransitionManager;
 
 import com.radicall.app.R;
 import com.radicall.app.databinding.FragmentTurnServerBinding;
+import com.radicall.app.ui.contract.BaseFragment;
+import com.radicall.app.ui.util.TextObserver;
 import com.radicall.app.ui.viewmodel.TurnServerViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -29,29 +26,27 @@ import dagger.hilt.android.AndroidEntryPoint;
  * Onboarding step where the user optionally configures and tests a custom TURN relay server.
  */
 @AndroidEntryPoint
-public class TurnServerFragment extends Fragment {
+public class TurnServerFragment extends BaseFragment<FragmentTurnServerBinding, TurnServerViewModel> {
 
-    private FragmentTurnServerBinding binding;
-    private TurnServerViewModel viewModel;
-
-    @Nullable
+    @NonNull
     @Override
-    public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState
-    ) {
-        binding = FragmentTurnServerBinding.inflate(inflater, container, false);
-        return binding.getRoot();
+    protected FragmentTurnServerBinding inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
+        return FragmentTurnServerBinding.inflate(inflater, container, false);
+    }
+
+    @NonNull
+    @Override
+    protected Class<TurnServerViewModel> viewModelClass() {
+        return TurnServerViewModel.class;
     }
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(this).get(TurnServerViewModel.class);
-
+    protected void setupViews() {
         restoreSavedFields();
-        setupListeners();
+    }
+
+    @Override
+    protected void observeViewModel() {
         viewModel.uiState().observe(getViewLifecycleOwner(), this::renderUiState);
     }
 
@@ -64,32 +59,17 @@ public class TurnServerFragment extends Fragment {
         if (savedCredential != null) binding.etTurnCredential.setText(savedCredential);
     }
 
-    private void setupListeners() {
+    @Override
+    protected void setupListeners() {
         binding.btnBack.setOnClickListener(this::onBackClicked);
         binding.btnSkip.setOnClickListener(v -> viewModel.skip());
         binding.btnSaveContinue.setOnClickListener(v -> submit());
         binding.btnTestTurn.setOnClickListener(v -> viewModel.testTurnServer(getText(binding.etTurnUrl)));
         binding.etTurnCredential.setOnEditorActionListener(this::onCredentialEditorAction);
-        binding.etTurnUrl.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                viewModel.clearError();
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        });
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
+        var clearErrorWatcher = TextObserver.onTextChanged(viewModel::clearError);
+        binding.etTurnUrl.addTextChangedListener(clearErrorWatcher);
+        binding.etTurnUsername.addTextChangedListener(clearErrorWatcher);
+        binding.etTurnCredential.addTextChangedListener(clearErrorWatcher);
     }
 
     private void onBackClicked(@NonNull View view) {
@@ -127,14 +107,22 @@ public class TurnServerFragment extends Fragment {
         binding.btnTestTurn.setEnabled(!isTesting);
         binding.btnSkip.setEnabled(!isTesting);
 
-        TransitionManager.beginDelayedTransition((ViewGroup) binding.getRoot());
+        TransitionManager.beginDelayedTransition(binding.getRoot());
 
         if (state instanceof TurnServerViewModel.UiState.Error error) {
-            renderErrorState(error);
+            binding.tilTurnUrl.setError(error.message());
+            binding.tilTurnUsername.setError(
+                    error.usernameEmpty() ? getString(R.string.turn_username_error_required) : null
+            );
+            binding.tilTurnCredential.setError(
+                    error.credentialEmpty() ? getString(R.string.turn_credential_error_required) : null
+            );
             return;
         }
 
         binding.tilTurnUrl.setError(null);
+        binding.tilTurnUsername.setError(null);
+        binding.tilTurnCredential.setError(null);
         if (isTesting) {
             renderTestingState();
         } else if (state instanceof TurnServerViewModel.UiState.Reachable reachable) {
@@ -144,11 +132,6 @@ public class TurnServerFragment extends Fragment {
         } else {
             resetHelperText();
         }
-    }
-
-    private void renderErrorState(@NonNull TurnServerViewModel.UiState.Error error) {
-        binding.tilTurnUrl.setError(error.message());
-        resetHelperText();
     }
 
     private void renderTestingState() {

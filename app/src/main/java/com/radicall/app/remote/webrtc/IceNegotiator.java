@@ -48,6 +48,7 @@ final class IceNegotiator {
         return peerConnection.addIceCandidate(webrtcCandidate);
     }
 
+    /** Marks remote SDP as applied and forwards all buffered early ICE candidates to {@code peerConnection}. */
     synchronized void flushPendingCandidates(@NotNull PeerConnection peerConnection) {
         readyForRemoteCandidates = true;
         pendingRemoteCandidates.forEach(peerConnection::addIceCandidate);

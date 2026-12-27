@@ -233,9 +233,9 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
-                <!-- Cyberpunk Violet -->
+                <!-- Twilight Berry -->
                 <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardThemeCyberpunk"
+                    android:id="@+id/cardThemeNordic"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:clickable="true"
@@ -260,7 +260,7 @@
                             android:background="@drawable/bg_swatch_nordic" />
 
                         <TextView
-                            android:id="@+id/tvThemeCyberpunk"
+                            android:id="@+id/tvThemeNordic"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="10dp"
@@ -271,7 +271,7 @@
                             android:textSize="14sp" />
 
                         <ImageView
-                            android:id="@+id/ivCheckCyberpunk"
+                            android:id="@+id/ivCheckNordic"
                             android:layout_width="20dp"
                             android:layout_height="20dp"
                             android:importantForAccessibility="no"
@@ -283,7 +283,7 @@
 
                 <!-- Crimson Obsidian -->
                 <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardThemeCrimson"
+                    android:id="@+id/cardThemeOcean"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
@@ -309,7 +309,7 @@
                             android:background="@drawable/bg_swatch_ocean" />
 
                         <TextView
-                            android:id="@+id/tvThemeCrimson"
+                            android:id="@+id/tvThemeOcean"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="10dp"
@@ -320,7 +320,7 @@
                             android:textSize="14sp" />
 
                         <ImageView
-                            android:id="@+id/ivCheckCrimson"
+                            android:id="@+id/ivCheckOcean"
                             android:layout_width="20dp"
                             android:layout_height="20dp"
                             android:importantForAccessibility="no"
@@ -330,9 +330,9 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Arctic Slate -->
+                <!-- Emerald Night -->
                 <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardThemeArctic"
+                    android:id="@+id/cardThemeOrchid"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
@@ -358,7 +358,7 @@
                             android:background="@drawable/bg_swatch_orchid" />
 
                         <TextView
-                            android:id="@+id/tvThemeArctic"
+                            android:id="@+id/tvThemeOrchid"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="10dp"
@@ -369,7 +369,7 @@
                             android:textSize="14sp" />
 
                         <ImageView
-                            android:id="@+id/ivCheckArctic"
+                            android:id="@+id/ivCheckOrchid"
                             android:layout_width="20dp"
                             android:layout_height="20dp"
                             android:importantForAccessibility="no"

@@ -5,7 +5,9 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.radicall.app.data.local.preferences.UserPreferences;
-import com.radicall.app.remote.validation.TurnServerValidator;
+import com.radicall.app.remote.probe.ServerProbeException;
+import com.radicall.app.remote.probe.StunServerProber;
+import com.radicall.app.remote.probe.TurnServerProber;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -36,7 +38,10 @@ public class TurnServerViewModel extends ViewModel {
         record Reachable(long latencyMs) implements UiState {
         }
 
-        record Error(@Nullable String message) implements UiState {
+        record Error(@Nullable String message, boolean usernameEmpty, boolean credentialEmpty) implements UiState {
+            public Error(@Nullable String message) {
+                this(message, false, false);
+            }
         }
 
         record Completed() implements UiState {
@@ -44,21 +49,21 @@ public class TurnServerViewModel extends ViewModel {
     }
 
     private final UserPreferences userPreferences;
-    private final TurnServerValidator validator;
+    private final TurnServerProber validator;
     private final ExecutorService executor;
     private final MutableLiveData<UiState> uiState = new MutableLiveData<>(new UiState.Idle());
 
     @Inject
     public TurnServerViewModel(
             @NotNull UserPreferences userPreferences,
-            @NotNull TurnServerValidator validator
+            @NotNull TurnServerProber validator
     ) {
         this(userPreferences, validator, Executors.newSingleThreadExecutor());
     }
 
     TurnServerViewModel(
             @NotNull UserPreferences userPreferences,
-            @NotNull TurnServerValidator validator,
+            @NotNull TurnServerProber validator,
             @NotNull ExecutorService executor
     ) {
         this.userPreferences = Objects.requireNonNull(
@@ -98,26 +103,24 @@ public class TurnServerViewModel extends ViewModel {
     public void testTurnServer(@Nullable String rawUrl) {
         String trimmed = rawUrl != null ? rawUrl.trim() : "";
         if (trimmed.isEmpty()) {
-            uiState.setValue(new UiState.Error(TurnServerValidator.EMPTY_URL_MESSAGE));
-            return;
-        }
-        if (TurnServerValidator.normalizeUrl(trimmed) == null) {
-            uiState.setValue(new UiState.Error(TurnServerValidator.INVALID_URL_MESSAGE));
+            uiState.setValue(new UiState.Error(TurnServerProber.EMPTY_URL_MESSAGE));
             return;
         }
         uiState.setValue(new UiState.Testing());
         executor.execute(() -> {
-            var result = validator.probeServer(trimmed);
-            if (result.reachable()) {
+            try {
+                var result = validator.probeServer(trimmed);
                 uiState.postValue(new UiState.Reachable(result.latencyMs()));
-            } else {
-                uiState.postValue(new UiState.Error(result.errorMessage()));
+            } catch (ServerProbeException e) {
+                uiState.postValue(new UiState.Error(e.getMessage()));
             }
         });
     }
 
     public void saveAndContinue(
-            @Nullable String rawUrl, @Nullable String rawUsername, @Nullable String rawCredential
+            @Nullable String rawUrl,
+            @Nullable String rawUsername,
+            @Nullable String rawCredential
     ) {
         String trimmed = rawUrl != null ? rawUrl.trim() : "";
         if (trimmed.isEmpty()) {
@@ -125,21 +128,26 @@ public class TurnServerViewModel extends ViewModel {
             uiState.setValue(new UiState.Completed());
             return;
         }
-        String normalized = TurnServerValidator.normalizeUrl(trimmed);
-        if (normalized == null) {
-            uiState.setValue(new UiState.Error(TurnServerValidator.INVALID_URL_MESSAGE));
+        boolean usernameEmpty = rawUsername == null || rawUsername.isBlank();
+        boolean credentialEmpty = rawCredential == null || rawCredential.isBlank();
+        if (usernameEmpty || credentialEmpty) {
+            uiState.setValue(new UiState.Error(null, usernameEmpty, credentialEmpty));
             return;
         }
         uiState.setValue(new UiState.Testing());
-        executor.execute(() -> probeAndSave(normalized, rawUsername, rawCredential));
+        executor.execute(() -> probeAndSave(trimmed, rawUsername, rawCredential));
     }
 
     private void probeAndSave(
-            @NotNull String normalizedUrl, @Nullable String rawUsername, @Nullable String rawCredential
+            @NotNull String rawUrl,
+            @Nullable String rawUsername,
+            @Nullable String rawCredential
     ) {
-        var result = validator.probeServer(normalizedUrl);
-        if (!result.reachable() || result.normalizedUrl() == null) {
-            uiState.postValue(new UiState.Error(result.errorMessage()));
+        StunServerProber.ProbeResult result;
+        try {
+            result = validator.probeServer(rawUrl);
+        } catch (ServerProbeException e) {
+            uiState.postValue(new UiState.Error(e.getMessage()));
             return;
         }
         userPreferences.saveTurnServer(result.normalizedUrl(), rawUsername, rawCredential);

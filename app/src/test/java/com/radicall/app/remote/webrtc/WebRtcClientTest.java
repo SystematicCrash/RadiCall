@@ -161,6 +161,15 @@ public class WebRtcClientTest {
         assertTrue(custom.get(1).urls.contains("turn:turn.custom.example:3478?transport=tcp"));
         assertEquals("alice", custom.get(1).username);
         assertEquals(" secret-pass ", custom.get(1).password);
+
+        var incompleteTurn = WebRtcConfig.buildIceServers(
+                "stun:stun.custom.example:3478",
+                "turn:turn.custom.example:3478",
+                "alice",
+                "  "
+        );
+        assertEquals(1, incompleteTurn.size());
+        assertTrue(incompleteTurn.get(0).urls.contains("stun:stun.custom.example:3478"));
     }
 
     @Test
