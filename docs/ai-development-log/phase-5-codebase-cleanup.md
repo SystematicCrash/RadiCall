@@ -254,3 +254,17 @@ Related Issue: `#5` — *Codebase refactoring and cleanup*
 **Resulting Commits:**
 - `8f3aae0` — `docs(webrtc): add Javadoc comments to ICE, SDP, and local media helpers`
 - `d8b98ae` — `refactor(webrtc): extract MediaStateChannel and WebRtcEngine from WebRtcClient`
+
+---
+
+### Entry 18 — Fix Local PiP Rounded Corners with `VideoTextureViewRenderer`
+
+> [!NOTE] **Developer Prompt**
+> Fix the local video PiP corners so they are clipped cleanly inside `pipCard`'s rounded corners and stroke, then commit all changes, push to remote, merge into `main`, and close issue `#5`.
+
+> [!TIP] **Agent Response**
+> - Added `VideoTextureViewRenderer` (`TextureView` + `org.webrtc.EglRenderer`) so the local PiP video renders inside the normal view hierarchy and is clipped cleanly by `pipCard`'s `24dp` radius and `1dp` stroke on all Android versions.
+> - Switched `localVideoView` in `fragment_outgoing_call.xml` to `VideoTextureViewRenderer` and simplified its setup in `OutgoingCallFragment` (removing the `ViewOutlineProvider` workaround).
+> - Included the developer's `README.md` addition documenting the Socket.IO `register` and `users_update` flow. Verified `./gradlew compileDebugJavaWithJavac --offline` passed.
+
+**Resulting Commit:** `a5fcf1f` — `fix(ui): render local PiP video with TextureView and update README`
