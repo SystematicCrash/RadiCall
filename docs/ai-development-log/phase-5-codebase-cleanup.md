@@ -238,3 +238,19 @@ Related Issue: `#5` — *Codebase refactoring and cleanup*
 > - Verified `./gradlew testDebugUnitTest --offline` passed.
 
 **Resulting Commit:** `3538a50` — `refactor(webrtc): add local video state listener, Javadocs, and update README`
+
+---
+
+### Entry 17 — WebRTC Javadocs & Extract `MediaStateChannel` and `WebRtcEngine`
+
+> [!NOTE] **Developer Prompt**
+> Resolve all Javadoc `TODO` items in the WebRTC package, extract `MediaStateChannel` and `WebRtcEngine` to make `WebRtcClient` shorter and clearer, and commit the changes into separate commits.
+
+> [!TIP] **Agent Response**
+> - Added Javadoc comments across `IceNegotiator`, `SdpNegotiator`, `LocalMediaSession`, and `WebRtcClient`.
+> - Extracted `MediaStateChannel` (camera-state `"media-state"` `DataChannel` sync, notifications, replay, and cleanup) and `WebRtcEngine` (`PeerConnectionFactory`, `JavaAudioDeviceModule`, and `EglBase` lifecycle), reducing `WebRtcClient` from 545 to 396 lines.
+> - Verified `./gradlew testDebugUnitTest --offline` passed.
+
+**Resulting Commits:**
+- `8f3aae0` — `docs(webrtc): add Javadoc comments to ICE, SDP, and local media helpers`
+- `d8b98ae` — `refactor(webrtc): extract MediaStateChannel and WebRtcEngine from WebRtcClient`

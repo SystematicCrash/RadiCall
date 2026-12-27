@@ -19,3 +19,10 @@ A TURN server makes it possible for two users behind NATed networks to call each
 as the NAT sometimes makes it impossible to establish a direct connection between two hosts 
 in two different networks, TURN server works as a relay/pipe in between to flow data between two peers.
 
+The connection between application and the signaling server is established with SocketIO library which is an application layer protocol.
+After a successful connection with the server, client emits a register event which stores the user data in the server, and triggers a 
+user_update event which is broadcasted to all the clients and contains the list of users available in the server.
+
+Each client now has a complete list of all the other clients, so it can start to make a call with anyone who is online.
+
+

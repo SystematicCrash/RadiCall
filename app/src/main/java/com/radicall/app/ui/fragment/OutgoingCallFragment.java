@@ -244,11 +244,8 @@ public class OutgoingCallFragment extends BaseFragment<FragmentOutgoingCallBindi
         binding.remoteVideoView.setEnableHardwareScaler(true);
         binding.remoteVideoView.setMirror(false);
 
-        binding.localVideoView.init(eglContext, null);
-        binding.localVideoView.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);
-        binding.localVideoView.setEnableHardwareScaler(true);
+        binding.localVideoView.init(eglContext);
         binding.localVideoView.setMirror(true);
-        binding.localVideoView.setZOrderMediaOverlay(true);
         renderersInitialized = true;
     }
 
