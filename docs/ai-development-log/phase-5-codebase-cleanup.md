@@ -223,3 +223,18 @@ Related Issue: `#5` — *Codebase refactoring and cleanup*
 > - Verified `./gradlew compileDebugJavaWithJavac --offline` passed.
 
 **Resulting Commit:** `d1d2463` — `refactor(ui): replace RecentsAdapter.OnCallBackListener with Consumer<CallHistoryItem>`
+
+---
+
+### Entry 16 — Local Video State Listener, Javadocs & `README.md` Update
+
+> [!NOTE] **Developer Prompt**
+> Resolve all new `TODO` items (add Javadocs in `OutgoingCallFragment` / `OutgoingCallViewModel`, add a local video state listener matching remote video, remove redundant renderer/visibility calls), and commit all current changes.
+
+> [!TIP] **Agent Response**
+> - Added Javadoc comments to video/call helper methods in `OutgoingCallFragment` and `OutgoingCallViewModel`.
+> - Added `WebRtcListener.onLocalVideoEnabledChanged(boolean)`, emitted/replayed it from `WebRtcClient` (`setCameraEnabled`, `registerListener`, `startLocalMedia`), and removed redundant `initializeVideoRenderers()` and `updateLocalVideoVisibility(...)` calls in `OutgoingCallFragment` (keeping `updateRemoteVideoVisibility(...)` in `attachRemoteVideoTrack` to handle ordering).
+> - Included the developer's rewrite of `README.md` describing the P2P architecture, signaling server role, STUN/TURN support, and current limitations.
+> - Verified `./gradlew testDebugUnitTest --offline` passed.
+
+**Resulting Commit:** `3538a50` — `refactor(webrtc): add local video state listener, Javadocs, and update README`
