@@ -8,7 +8,7 @@
 
 **RadiCall** is a peer-to-peer (P2P) audio and video calling Android application written in **Java** with the **Android Views** framework and **Material Components 3**. Real-time media streaming is powered by **WebRTC**, while **Socket.IO** handles signaling, presence, and call lifecycle management.
 
-> **Companion Signaling Server:** *Add your signaling server repository link here.*
+> **Companion Signaling Server:** https://github.com/sajjadnazaridev/signaling-websocket-io
 
 ---
 
