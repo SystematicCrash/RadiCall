@@ -95,6 +95,12 @@ public class OutgoingCallFragment extends BaseFragment<FragmentOutgoingCallBindi
         }
 
         @Override
+        public void onLocalVideoEnabledChanged(boolean enabled) {
+            if (!isAdded()) return;
+            requireActivity().runOnUiThread(() -> updateLocalVideoVisibility(enabled));
+        }
+
+        @Override
         public void onRemoteVideoTrack(@NonNull VideoTrack videoTrack) {
             if (!isAdded()) return;
             requireActivity().runOnUiThread(() -> attachRemoteVideoTrack(videoTrack));
@@ -227,6 +233,7 @@ public class OutgoingCallFragment extends BaseFragment<FragmentOutgoingCallBindi
         return needed;
     }
 
+    /** Initializes the local and remote {@link org.webrtc.SurfaceViewRenderer} instances once with the WebRTC EGL context. */
     private void initializeVideoRenderers() {
         webRtcClient.initialize();
         var eglContext = webRtcClient.eglBaseContext();
@@ -245,22 +252,19 @@ public class OutgoingCallFragment extends BaseFragment<FragmentOutgoingCallBindi
         renderersInitialized = true;
     }
 
+    /** Attaches {@code videoTrack} to the local PiP renderer. */
     private void attachLocalVideoTrack(@NonNull VideoTrack videoTrack) {
-        if (binding == null) return;
-        initializeVideoRenderers();
-        if (!renderersInitialized) return;
+        if (binding == null || !renderersInitialized) return;
         if (localVideoTrack != null && localVideoTrack != videoTrack) {
             localVideoTrack.removeSink(binding.localVideoView);
         }
         localVideoTrack = videoTrack;
         videoTrack.addSink(binding.localVideoView);
-        updateLocalVideoVisibility(videoTrack.enabled());
     }
 
+    /** Attaches {@code videoTrack} to the full-screen remote renderer and syncs its visibility with remote camera state. */
     private void attachRemoteVideoTrack(@NonNull VideoTrack videoTrack) {
-        if (binding == null) return;
-        initializeVideoRenderers();
-        if (!renderersInitialized) return;
+        if (binding == null || !renderersInitialized) return;
         if (remoteVideoTrack != null && remoteVideoTrack != videoTrack) {
             remoteVideoTrack.removeSink(binding.remoteVideoView);
         }
@@ -274,6 +278,7 @@ public class OutgoingCallFragment extends BaseFragment<FragmentOutgoingCallBindi
         return state == null || state.cameraEnabled();
     }
 
+    /** Toggles the remote video renderer and hides or restores {@code centerStage} accordingly. */
     private void updateRemoteVideoVisibility(boolean visible) {
         if (binding == null) return;
         boolean showVideo = visible && remoteVideoTrack != null;
@@ -281,6 +286,7 @@ public class OutgoingCallFragment extends BaseFragment<FragmentOutgoingCallBindi
         binding.centerStage.setVisibility(showVideo ? View.GONE : View.VISIBLE);
     }
 
+    /** Toggles the local PiP video renderer and hides or restores the self avatar/initials placeholder. */
     private void updateLocalVideoVisibility(boolean visible) {
         if (binding == null) return;
         boolean showVideo = visible && localVideoTrack != null;
@@ -531,7 +537,6 @@ public class OutgoingCallFragment extends BaseFragment<FragmentOutgoingCallBindi
         binding.tvVideoLabel.setText(
                 camOff ? R.string.call_control_cam_off : R.string.call_control_video
         );
-        updateLocalVideoVisibility(state.cameraEnabled());
 
         applyToggleStyle(binding.btnSpeaker, binding.ivSpeakerIcon, binding.tvSpeakerLabel, state.speakerOn());
         binding.ivSpeakerIcon.setImageResource(

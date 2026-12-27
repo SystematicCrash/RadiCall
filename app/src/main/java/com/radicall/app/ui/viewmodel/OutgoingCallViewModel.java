@@ -146,6 +146,7 @@ public class OutgoingCallViewModel extends ViewModel {
         return userPreferences.getUserImage();
     }
 
+    /** Attaches to an already accepted incoming call, applies {@code cameraEnabled}, and starts the duration timer. */
     public void attachActiveCall(@NotNull UUID callId, boolean cameraEnabled) {
         Objects.requireNonNull(callId, "callId must not be null");
         if (started) return;
@@ -156,6 +157,7 @@ public class OutgoingCallViewModel extends ViewModel {
         startDurationTimer();
     }
 
+    /** Starts a new outgoing call to {@code calleeId} on a background thread if no call has been started yet. */
     public void startOutgoingCall(@NotNull UUID calleeId, @NotNull MediaType mediaType) {
         Objects.requireNonNull(calleeId, "calleeId must not be null");
         Objects.requireNonNull(mediaType, "mediaType must not be null");
@@ -171,6 +173,7 @@ public class OutgoingCallViewModel extends ViewModel {
         executor.execute(() -> initiateCall(callerId, calleeId, mediaType));
     }
 
+    /** Sends the call initiation request via {@link CallRemoteService} and transitions to ringing or ended state. */
     private void initiateCall(@NotNull UUID callerId, @NotNull UUID calleeId, @NotNull MediaType mediaType) {
         try {
             CallSession session = callRemoteService.startCall(callerId, calleeId, mediaType);

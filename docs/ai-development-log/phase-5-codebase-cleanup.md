@@ -210,3 +210,16 @@ Related Issue: `#5` — *Codebase refactoring and cleanup*
 > - Verified `./gradlew testDebugUnitTest --offline` passed.
 
 **Resulting Commit:** `9075dc8` — `refactor(outgoing-call): extract helpers, move toggle colors to resources, and use AtomicLong`
+
+---
+
+### Entry 15 — Replace `RecentsAdapter.OnCallBackListener` with `Consumer<CallHistoryItem>`
+
+> [!NOTE] **Developer Prompt**
+> Resolve the `TODO` in `RecentsAdapter` by replacing `OnCallBackListener` with `Consumer`, then commit the changes.
+
+> [!TIP] **Agent Response**
+> - Removed `RecentsAdapter.OnCallBackListener` and replaced it with `java.util.function.Consumer<CallHistoryItem>` (`listener.accept(item)`).
+> - Verified `./gradlew compileDebugJavaWithJavac --offline` passed.
+
+**Resulting Commit:** `d1d2463` — `refactor(ui): replace RecentsAdapter.OnCallBackListener with Consumer<CallHistoryItem>`

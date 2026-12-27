@@ -343,6 +343,7 @@ public class WebRtcClient {
         if (localMediaSession != null) {
             localMediaSession.setVideoEnabled(enabled);
         }
+        listeners.forEach(listener -> listener.onLocalVideoEnabledChanged(enabled));
         sendLocalVideoState();
     }
 
@@ -408,6 +409,7 @@ public class WebRtcClient {
         if (localVideo != null) {
             listener.onLocalVideoTrack(localVideo);
         }
+        listener.onLocalVideoEnabledChanged(localVideoEnabled);
         var remoteVideo = currentRemoteVideoTrack;
         if (remoteVideo != null) {
             listener.onRemoteVideoTrack(remoteVideo);
@@ -444,7 +446,10 @@ public class WebRtcClient {
         var localVideo = session.localVideoTrack();
         currentLocalVideoTrack = localVideo;
         if (localVideo != null) {
-            listeners.forEach(listener -> listener.onLocalVideoTrack(localVideo));
+            listeners.forEach(listener -> {
+                listener.onLocalVideoTrack(localVideo);
+                listener.onLocalVideoEnabledChanged(localVideoEnabled);
+            });
         }
     }
 

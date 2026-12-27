@@ -38,6 +38,9 @@ public interface WebRtcListener {
     default void onLocalVideoTrack(@NotNull VideoTrack videoTrack) {
     }
 
+    default void onLocalVideoEnabledChanged(boolean enabled) {
+    }
+
     default void onRemoteVideoTrack(@NotNull VideoTrack videoTrack) {
     }
 
