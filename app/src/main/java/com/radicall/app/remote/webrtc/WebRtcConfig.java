@@ -132,12 +132,4 @@ public final class WebRtcConfig {
         config.continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY;
         return config;
     }
-
-    /**
-     * Returns default {@link MediaConstraints} for creating an SDP offer.
-     */
-    @NotNull
-    public static MediaConstraints defaultOfferMediaConstraints() {
-        return new WebRtcConfig().toMediaConstraints();
-    }
 }

@@ -9,3 +9,4 @@ This log documents the step-by-step development of **SmokeMeet** (originally **M
 | **Phase 3** — UI Layer (MVVM) | `feat/ui-mvvm` | `#3` (Closed) | [phase-3-ui-mvvm.md](ai-development-log/phase-3-ui-mvvm.md) |
 | **Phase 4** — Media Transfer Debugging & STUN/TURN Support | `feat/media-ice-debugging` | `#4` (Closed) | [phase-4-media-ice-debugging.md](ai-development-log/phase-4-media-ice-debugging.md) |
 | **Phase 5** — Codebase Refactoring & Cleanup | `refactor/codebase-cleanup` | `#5` (Closed) | [phase-5-codebase-cleanup.md](ai-development-log/phase-5-codebase-cleanup.md) |
+| **Phase 6** — Media Transmission Failure Handling | `fix/media-trasmission-failure` | — | [phase-6-media-failure-handling.md](ai-development-log/phase-6-media-failure-handling.md) |
