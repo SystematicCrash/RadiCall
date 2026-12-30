@@ -183,6 +183,9 @@ public class RecentsAdapter extends ListAdapter<CallHistoryItem, RecentsAdapter.
                 @NonNull Context context, @NotNull CallSession session, boolean missed
         ) {
             if (missed) return context.getString(R.string.recents_status_missed);
+            if (session.outcome() == CallOutcome.FAILED) {
+                return context.getString(R.string.recents_status_failed);
+            }
             if (session.state() == CallState.RINGING) {
                 return context.getString(R.string.recents_status_ringing);
             }

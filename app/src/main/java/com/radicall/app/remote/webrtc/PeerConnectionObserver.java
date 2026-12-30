@@ -66,7 +66,8 @@ final class PeerConnectionObserver implements PeerConnection.Observer {
     @Override
     public void onIceCandidateError(IceCandidateErrorEvent event) {
         if (event == null) return;
-        var message = "ICE candidate gathering error (" + event.errorCode + "): " + event.errorText;
+        var url = event.url != null && !event.url.isBlank() ? " for " + event.url : "";
+        var message = "ICE candidate gathering error (" + event.errorCode + ")" + url + ": " + event.errorText;
         listeners.forEach(listener -> listener.onError(message));
     }
 

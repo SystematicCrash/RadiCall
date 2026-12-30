@@ -139,6 +139,12 @@ public class CallRemoteServiceImpl implements CallRemoteService {
     }
 
     @Override
+    @Nullable
+    public CallSession failCall(@NotNull UUID callId) {
+        return finishCall(callId, SocketIoEvent.END_CALL, CallOutcome.FAILED);
+    }
+
+    @Override
     public void registerListener(@NotNull Listener listener) {
         Objects.requireNonNull(listener, "listener must not be null");
         if (!listeners.contains(listener)) {
@@ -179,7 +185,9 @@ public class CallRemoteServiceImpl implements CallRemoteService {
         if (existing == null || existing.state() == CallState.ENDED) {
             return existing;
         }
-        var ended = existing.end(outcome, currentTimeMillis.getAsLong());
+        var ended = outcome == CallOutcome.FAILED
+                ? existing.fail(currentTimeMillis.getAsLong())
+                : existing.end(outcome, currentTimeMillis.getAsLong());
         callSessionRepository.saveCallSession(ended);
         return ended;
     }

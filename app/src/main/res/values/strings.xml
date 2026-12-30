@@ -103,6 +103,7 @@
     <string name="recents_status_canceled">Canceled</string>
     <string name="recents_status_ringing">Ringing</string>
     <string name="recents_status_active">In call</string>
+    <string name="recents_status_failed">Failed</string>
     <string name="recents_call_back_cd">Video call %1$s</string>
     <string name="recents_empty_title">No calls yet</string>
     <string name="recents_empty_subtitle">Your recent calls for this period will appear here.</string>
@@ -154,6 +155,8 @@
     <string name="call_switch_camera_cd">Switch camera</string>
     <string name="call_status_calling">Calling… · P2P HD Video</string>
     <string name="call_status_ringing">Ringing… · P2P HD Video</string>
+    <string name="call_status_connecting">Connecting… · P2P HD Video</string>
+    <string name="call_status_connecting_short">Connecting…</string>
     <string name="call_status_active_format">%1$s · P2P HD Video</string>
     <string name="call_status_ended">Call ended</string>
     <string name="call_you_label">You</string>
@@ -180,6 +183,10 @@
 
     <string name="error_server_connection_failed">Signaling server offline</string>
     <string name="error_call_connection_failed">Unable to place the call</string>
+    <string name="error_call_media_failed">Unable to connect audio/video</string>
+    <string name="error_call_media_failed_subtitle">Check your network or TURN server</string>
+    <string name="info_call_ended_by_peer">Call ended</string>
+    <string name="info_call_ended_by_peer_subtitle">The other person ended the call</string>
     <string name="snackbar_action_retry">Retry</string>
     <string name="snackbar_close_cd">Dismiss notification</string>
 

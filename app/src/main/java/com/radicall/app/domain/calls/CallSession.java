@@ -111,6 +111,30 @@ public record CallSession(
         );
     }
 
+    /**
+     * Finalizes a ringing or accepted call into {@link CallState#ENDED} with
+     * {@link CallOutcome#FAILED} and clears {@code acceptedAtMillis} so it is never treated as an
+     * established call in history.
+     */
+    @NotNull
+    public CallSession fail(long endedAtMillis) {
+        if (state == CallState.ENDED) {
+            throw new IllegalStateException("Call is already ENDED");
+        }
+        return new CallSession(
+                callId,
+                callerId,
+                calleeId,
+                direction,
+                mediaType,
+                CallState.ENDED,
+                CallOutcome.FAILED,
+                createdAtMillis,
+                null,
+                endedAtMillis
+        );
+    }
+
     public boolean wasAnswered() {
         return acceptedAtMillis != null;
     }

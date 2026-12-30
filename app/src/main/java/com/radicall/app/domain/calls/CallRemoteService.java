@@ -65,6 +65,12 @@ public interface CallRemoteService {
     CallSession endCall(@NotNull UUID callId);
 
     /**
+     * Ends a call whose media connection failed and records it as {@link CallOutcome#FAILED}.
+     */
+    @Nullable
+    CallSession failCall(@NotNull UUID callId);
+
+    /**
      * Registers a listener to receive call signaling socket events.
      */
     void registerListener(@NotNull Listener listener);

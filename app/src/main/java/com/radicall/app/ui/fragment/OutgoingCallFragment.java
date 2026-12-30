@@ -35,6 +35,7 @@ import com.radicall.app.ui.util.ServerSnackbar;
 import com.radicall.app.ui.viewmodel.OutgoingCallViewModel;
 import com.radicall.app.ui.viewmodel.OutgoingCallViewModel.CallStage;
 
+import org.webrtc.PeerConnection;
 import org.webrtc.RendererCommon;
 import org.webrtc.VideoTrack;
 
@@ -70,6 +71,9 @@ public class OutgoingCallFragment extends BaseFragment<FragmentOutgoingCallBindi
     @Nullable
     private VideoTrack remoteVideoTrack;
     private boolean remoteVideoEnabled = true;
+    private boolean peerMediaConnected;
+    private boolean endedLocally;
+    private boolean mediaErrorShown;
     private boolean renderersInitialized;
     private int previousAudioMode = AudioManager.MODE_NORMAL;
     private boolean audioModeChanged;
@@ -113,6 +117,18 @@ public class OutgoingCallFragment extends BaseFragment<FragmentOutgoingCallBindi
                 remoteVideoEnabled = enabled;
                 updateRemoteVideoVisibility(enabled);
             });
+        }
+
+        @Override
+        public void onIceConnectionStateChanged(@NonNull PeerConnection.IceConnectionState state) {
+            if (!isAdded()) return;
+            requireActivity().runOnUiThread(() -> handleIceConnectionState(state));
+        }
+
+        @Override
+        public void onConnectionStateChanged(@NonNull PeerConnection.PeerConnectionState state) {
+            if (!isAdded()) return;
+            requireActivity().runOnUiThread(() -> handlePeerConnectionState(state));
         }
     };
 
@@ -278,9 +294,61 @@ public class OutgoingCallFragment extends BaseFragment<FragmentOutgoingCallBindi
     /** Toggles the remote video renderer and hides or restores {@code centerStage} accordingly. */
     private void updateRemoteVideoVisibility(boolean visible) {
         if (binding == null) return;
-        boolean showVideo = visible && remoteVideoTrack != null;
+        boolean showVideo = visible && remoteVideoTrack != null && peerMediaConnected;
         binding.remoteVideoView.setVisibility(showVideo ? View.VISIBLE : View.GONE);
         binding.centerStage.setVisibility(showVideo ? View.GONE : View.VISIBLE);
+    }
+
+    private void handleIceConnectionState(@NonNull PeerConnection.IceConnectionState state) {
+        if (state == PeerConnection.IceConnectionState.CONNECTED
+                || state == PeerConnection.IceConnectionState.COMPLETED) {
+            peerMediaConnected = true;
+            mediaErrorShown = false;
+            viewModel.onMediaConnected();
+            updateRemoteVideoVisibility(remoteVideoEnabled);
+        } else if (state == PeerConnection.IceConnectionState.DISCONNECTED) {
+            peerMediaConnected = false;
+            updateRemoteVideoVisibility(remoteVideoEnabled);
+        } else if (state == PeerConnection.IceConnectionState.FAILED) {
+            peerMediaConnected = false;
+            updateRemoteVideoVisibility(remoteVideoEnabled);
+            notifyMediaConnectionFailed();
+        }
+    }
+
+    private void handlePeerConnectionState(@NonNull PeerConnection.PeerConnectionState state) {
+        if (state == PeerConnection.PeerConnectionState.CONNECTED) {
+            peerMediaConnected = true;
+            mediaErrorShown = false;
+            viewModel.onMediaConnected();
+            updateRemoteVideoVisibility(remoteVideoEnabled);
+        } else if (state == PeerConnection.PeerConnectionState.FAILED) {
+            peerMediaConnected = false;
+            updateRemoteVideoVisibility(remoteVideoEnabled);
+            notifyMediaConnectionFailed();
+        }
+    }
+
+    private void notifyMediaConnectionFailed() {
+        if (!isAdded() || binding == null || mediaErrorShown) return;
+        mediaErrorShown = true;
+        endedLocally = true;
+        showCallSnackbar(
+                getString(R.string.error_call_media_failed),
+                getString(R.string.error_call_media_failed_subtitle)
+        );
+        viewModel.failCall();
+    }
+
+    private void showCallSnackbar(@NonNull String title, @Nullable String subtitle) {
+        if (!isAdded() || binding == null) return;
+        ServerSnackbar.show(
+                requireActivity().findViewById(R.id.fragmentContainer),
+                requireActivity().findViewById(R.id.bottomNavigation),
+                title,
+                subtitle,
+                null
+        );
     }
 
     /** Toggles the local PiP video renderer and hides or restores the self avatar/initials placeholder. */
@@ -333,7 +401,7 @@ public class OutgoingCallFragment extends BaseFragment<FragmentOutgoingCallBindi
 
         boolean showExpanded = expandedAlpha > 0.02f;
         int expandedVisibility = showExpanded ? View.VISIBLE : View.INVISIBLE;
-        boolean showRemoteVideo = remoteVideoEnabled && remoteVideoTrack != null;
+        boolean showRemoteVideo = remoteVideoEnabled && remoteVideoTrack != null && peerMediaConnected;
         binding.topCallHeader.setVisibility(expandedVisibility);
         binding.centerStage.setVisibility(showRemoteVideo ? View.GONE : expandedVisibility);
         binding.pipCard.setVisibility(expandedVisibility);
@@ -427,7 +495,10 @@ public class OutgoingCallFragment extends BaseFragment<FragmentOutgoingCallBindi
         binding.btnMic.setOnClickListener(v -> viewModel.toggleMute());
         binding.btnVideo.setOnClickListener(v -> viewModel.toggleVideo());
         binding.btnSpeaker.setOnClickListener(v -> viewModel.toggleSpeaker());
-        binding.btnEndCall.setOnClickListener(v -> viewModel.endOrCancelCall());
+        binding.btnEndCall.setOnClickListener(v -> {
+            endedLocally = true;
+            viewModel.endOrCancelCall();
+        });
     }
 
     /**
@@ -480,6 +551,8 @@ public class OutgoingCallFragment extends BaseFragment<FragmentOutgoingCallBindi
             renderCallingStage();
         } else if (stage instanceof CallStage.Ringing) {
             renderRingingStage();
+        } else if (stage instanceof CallStage.Connecting) {
+            renderConnectingStage();
         } else if (stage instanceof CallStage.Active active) {
             renderActiveStage(active);
         } else if (stage instanceof CallStage.Ended) {
@@ -499,6 +572,12 @@ public class OutgoingCallFragment extends BaseFragment<FragmentOutgoingCallBindi
         setCallStatusText(R.string.call_status_ringing);
     }
 
+    private void renderConnectingStage() {
+        tonePlayer.stop();
+        binding.tvCallStatus.setText(R.string.call_status_connecting);
+        binding.tvMiniStatus.setText(R.string.call_status_connecting_short);
+    }
+
     private void renderActiveStage(@NonNull CallStage.Active active) {
         tonePlayer.stop();
         String formatted = formatDuration(active.elapsedSeconds());
@@ -509,6 +588,12 @@ public class OutgoingCallFragment extends BaseFragment<FragmentOutgoingCallBindi
     private void renderEndedStage() {
         tonePlayer.stop();
         setCallStatusText(R.string.call_status_ended);
+        if (!endedLocally && !mediaErrorShown) {
+            showCallSnackbar(
+                    getString(R.string.info_call_ended_by_peer),
+                    getString(R.string.info_call_ended_by_peer_subtitle)
+            );
+        }
         dismissSelf();
     }
 

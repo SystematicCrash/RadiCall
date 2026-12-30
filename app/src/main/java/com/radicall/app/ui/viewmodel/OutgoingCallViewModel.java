@@ -35,11 +35,14 @@ import dagger.hilt.android.lifecycle.HiltViewModel;
 public class OutgoingCallViewModel extends ViewModel {
 
     public sealed interface CallStage
-            permits CallStage.Calling, CallStage.Ringing, CallStage.Active, CallStage.Ended {
+            permits CallStage.Calling, CallStage.Ringing, CallStage.Connecting, CallStage.Active, CallStage.Ended {
         record Calling() implements CallStage {
         }
 
         record Ringing() implements CallStage {
+        }
+
+        record Connecting() implements CallStage {
         }
 
         record Active(long elapsedSeconds) implements CallStage {
@@ -78,8 +81,7 @@ public class OutgoingCallViewModel extends ViewModel {
         public void onCallAccepted(@NotNull UUID callId) {
             if (activeCallId != null && !activeCallId.equals(callId)) return;
             activeCallId = callId;
-            updateStage(new CallStage.Active(0L));
-            startDurationTimer();
+            updateStage(new CallStage.Connecting());
         }
 
         @Override
@@ -146,14 +148,23 @@ public class OutgoingCallViewModel extends ViewModel {
         return userPreferences.getUserImage();
     }
 
-    /** Attaches to an already accepted incoming call, applies {@code cameraEnabled}, and starts the duration timer. */
+    /** Attaches to an already accepted incoming call and enters {@link CallStage.Connecting} until media connects. */
     public void attachActiveCall(@NotNull UUID callId, boolean cameraEnabled) {
         Objects.requireNonNull(callId, "callId must not be null");
         if (started) return;
         started = true;
         activeCallId = callId;
         webRtcClient.setCameraEnabled(cameraEnabled);
-        uiState.setValue(new UiState(new CallStage.Active(0L), false, cameraEnabled, true));
+        uiState.setValue(new UiState(new CallStage.Connecting(), false, cameraEnabled, true));
+    }
+
+    /** Transitions from {@link CallStage.Connecting} to {@link CallStage.Active} and starts the call timer once media connects. */
+    public void onMediaConnected() {
+        var current = currentState();
+        if (current.stage() instanceof CallStage.Active || current.stage() instanceof CallStage.Ended) {
+            return;
+        }
+        updateStage(new CallStage.Active(0L));
         startDurationTimer();
     }
 
@@ -232,6 +243,22 @@ public class OutgoingCallViewModel extends ViewModel {
             if (callId != null) {
                 if (wasActive) callRemoteService.endCall(callId);
                 else callRemoteService.cancelCall(callId);
+            }
+        });
+    }
+
+    /** Ends the call after a WebRTC media failure and persists it as {@link CallOutcome#FAILED}. */
+    public void failCall() {
+        var current = currentState();
+        if (current.stage() instanceof CallStage.Ended) return;
+
+        stopDurationTimer();
+        UUID callId = activeCallId;
+        updateStage(new CallStage.Ended());
+
+        executor.execute(() -> {
+            if (callId != null) {
+                callRemoteService.failCall(callId);
             }
         });
     }

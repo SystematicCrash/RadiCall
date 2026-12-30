@@ -70,6 +70,10 @@ public class WebRtcClient {
     private volatile VideoTrack currentLocalVideoTrack;
     @Nullable
     private volatile VideoTrack currentRemoteVideoTrack;
+    @Nullable
+    private volatile PeerConnection.IceConnectionState currentIceConnectionState;
+    @Nullable
+    private volatile PeerConnection.PeerConnectionState currentConnectionState;
 
     @Inject
     public WebRtcClient(
@@ -137,17 +141,45 @@ public class WebRtcClient {
         boolean canLog = engine.applicationContext() != null;
         listeners.add(new WebRtcListener() {
             @Override
+            public void onOfferCreated(@NotNull SessionDescription offer) {
+                if (canLog) Log.d(TAG, "Created and emitted SDP offer for call " + offer.callId());
+            }
+
+            @Override
+            public void onAnswerCreated(@NotNull SessionDescription answer) {
+                if (canLog) Log.d(TAG, "Created and emitted SDP answer for call " + answer.callId());
+            }
+
+            @Override
+            public void onRemoteAnswerApplied(@NotNull UUID callId) {
+                if (canLog) Log.d(TAG, "Applied remote SDP answer for call " + callId);
+            }
+
+            @Override
+            public void onIceCandidateSent(@NotNull IceCandidate candidate) {
+                if (canLog) Log.d(TAG, "Sent local ICE candidate: " + candidate.candidate());
+            }
+
+            @Override
+            public void onIceGatheringStateChanged(@NotNull PeerConnection.IceGatheringState state) {
+                if (canLog) Log.d(TAG, "ICE gathering state: " + state);
+            }
+
+            @Override
             public void onRemoteVideoTrack(@NotNull VideoTrack videoTrack) {
                 currentRemoteVideoTrack = videoTrack;
+                if (canLog) Log.d(TAG, "Remote video track received: " + videoTrack.id());
             }
 
             @Override
             public void onIceConnectionStateChanged(@NotNull PeerConnection.IceConnectionState state) {
+                currentIceConnectionState = state;
                 if (canLog) Log.d(TAG, "ICE connection state: " + state);
             }
 
             @Override
             public void onConnectionStateChanged(@NotNull PeerConnection.PeerConnectionState state) {
+                currentConnectionState = state;
                 if (canLog) Log.d(TAG, "PeerConnection state: " + state);
             }
 
@@ -194,6 +226,7 @@ public class WebRtcClient {
         engine.initialize();
         closePeerConnection();
         refreshIceServersFromPreferences();
+        logConfiguredIceServers();
 
         var observer = new PeerConnectionObserver(
                 callId, iceNegotiator, listeners, mediaStateChannel::onRemoteDataChannel
@@ -268,6 +301,19 @@ public class WebRtcClient {
         sdpNegotiator.handleRemoteAnswer(requireActiveConnection(), requireActiveCallId(), answerSdp);
     }
 
+    private void logConfiguredIceServers() {
+        if (engine.applicationContext() == null) return;
+        var summary = new StringBuilder();
+        for (var server : config.getIceServers()) {
+            if (summary.length() > 0) summary.append(", ");
+            summary.append(server.urls);
+            if (server.username != null && !server.username.isBlank()) {
+                summary.append(" (auth)");
+            }
+        }
+        Log.d(TAG, "Configured ICE servers: " + summary);
+    }
+
     /**
      * Adds or buffers a remote ICE candidate received from the peer for the active
      * {@link PeerConnection}.
@@ -278,7 +324,11 @@ public class WebRtcClient {
         if (activeConnection == null) {
             return false;
         }
-        return iceNegotiator.addRemoteIceCandidate(activeConnection, candidate);
+        boolean added = iceNegotiator.addRemoteIceCandidate(activeConnection, candidate);
+        if (engine.applicationContext() != null) {
+            Log.d(TAG, "Remote ICE candidate (" + (added ? "accepted" : "rejected") + "): " + candidate.candidate());
+        }
+        return added;
     }
 
     public synchronized void setMicrophoneEnabled(boolean enabled) {
@@ -309,6 +359,8 @@ public class WebRtcClient {
         mediaStateChannel.close();
         currentLocalVideoTrack = null;
         currentRemoteVideoTrack = null;
+        currentIceConnectionState = null;
+        currentConnectionState = null;
         if (peerConnection != null) {
             peerConnection.close();
             peerConnection.dispose();
@@ -346,6 +398,14 @@ public class WebRtcClient {
         var remoteVideo = currentRemoteVideoTrack;
         if (remoteVideo != null) {
             listener.onRemoteVideoTrack(remoteVideo);
+        }
+        var iceState = currentIceConnectionState;
+        if (iceState != null) {
+            listener.onIceConnectionStateChanged(iceState);
+        }
+        var connectionState = currentConnectionState;
+        if (connectionState != null) {
+            listener.onConnectionStateChanged(connectionState);
         }
         mediaStateChannel.replayState(listener);
     }

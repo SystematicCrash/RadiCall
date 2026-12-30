@@ -8,5 +8,6 @@ public enum CallOutcome {
     CANCELED,
     TIMEOUT,
     ENDED,
-    PEER_DISCONNECTED
+    PEER_DISCONNECTED,
+    FAILED
 }
